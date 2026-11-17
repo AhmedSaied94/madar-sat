@@ -858,7 +858,7 @@ From delivery-plan §9 and system-design §3.
 | O5 | Apple enrollment as an individual or an organization | D0, to start it | Individual | Unconfirmed |
 | O10 | Default satellites when the user skips | D1 | Nilesat + Badr | Default in use; confirm |
 | O7 | Live data source for minute, events and lineups | **D4**, before spec 005 is planned | Rejected: manual live entry. If the capture fails: API-Football Pro or the clock estimate alone | **Decided 2026-11-04, changed 2026-11-05: FilGoal, Goal.com and YallaKora** (spec 031). The owner accepts the risk of FilGoal's and YallaKora's terms not yet read (system-design §3.3, §6.7). **Goal.com: FootballCo approved on 2026-11-05, as the owner reports: scraping for scores, match stats and everything else spec 031 plans, with no conditions or exceptions** ([031](#031-d5-follow-up-live-sources)) |
-| O8 | Keep Feeds | D7 | Drop from the app, keep the table | Open |
+| O8 | Keep Feeds | D7 | Drop from the app, keep the table | **Decided 2026-11-10: drop from the app, keep the table** (spec 007) |
 | O9 | Interstitial placement (P5) | D8 | On return from match detail | Open |
 | O4 | Buy a domain (about $10/year) | D13 | Stay on sslip.io | Open |
 | — | V3 designs ready | D20 | V3 starts with backend-first days | Open |

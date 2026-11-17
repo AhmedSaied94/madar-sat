@@ -472,7 +472,9 @@ A footer explains the platform state:
 
 Holder rows show the logo, the name, the first 4 competitions + "+N", and the package count ("باقة" / "باقتان" / "3 باقات").
 
-### S12 · Feeds (الفيدات) [P, pending O3]
+### S12 · Feeds (الفيدات) [dropped from the app: O8, decided 2026-11-10]
+
+O8 drops Feeds from the app and keeps the `feeds` table. The screen below is not built; it stays here for a later decision.
 
 - **List:** sorted by date and time, with a "N فيد" count.
 - **Card:** both teams with logos, date, match status, and free-text lines (`Eutelsat 3.1°E - 10969 H 7500`), shown LTR.
@@ -547,7 +549,7 @@ Users are 2–5 editors entering data quickly and under time pressure before kic
 | A9 | Rights holders | Drag order. Editor: name, logo, competitions multi-select, carriages (satellites multi-select, frequency list with a primary radio, access, package) |
 | A10 | Commentators | Table with photo, play button, rename, replace image or audio, merge, delete (shows usage count first) |
 | A11 | Lists | Broadcaster presets · hidden channel names, with the explanation "القنوات في هذه القائمة لا تظهر على أي مباراة" |
-| A12 | Feeds | Teams, date, lines (one frequency per line). Pending O3 |
+| A12 | Feeds | Not built: O8 (2026-11-10) drops Feeds from the app and keeps the table. Was: teams, date, lines (one frequency per line) |
 | A13 | Sources | Card per source: status, last success, items-found sparkline, error rate, breaker state; "تشغيل الآن", "إيقاف/استئناف". Run history → run detail (log, counts, errors, raw page). **Unresolved names** queue: name, source, match context; actions: map to existing, create new, ignore |
 | A14 | Reports [V2] | Queue: kind, channel, match, age, reporter rate. Detail: current carriage data. Actions: accept (opens the channel editor pre-filled), reject |
 | A15 | Notifications | Outbox log (type, target, sent/failed, time). Composer (admin only): title, body, deep link (match/channel picker), audience (all / followers of X), schedule, test send, Android and iOS previews |
@@ -788,6 +790,6 @@ O1–O3 and O7 are the same items as in system-design §3.2. O8–O10 are produc
 | O2 | v1 scope (§6) | Confirm or trim [V1] items |
 | O3 | Card-sharing labels and BISS keys: drop (recommended) or keep | Yes/no. The designs assume drop |
 | O7 | Live data source for minute, events and lineups | **Decided 2026-11-04, changed 2026-11-05:** FilGoal, Goal.com and YallaKora (system-design §3.3, spec 031). A goal shows as soon as one source has it, so a source's false goal can show for minutes. Coverage varies by match, so S3's live center must cope with missing events or lineups |
-| O8 | Keep Feeds in v1? | The collection is empty today |
+| O8 | Keep Feeds in v1? | **Decided 2026-11-10: no.** Dropped from the app (no S12, no A12); the `feeds` table stays. The collection is empty today |
 | O9 | Interstitial placement (§5) | Confirm "on return from detail" |
 | O10 | Default "My satellites" when the user skips: Nilesat + Badr (old rule) or regional by time zone | Confirm |

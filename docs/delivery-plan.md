@@ -41,7 +41,7 @@
 
 | Area | MVP (D1–D4) | V1 rest (D5–D12) | V2 (D13–D20) | V3 (D21–D30) |
 |---|---|---|---|---|
-| **App screens** | S0 system screens · S1 onboarding · S2 matches with the channel line · S3 match detail (where to watch, readout, commentators, stadium) · S4 my satellites · S5 frequencies · S9 favorites · S15 settings (core) · S16 more | S3 live center · S6 channel · S7 team · S8 competition · S10 follow sheet · S11 rights · S12 feeds (if O8 keeps them) · S13 sport switcher · S14 search · S15 competition order/hide · desktop two-pane | S17 commentator · S18 satellite finder · S19 report · S20 widget + ongoing notification | Sign-in and profile · predictions · leaderboards · share card · add to calendar · ad-free purchase · English UI |
+| **App screens** | S0 system screens · S1 onboarding · S2 matches with the channel line · S3 match detail (where to watch, readout, commentators, stadium) · S4 my satellites · S5 frequencies · S9 favorites · S15 settings (core) · S16 more | S3 live center · S6 channel · S7 team · S8 competition · S10 follow sheet · S11 rights · S13 sport switcher · S14 search · S15 competition order/hide · desktop two-pane | S17 commentator · S18 satellite finder · S19 report · S20 widget + ongoing notification | Sign-in and profile · predictions · leaderboards · share card · add to calendar · ad-free purchase · English UI |
 | **Push** | Kickoff reminder | Match started, goal, final score, channels updated, frequency changed, announcement · per-type preferences | Commentator follow · report resolved | Prediction results |
 | **Live data** | Clock estimate + admin override | Real live feed: status, minute, score, events; lineups where available (O7) | Ongoing live notification | — |
 | **Ingestion** | ysscores fixtures · LiveSoccerTV channels · bridge from the old Firestore (fallback) | YallaKora · sporteventz · API-Football · unresolved-names queue · bridge retired | — | English names (`name_en`) |
@@ -190,7 +190,7 @@ The briefs in Appendix B use these keys: `live_center`, `lineups`, `reports`, `s
 | **D5 follow-up · 031** | Parser fixes, new score rule, stuck matches, Goal.com reader, stats storage, capture and watched match. Runs before D6 | Goal.com's rate limit and settings; capture on VPS-2 | — | — |
 | **D6 · 006** | All push types, per-type preferences, frequency-change detection + history | sporteventz; API-Football with a daily request budget | A15 outbox + composer, A16 users, A17 audit + diff | S3 live center (timeline, lineups, score animation) |
 | **D7 · 007** | `/v1/channels/sync` delta sync, `/v1/search`, cache review | Retire the Firestore bridge once 3 days of diffs are clean; alert routing | Team and channel merge tools, A11 lists, A12 feeds | S14 search, S11 rights, S13 sport switcher |
-| **D8 · 008** | Announcements; maintenance and soft-update config end to end | Restore drill, runbook v1 | Admin bug queue | S10 follow sheet, S15 competition order/hide, S12 feeds (if O8 keeps them), maintenance + soft-update UI |
+| **D8 · 008** | Announcements; maintenance and soft-update config end to end | Restore drill, runbook v1 | Admin bug queue | S10 follow sheet, S15 competition order/hide, maintenance + soft-update UI (S12 dropped: O8) |
 | **D9 · 009** | Load test at 5k concurrent; optional Caddy cache-handler; `ads.web_banner_enabled` and `android_stores` defaults; browser OS on device registration | Mirror load check at 5k (the mirror and hashed build shipped on D4, A3) | **M2:** AdMob banner + paced interstitial (O9), UMP consent; AdSense banner on the PWA + web consent; readable HTML pages; Android browser store screen (off) | Desktop two-pane (≥ 1024), hover and focus states |
 | **D10 · 010** | Integration bug fixes | Service-worker failover tests beyond D4's, emergency install link | **M2:** service-worker polish (built on D4), share links, install-guide polish | Accessibility pass: font scale 1.3, screen-reader labels, RTL/bidi audit |
 | **D11 · 011** | Coverage to 80 %, contract tests, `pip-audit` | Secret scan, dependency audit, backup verification | Admin coverage to 80 %, Playwright suite | App coverage to 80 %, `integration_test` flows, golden updates |
@@ -304,7 +304,7 @@ Madar Sat constitution
 | O5 | Apple enrollment type | D0 (to start it) | Individual |
 | O10 | Default satellites when the user skips | D1 | Nilesat + Badr |
 | O7 | Live data source (minute, events, lineups) | **Decided 2026-11-04, changed 2026-11-05** (SD §3.3, §6.7, spec 031): FilGoal, Goal.com and YallaKora. FootballCo approved on 2026-11-05, as the owner reports: scraping for scores, match stats and everything else spec 031 plans, with no conditions or exceptions. A capture from VPS-2 is still due | If the capture fails: API-Football Pro, about $19/month, or the clock estimate alone. Manual live entry is rejected |
-| O8 | Keep Feeds | D7 | Drop from the app; keep the table |
+| O8 | Keep Feeds | D7 | Drop from the app; keep the table. **Decided 2026-11-10: dropped** |
 | O9 | Interstitial placement | D8 | On return from match detail |
 | O4 | Buy a domain | D13 | Stay on sslip.io |
 | — | V3 designs ready | D20 | V3 starts with backend-first days |
@@ -512,11 +512,11 @@ Rules for every brief:
 |---|---|---|---|
 | B1 | As a fan, the app stays light: channels update by delta and search finds names however I spell them | SD §6.2.4, §6.3.2 sync + search | Cursor-based upserts + deleted IDs; `ar_normalize` tests (أ/إ/آ, ى, ة, tashkeel); trigram search across teams, competitions, channels, commentators, satellites; cache keys reviewed |
 | B2 | As the owner, I run on my own pipeline only, and alerts reach the right place | SD §10 step 5 shadow run | 3 days of clean diffs, then the bridge task is disabled (or the reason is logged); alert routing per severity |
-| A | As an editor, I can merge duplicates and maintain the lists the importers use | PB §10 A5 merge, A8, A11, A12; admin: A5 Teams + merge tool, A11 Lists, A12 Feeds | Merge: pick duplicates → survivor → preview affected matches → typed confirm; same for channels; A11 presets and hidden names; A12 feeds (if O8 keeps them) |
+| A | As an editor, I can merge duplicates and maintain the lists the importers use | PB §10 A5 merge, A8, A11, A12; admin: A5 Teams + merge tool, A11 Lists, A12 Feeds | Merge: pick duplicates → survivor → preview affected matches → typed confirm; same for channels; A11 presets and hidden names; A12 not built (O8: dropped 2026-11-10) |
 | M | As a fan, I search everything, browse rights, and switch sports | PB S11, S13, S14; app: S14 Search, S11.1–3 Broadcast rights, S11.4 Rights holder | Search with recent queries, grouped results and follow shortcuts; S11 by satellite / by competition / holder detail; sport switcher on S2 hidden when only football; drift channel table fed from `/v1/channels/sync` |
 
 **Flags:** none new.
-**Done check:** 007 in Appendix A. **Decide O8 today.**
+**Done check:** 007 in Appendix A. O8 decided 2026-11-10: Feeds dropped from the app.
 
 #### D8 · 008-d08-preferences-and-ops
 
@@ -529,7 +529,7 @@ Rules for every brief:
 | B1 | As an admin, an announcement reaches exactly the audience I chose | SD §6.8 announcement; §5.1 Remote Config | Audience "all" and "followers of X" with a dry-run count; maintenance and soft-update keys documented end to end |
 | B2 | As the owner, I've seen a full restore work | SD §7.3 | Restore drill on a scratch container recorded in `docs/runbooks/restore.md` |
 | A | As an editor, the bugs I reported this week are fixed | Admin bug queue | Queue from your notes closed or moved to D11 |
-| M | As a fan, I choose exactly which alerts I get per team, competition, match and channel | PB S10, S12, S15, S0; app: S10 Follow sheet, S15 Settings, S12 Feeds, S0 Maintenance, S0 Offline / soft update | S10 sheet with lead time and per-type toggles plus platform-state footer; S15 competition order / hide and notification group; S12 (if kept); maintenance screen and soft-update banner from Remote Config |
+| M | As a fan, I choose exactly which alerts I get per team, competition, match and channel | PB S10, S12, S15, S0; app: S10 Follow sheet, S15 Settings, S12 Feeds, S0 Maintenance, S0 Offline / soft update | S10 sheet with lead time and per-type toggles plus platform-state footer; S15 competition order / hide and notification group; no S12 (O8 dropped it); maintenance screen and soft-update banner from Remote Config |
 
 **Flags:** none new.
 **Done check:** 008 in Appendix A. **Decide O9 today.**
