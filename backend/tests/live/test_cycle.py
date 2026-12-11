@@ -13,6 +13,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.adapters.alerts import Severity
 from app.adapters.base import RawPage
 from app.adapters.fetcher import FetchError
 from app.adapters.health import record_live_cycle
@@ -217,6 +218,7 @@ class World:
         self.fetch = Pages().both()
         self.redis = FakeRedis()
         self.alerts: list[str] = []
+        self.sent: list[tuple[str, Severity]] = []
         self.health: list[dict] = []
         self.unresolved: list[dict] = []
         self.clock = Clock()
@@ -244,9 +246,14 @@ class World:
         }
         return Deps(**{**values, **changes})
 
-    def _alert(self, text: str) -> bool:
+    def _alert(self, text: str, *, severity: Severity) -> bool:
+        """No default for ``severity``: a call that leaves it out fails the test."""
         self.alerts.append(text)
+        self.sent.append((text, severity))
         return True
+
+    def severities(self, needle: str) -> list[Severity]:
+        return [severity for text, severity in self.sent if needle in text]
 
     def run(self, **changes):
         result = run_cycle(self.deps(**changes))
@@ -499,7 +506,7 @@ def test_an_empty_list_while_a_match_is_in_the_window_opens_a_format_problem_onc
     world.run()
     world.run()
 
-    assert len([text for text in world.alerts if "filgoal" in text]) == 1
+    assert world.severities("filgoal") == [Severity.WARNING]
     assert world.problem("format:filgoal").closed_at is None
 
 
@@ -549,6 +556,24 @@ def test_every_source_down_goes_to_the_clock_with_one_alert_and_recovery_restore
     row = world.match(match_id)
     assert (row.status_source, row.home_score, row.away_score) == ("feed", 2, 1)
     assert world.problem("both_down").closed_at is not None
+
+
+def test_every_source_down_is_critical_and_the_rest_are_warnings_with_recoveries_in_the_digest(world):
+    """R9: ``both_down`` critical, ``down:`` warning, and each recovery info."""
+    world.add_match()
+    world.fetch.pages[FILGOAL_LIST] = httpx.ConnectError("no route")
+    world.fetch.pages[YALLAKORA_LIST] = httpx.ConnectError("no route")
+    for _ in range(4):
+        world.run()
+
+    assert world.severities("كل المصادر") == [Severity.CRITICAL]
+    assert world.severities("filgoal") == world.severities("yallakora") == [Severity.WARNING]
+
+    world.fetch.both(2, 1)
+    world.run()
+
+    assert world.severities("عاد مصدر واحد") == [Severity.INFO]
+    assert world.severities("filgoal") == world.severities("yallakora") == [Severity.WARNING, Severity.INFO]
 
 
 def test_a_feed_match_stays_selected_up_to_kickoff_plus_210(world):

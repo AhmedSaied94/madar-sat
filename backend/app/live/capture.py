@@ -8,6 +8,9 @@ Nobody watches it for four hours, so it says what happens: one Telegram message 
 when a source fails or goes quiet for five rounds, and one when that ends. A source that refuses a request ends
 its round and says so at once, and refusing the next round too stops it for good. A dead process can't say so
 itself, so each round writes the time to Redis and ``live.watchdog`` looks at that key.
+
+Refusals, failures, a quiet source and a stopped capture are warnings; the start, the end and each return go
+to the morning digest (D7 research R9).
 """
 
 from __future__ import annotations
@@ -24,7 +27,9 @@ from typing import Any
 
 import redis
 
+from app.adapters.alerts import Severity
 from app.domain.time import CAIRO
+from app.live.problems import SendAlert
 from app.live.robots import FILGOAL_HOST, GOAL_HOST, YALLAKORA_HOST, is_allowed
 from app.live.sources import filgoal, goal, yallakora
 from app.live.sources.common import safe_path
@@ -43,7 +48,7 @@ _UNSAFE_IN_A_NAME = re.compile(r"[^A-Za-z0-9_-]")
 _REFUSED = re.compile(r"answered (?:403|429)$")
 
 Fetch = Callable[[str, str], Any]
-Alert = Callable[[str], bool]
+Alert = SendAlert
 Clock = Callable[[], datetime]
 
 
@@ -143,12 +148,12 @@ def capture_source(source: ListSource, fetch: Fetch, root: Path, clock: Clock, p
     return SourceRound(True, live_rows, saved)
 
 
-def _send(alert: Alert, text: str) -> None:
+def _send(alert: Alert, text: str, severity: Severity) -> None:
     try:
-        if not alert(text):
-            log.warning("capture_alert_not_sent", extra={"text": text})
+        if not alert(text, severity=severity):
+            log.warning("capture_alert_not_sent", extra={"text": text, "severity": severity.value})
     except Exception as exc:  # noqa: BLE001 - nothing about telling the owner can stop the capture
-        log.warning("capture_alert_not_sent", extra={"text": text, "why": repr(exc)[:200]})
+        log.warning("capture_alert_not_sent", extra={"text": text, "severity": severity.value, "why": repr(exc)[:200]})
 
 
 @dataclass
@@ -165,15 +170,23 @@ def _watch_refusal(name: str, watch: _Watch, result: SourceRound, alert: Alert) 
     """A block isn't evaded (US4 scenario 2): one more try next round, then the source is left alone."""
     if not result.refused:
         if watch.refused_last_round:
-            _send(alert, f"التسجيل: عاد {name} يقبل الطلبات.")
+            _send(alert, f"التسجيل: عاد {name} يقبل الطلبات.", Severity.INFO)
         watch.refused_last_round = False
         return
     if watch.refused_last_round:
         watch.stopped = True
         log.warning("capture_source_stopped", extra={"source": name})
-        _send(alert, f"التسجيل: رفض {name} الطلبات جولتين متتاليتين، فتوقفت قراءته حتى إعادة التشغيل.")
+        _send(
+            alert,
+            f"التسجيل: رفض {name} الطلبات جولتين متتاليتين، فتوقفت قراءته حتى إعادة التشغيل.",
+            Severity.WARNING,
+        )
     else:
-        _send(alert, f"التسجيل: رفض {name} طلبًا (403 أو 429)، فانتهت جولته. يُجرَّب مرة في الجولة التالية.")
+        _send(
+            alert,
+            f"التسجيل: رفض {name} طلبًا (403 أو 429)، فانتهت جولته. يُجرَّب مرة في الجولة التالية.",
+            Severity.WARNING,
+        )
     watch.refused_last_round = True
 
 
@@ -187,16 +200,20 @@ def _watch_round(watches: Mapping[str, _Watch], rounds: Mapping[str, SourceRound
         watch.quiet = watch.quiet + 1 if result.read and not result.live_rows and others_live else 0
         if watch.failed >= ALERT_AFTER_ROUNDS and not watch.failing_told:
             watch.failing_told = True
-            _send(alert, f"التسجيل: فشل {name} في {ALERT_AFTER_ROUNDS} جولات متتالية.")
+            _send(alert, f"التسجيل: فشل {name} في {ALERT_AFTER_ROUNDS} جولات متتالية.", Severity.WARNING)
         elif result.read and watch.failing_told:
             watch.failing_told = False
-            _send(alert, f"التسجيل: عاد {name} للعمل.")
+            _send(alert, f"التسجيل: عاد {name} للعمل.", Severity.INFO)
         if watch.quiet >= ALERT_AFTER_ROUNDS and not watch.quiet_told:
             watch.quiet_told = True
-            _send(alert, f"التسجيل: {name} بلا مباريات جارية منذ {ALERT_AFTER_ROUNDS} جولات، وغيره يعرضها.")
+            _send(
+                alert,
+                f"التسجيل: {name} بلا مباريات جارية منذ {ALERT_AFTER_ROUNDS} جولات، وغيره يعرضها.",
+                Severity.WARNING,
+            )
         elif result.live_rows and watch.quiet_told:
             watch.quiet_told = False
-            _send(alert, f"التسجيل: عاد {name} يعرض مباريات جارية.")
+            _send(alert, f"التسجيل: عاد {name} يعرض مباريات جارية.", Severity.INFO)
 
 
 def _beat(client: redis.Redis, now: datetime) -> None:
@@ -227,7 +244,7 @@ def run_capture(
 ) -> int:
     """Rounds about a minute apart until the time asked for has passed. Returns the pages saved."""
     end = clock() + timedelta(minutes=max(minutes, 1))
-    _send(alert, f"بدأ التسجيل، وينتهي نحو {end.astimezone(CAIRO):%H:%M} بتوقيت القاهرة.")
+    _send(alert, f"بدأ التسجيل، وينتهي نحو {end.astimezone(CAIRO):%H:%M} بتوقيت القاهرة.", Severity.INFO)
     watches = {source.name: _Watch() for source in sources}
     saved = 0
     while (started := clock()) < end:
@@ -243,7 +260,7 @@ def run_capture(
         saved += sum(result.pages_saved for result in rounds.values())
         sleep(max(0.0, INTERVAL_S - (clock() - started).total_seconds()))
     _clear_beat(client)
-    _send(alert, f"انتهى التسجيل: {saved} صفحة تحت /srv/raw/capture/.")
+    _send(alert, f"انتهى التسجيل: {saved} صفحة تحت /srv/raw/capture/.", Severity.INFO)
     return saved
 
 
@@ -265,7 +282,7 @@ def check_heartbeat(client: redis.Redis, now: datetime, alert: Alert) -> bool:
         value = client.get(HEARTBEAT_KEY)
         if value is None or not _beat_is_old(value, now):  # type: ignore[arg-type]  # sync client, not awaitable
             return False
-        if not alert("توقف التسجيل قبل نهايته: لا جولة منذ أكثر من 5 دقائق."):
+        if not alert("توقف التسجيل قبل نهايته: لا جولة منذ أكثر من 5 دقائق.", severity=Severity.WARNING):
             return False
         client.delete(HEARTBEAT_KEY)
     except (redis.RedisError, OSError) as exc:

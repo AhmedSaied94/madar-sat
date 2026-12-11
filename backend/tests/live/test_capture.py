@@ -14,6 +14,7 @@ import pytest
 import redis
 from sqlalchemy import event
 
+from app.adapters.alerts import Severity
 from app.adapters.base import RawPage
 from app.adapters.config import AdapterSettings
 from app.adapters.fetcher import FetchError
@@ -101,9 +102,12 @@ class Run:
         self.timer = Timer()
         self.redis = FakeRedis()
         self.alerts: list[str] = []
+        self.sent: list[tuple[str, Severity]] = []
 
-    def alert(self, text: str) -> bool:
+    def alert(self, text: str, *, severity: Severity) -> bool:
+        """No default for ``severity``: a call that leaves it out fails the test."""
         self.alerts.append(text)
+        self.sent.append((text, severity))
         return True
 
     def __call__(self, minutes: int = 1, **values) -> int:
@@ -124,6 +128,9 @@ class Run:
 
     def about(self, source: str) -> list[str]:
         return [text for text in self.alerts if source in text]
+
+    def severities(self, source: str) -> list[Severity]:
+        return [severity for text, severity in self.sent if source in text]
 
 
 @pytest.fixture
@@ -459,6 +466,48 @@ def test_a_refused_round_followed_by_a_clean_one_goes_on_and_says_so(run):
     assert "عاد" in about[1]
 
 
+# ----------------------------------------------------------------------------- severities (T028, R9)
+
+
+def test_the_start_and_the_end_go_to_the_digest(run):
+    run(3)
+
+    assert [severity for _text, severity in run.sent] == [Severity.INFO, Severity.INFO]
+
+
+def test_a_failing_source_is_a_warning_and_its_return_goes_to_the_digest(run):
+    _script_lists(run, FILGOAL_LIST, [Retryable("answered 503")] * 7 + [filgoal_list(("f1", 1, 0, LIVE))])
+
+    run(10)
+
+    assert run.severities("filgoal") == [Severity.WARNING, Severity.INFO]
+
+
+def test_a_quiet_source_is_a_warning_and_its_return_goes_to_the_digest(run):
+    quiet = filgoal_list(("f1", 1, 0, "لم تبدأ"))
+    _script_lists(run, FILGOAL_LIST, [quiet] * 7 + [filgoal_list(("f1", 1, 0, LIVE))])
+
+    run(10)
+
+    assert run.severities("filgoal") == [Severity.WARNING, Severity.INFO]
+
+
+def test_a_refusal_and_a_stop_are_warnings(run):
+    run.site.pages[FILGOAL_LIST] = Retryable(f"{FILGOAL_LIST} answered 403")
+
+    run(10)
+
+    assert run.severities("filgoal") == [Severity.WARNING, Severity.WARNING]
+
+
+def test_a_source_accepting_requests_again_goes_to_the_digest(run):
+    _script_lists(run, FILGOAL_LIST, [Retryable(f"{FILGOAL_LIST} answered 429"), filgoal_list(("f1", 1, 0, LIVE))])
+
+    run(4)
+
+    assert run.severities("filgoal") == [Severity.WARNING, Severity.INFO]
+
+
 def test_two_refusals_with_a_clean_round_between_them_do_not_stop_the_source(run):
     fine = filgoal_list(("f1", 1, 0, LIVE))
     refused = Retryable(f"{FILGOAL_LIST} answered 403")
@@ -548,11 +597,14 @@ def test_a_failed_heartbeat_is_logged_and_the_capture_goes_on(run, caplog):
 
 def _sent():
     sent: list[str] = []
+    severities: list[Severity] = []
 
-    def alert(text: str) -> bool:
+    def alert(text: str, *, severity: Severity) -> bool:
         sent.append(text)
+        severities.append(severity)
         return True
 
+    alert.severities = severities  # type: ignore[attr-defined]
     return sent, alert
 
 
@@ -564,6 +616,7 @@ def test_a_stopped_capture_sends_one_alert_when_its_key_is_over_five_minutes_old
     assert check_heartbeat(client, NOW, alert) is True
     assert check_heartbeat(client, NOW + timedelta(minutes=2), alert) is False
     assert len(sent) == 1
+    assert alert.severities == [Severity.WARNING]
 
 
 @pytest.mark.parametrize(
@@ -599,7 +652,7 @@ def test_an_alert_that_did_not_go_keeps_the_key_for_the_next_check():
     client = FakeRedis()
     client.set(HEARTBEAT_KEY, (NOW - timedelta(minutes=9)).isoformat())
 
-    assert check_heartbeat(client, NOW, lambda text: False) is False
+    assert check_heartbeat(client, NOW, lambda text, *, severity: False) is False
     assert client.get(HEARTBEAT_KEY) is not None
 
 
@@ -608,7 +661,7 @@ def test_a_broken_redis_stops_no_watchdog(caplog):
         def get(self, key):
             raise redis.ConnectionError("gone")
 
-    assert check_heartbeat(Broken(), NOW, lambda text: True) is False
+    assert check_heartbeat(Broken(), NOW, lambda text, *, severity: True) is False
     assert "capture_heartbeat_not_checked" in caplog.text
 
 
@@ -678,7 +731,7 @@ def test_a_failed_page_reaches_the_commands_output_with_its_page_and_why(tmp_pat
     monkeypatch.setattr("app.adapters.config.get_adapter_settings", lambda: settings)
     monkeypatch.setattr("app.adapters.fetcher.HttpFetcher", Fetcher)
     monkeypatch.setattr("app.adapters.ratelimit.RateLimiter", lambda client: None)
-    monkeypatch.setattr("app.adapters.alerts.send_alert", lambda text: True)
+    monkeypatch.setattr("app.adapters.alerts.send_alert", lambda text, *, severity: True)
     monkeypatch.setattr("redis.Redis.from_url", lambda url: Client())
     monkeypatch.setattr("app.live.capture.run_capture", functools.partial(run_capture, clock=timer, sleep=timer.sleep))
 
@@ -711,11 +764,13 @@ def _robots(changed_host: str | None):
 def test_a_changed_robots_file_opens_a_problem_once_then_recovers(sync_session):
     assert check_robots(sync_session, _robots(None), NOW) == []
 
-    assert len(check_robots(sync_session, _robots(FILGOAL_HOST), NOW)) == 1
+    opened = check_robots(sync_session, _robots(FILGOAL_HOST), NOW)
+    assert [alert.severity for alert in opened] == [Severity.WARNING]
     assert check_robots(sync_session, _robots(FILGOAL_HOST), NOW) == []
     assert sync_session.get(LiveProblem, f"robots:{FILGOAL_HOST}").closed_at is None
 
-    assert len(check_robots(sync_session, _robots(None), NOW)) == 1
+    closed = check_robots(sync_session, _robots(None), NOW)
+    assert [alert.severity for alert in closed] == [Severity.INFO]
 
 
 def test_switched_off_goal_com_gets_no_robots_request(sync_session):

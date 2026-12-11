@@ -676,7 +676,7 @@ def test_the_memory_round_trips_through_load_state(sync_session):
 
 
 def test_a_problem_alerts_once_while_open_and_once_on_recovery(sync_session):
-    assert "filgoal" in open_problem(sync_session, "format:filgoal", NOW, raw_ref="/srv/raw/live_poller/x")
+    assert "filgoal" in open_problem(sync_session, "format:filgoal", NOW, raw_ref="/srv/raw/live_poller/x").text
     assert open_problem(sync_session, "format:filgoal", NOW + timedelta(seconds=60)) is None
 
     row = sync_session.get(LiveProblem, "format:filgoal")
@@ -691,7 +691,7 @@ def test_a_problem_alerts_once_while_open_and_once_on_recovery(sync_session):
 
 
 def test_the_alert_text_names_the_saved_page(sync_session):
-    text = open_problem(sync_session, "format:yallakora", NOW, raw_ref="/srv/raw/live_poller/2026-11-04/9")
+    text = open_problem(sync_session, "format:yallakora", NOW, raw_ref="/srv/raw/live_poller/2026-11-04/9").text
 
     assert "yallakora" in text
     assert "/srv/raw/live_poller/2026-11-04/9" in text
@@ -705,12 +705,12 @@ def test_closing_a_problem_that_never_opened_says_nothing(sync_session):
     ("key", "subject"), [("unknown_status:goal", "goal"), ("stuck:7", "7")], ids=["unknown_status", "stuck"]
 )
 def test_the_new_problems_open_close_and_open_again(sync_session, key, subject):
-    assert subject in open_problem(sync_session, key, NOW)
+    assert subject in open_problem(sync_session, key, NOW).text
     assert open_problem(sync_session, key, NOW + timedelta(seconds=60)) is None
 
-    assert subject in close_problem(sync_session, key, NOW + timedelta(seconds=120))
+    assert subject in close_problem(sync_session, key, NOW + timedelta(seconds=120)).text
 
-    assert subject in open_problem(sync_session, key, NOW + timedelta(seconds=180))
+    assert subject in open_problem(sync_session, key, NOW + timedelta(seconds=180)).text
     sync_session.expire_all()
     row = sync_session.get(LiveProblem, key)
     assert (row.opened_at, row.closed_at) == (NOW + timedelta(seconds=180), None)

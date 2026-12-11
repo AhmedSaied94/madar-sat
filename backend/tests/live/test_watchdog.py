@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.adapters.alerts import Severity
 from app.db.models import LiveProblem, LiveSourceState, MatchLiveState, MatchSourceReading
 from app.domain.status import derive_status
 from app.live.apply import apply_decision, load_state
@@ -51,7 +52,8 @@ def test_a_row_with_no_recent_reading_moves_to_the_clock_and_opens_a_problem(syn
     assert (match.status_source, match.status, match.home_score) == ("clock", "scheduled", None)
     assert sync_session.get(LiveProblem, f"stale:{match.id}").closed_at is None
     assert len(alerts) == 1
-    assert str(match.id) in alerts[0]
+    assert str(match.id) in alerts[0].text
+    assert alerts[0].severity is Severity.WARNING
     assert version(sync_session, "live") == before + 1
     assert sync_session.get(MatchLiveState, match.id).confirmed_home == 1
 
@@ -229,7 +231,8 @@ def test_bristol_city_v_wolves_finishes_on_its_score_at_the_stuck_limit(sync_ses
     assert sync_session.get(LiveProblem, f"stuck:{match.id}").closed_at is None
     assert sync_session.get(LiveProblem, f"stale:{match.id}") is None
     assert len(alerts) == 1
-    assert str(match.id) in alerts[0]
+    assert str(match.id) in alerts[0].text
+    assert alerts[0].severity is Severity.WARNING
     assert version(sync_session, "live") == before + 1
 
 
@@ -612,7 +615,8 @@ def test_a_match_a_source_called_over_finishes_on_its_score_when_readings_stop(s
     assert sync_session.get(LiveProblem, f"fulltime:{match.id}").closed_at is None
     assert sync_session.get(LiveProblem, f"stale:{match.id}") is None
     assert len(alerts) == 1
-    assert str(match.id) in alerts[0]
+    assert str(match.id) in alerts[0].text
+    assert alerts[0].severity is Severity.WARNING
     assert version(sync_session, "live") == before + 1
 
 
@@ -701,5 +705,5 @@ def test_the_full_time_problem_closes_once_the_match_is_long_gone(sync_session):
     later = match.kickoff_at + SETTINGS.hard_limit + timedelta(hours=1, minutes=1)
     alerts = run_watchdog(sync_session, later, SETTINGS)
 
-    assert len(alerts) == 1
+    assert [alert.severity for alert in alerts] == [Severity.INFO]
     assert sync_session.get(LiveProblem, f"fulltime:{match.id}").closed_at == later

@@ -12,7 +12,7 @@ from app.db.models import LiveProblem, LiveSourceState, Match, MatchLiveState, M
 from app.domain.status import STATUS_POSTPONED
 from app.live.apply import LIVE_DATASET, reached_second_half, to_clock
 from app.live.config import LiveSettings
-from app.live.problems import close_problem, open_problem
+from app.live.problems import ProblemAlert, close_problem, open_problem
 from app.services.live import SETTLED_STATUSES, poll_window_query
 
 # A match's own problems can't recover once it has left the window, so they close some time after.
@@ -24,7 +24,7 @@ USABLE_STATES = ("ok", "failing")
 FINISHED_LABEL = "انتهت"
 
 
-def _finish(session: Session, match: Match, now: datetime, *, problem: str = "stuck") -> str | None:
+def _finish(session: Session, match: Match, now: datetime, *, problem: str = "stuck") -> ProblemAlert | None:
     """Finished on its last score, unless a person has answered for the status (FR-009)."""
     match.status = "finished"
     match.period = match.minute = None
@@ -37,7 +37,7 @@ def _status_locked(match: Match) -> bool:
     return "status" in (match.locked_fields or ())
 
 
-def _finish_stuck(session: Session, now: datetime, settings: LiveSettings) -> tuple[list[str], bool]:
+def _finish_stuck(session: Session, now: datetime, settings: LiveSettings) -> tuple[list[ProblemAlert], bool]:
     """Second-half rows past the stuck limit whose score is quiet, with no usable source saying it's still on.
 
     A source says so with a peak below 90, or with a reading that has no stage: an unmapped status, or a page
@@ -77,7 +77,7 @@ def _finish_stuck(session: Session, now: datetime, settings: LiveSettings) -> tu
     return [alert for alert in alerts if alert], bool(finishing)
 
 
-def run_watchdog(session: Session, now: datetime, settings: LiveSettings) -> list[str]:
+def run_watchdog(session: Session, now: datetime, settings: LiveSettings) -> list[ProblemAlert]:
     """Finishes stuck rows, moves stale ones to the clock and opens their problems; the alerts for after commit."""
     alerts, moved = _finish_stuck(session, now, settings)
     session.flush()
@@ -96,7 +96,7 @@ def run_watchdog(session: Session, now: datetime, settings: LiveSettings) -> lis
         .with_for_update(of=Match, skip_locked=True)
     ).all()
     for match, fulltime_since, last_reading_at in rows:
-        alert: str | None = None
+        alert: ProblemAlert | None = None
         past_limit = match.kickoff_at is not None and match.kickoff_at < now - settings.hard_limit
         quiet = last_reading_at is None or last_reading_at < now - settings.stale_after
         # A source's last word was full time: clearing the score now could leave no result for good (FR-010).
@@ -120,14 +120,14 @@ def run_watchdog(session: Session, now: datetime, settings: LiveSettings) -> lis
     return alerts
 
 
-def _close_past_matches(session: Session, now: datetime, settings: LiveSettings) -> list[str]:
+def _close_past_matches(session: Session, now: datetime, settings: LiveSettings) -> list[ProblemAlert]:
     keys = session.scalars(
         select(LiveProblem.key).where(
             LiveProblem.closed_at.is_(None),
             or_(*(LiveProblem.key.startswith(prefix) for prefix in MATCH_PROBLEM_PREFIXES)),
         )
     ).all()
-    alerts: list[str] = []
+    alerts: list[ProblemAlert] = []
     for key in keys:
         match = session.get(Match, int(key.partition(":")[2]))
         kickoff = match.kickoff_at if match is not None else None

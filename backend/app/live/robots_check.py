@@ -11,7 +11,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.adapters.fetcher import FetchError
-from app.live.problems import close_problem, open_problem
+from app.live.problems import ProblemAlert, close_problem, open_problem
 from app.live.robots import GOAL_HOST, ROBOTS_COPIES, committed_copy, normalized
 from app.workers.base import Retryable
 
@@ -20,9 +20,9 @@ log = logging.getLogger(__name__)
 
 def check_robots(
     session: Session, fetch: Callable[[str, str], Any], now: datetime, *, goal_enabled: bool = True
-) -> list[str]:
+) -> list[ProblemAlert]:
     """The alerts to send after commit. A failed fetch says nothing about the rules: no change."""
-    alerts: list[str | None] = []
+    alerts: list[ProblemAlert | None] = []
     for host in ROBOTS_COPIES:
         if host == GOAL_HOST and not goal_enabled:
             continue  # switched off means no request at all (FR-014)
@@ -34,4 +34,4 @@ def check_robots(
         same = normalized(page.body.decode("utf-8", "replace")) == normalized(committed_copy(host))
         key = f"robots:{host}"
         alerts.append(close_problem(session, key, now) if same else open_problem(session, key, now))
-    return [text for text in alerts if text is not None]
+    return [alert for alert in alerts if alert is not None]

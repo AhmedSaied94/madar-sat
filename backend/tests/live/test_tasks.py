@@ -6,11 +6,13 @@ from contextlib import nullcontext
 
 import pytest
 
+from app.adapters.alerts import Severity
 from app.adapters.base import RawPage
 from app.adapters.health import record_live_cycle
 from app.adapters.unresolved import record_unresolved
 from app.live import cycle, tasks, watchdog
 from app.live.cycle import OutOfTokens
+from app.live.problems import ProblemAlert
 from app.workers.base import Retryable
 from tests.live.test_cycle import FakeRedis
 
@@ -35,8 +37,14 @@ def client(monkeypatch):
 
 @pytest.fixture
 def alerts(monkeypatch):
+    """``(text, severity)`` per alert. ``severity`` has no default, so a call that leaves it out fails."""
     sent = []
-    monkeypatch.setattr(tasks, "send_alert", sent.append)
+
+    def record(text, *, severity):
+        sent.append((text, severity))
+        return True
+
+    monkeypatch.setattr(tasks, "send_alert", record)
     return sent
 
 
@@ -95,10 +103,21 @@ def test_a_poll_calls_b2s_own_queue_and_health_functions(client):
 
 
 def test_the_watchdog_alerts_after_its_transaction(client, session, alerts, monkeypatch):
-    monkeypatch.setattr(watchdog, "run_watchdog", lambda s, now, settings: ["نص التنبيه"])
+    found = [ProblemAlert("نص التنبيه", Severity.WARNING)]
+    monkeypatch.setattr(watchdog, "run_watchdog", lambda s, now, settings: found)
 
     assert tasks.live_watchdog.run() == {"alerts": 1}
-    assert alerts == ["نص التنبيه"]
+    assert alerts == [("نص التنبيه", Severity.WARNING)]
+
+
+def test_the_watchdog_sends_each_alert_at_its_own_severity(client, session, alerts, monkeypatch):
+    """A stuck match is a warning and a closed one goes to the digest (R9)."""
+    found = [ProblemAlert("أُنهيت", Severity.WARNING), ProblemAlert("أُغلق", Severity.INFO)]
+    monkeypatch.setattr(watchdog, "run_watchdog", lambda s, now, settings: found)
+
+    tasks.live_watchdog.run()
+
+    assert alerts == [("أُنهيت", Severity.WARNING), ("أُغلق", Severity.INFO)]
 
 
 def test_the_watchdog_tells_the_owner_of_a_capture_that_stopped(client, session, monkeypatch):
@@ -108,8 +127,8 @@ def test_the_watchdog_tells_the_owner_of_a_capture_that_stopped(client, session,
 
     sent = []
 
-    def accepted(text):
-        sent.append(text)
+    def accepted(text, *, severity):
+        sent.append((text, severity))
         return True
 
     monkeypatch.setattr(tasks, "send_alert", accepted)
@@ -119,7 +138,7 @@ def test_the_watchdog_tells_the_owner_of_a_capture_that_stopped(client, session,
     tasks.live_watchdog.run()
     tasks.live_watchdog.run()
 
-    assert len(sent) == 1
+    assert [severity for _text, severity in sent] == [Severity.WARNING]
     assert client.get(HEARTBEAT_KEY) is None
 
 
@@ -131,10 +150,18 @@ def test_pruning_reports_what_it_deleted(client, session, monkeypatch):
 
 def test_the_robots_check_alerts_after_its_transaction(client, session, alerts, monkeypatch):
     monkeypatch.setattr(tasks, "_fetcher", lambda redis_client: nullcontext(object()))
-    monkeypatch.setattr("app.live.robots_check.check_robots", lambda s, fetch, now, **_: ["تغير"])
+    found = [ProblemAlert("تغير", Severity.WARNING)]
+    monkeypatch.setattr("app.live.robots_check.check_robots", lambda s, fetch, now, **_: found)
 
     assert tasks.live_check_robots.run() == {"alerts": 1}
-    assert alerts == ["تغير"]
+    assert alerts == [("تغير", Severity.WARNING)]
+
+
+def test_a_poll_hands_the_cycle_the_real_send_alert(client):
+    """The cycle passes each problem's severity to it (``cycle._send``); ``test_cycle`` checks which."""
+    from app.adapters import alerts as alerts_module
+
+    assert tasks._deps(client, object()).alert is alerts_module.send_alert
 
 
 class Fetcher:
