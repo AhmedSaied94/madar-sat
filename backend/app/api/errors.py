@@ -58,6 +58,7 @@ ADMIN_ENTITY_NOT_FOUND_CODES = (
     "channel_not_found",
     "commentator_not_found",
     "hidden_name_not_found",
+    "broadcast_preset_not_found",
 )
 
 
@@ -157,6 +158,39 @@ def alias_conflict() -> ApiError:
 def source_not_runnable() -> ApiError:
     """A source with no importer to run: ``manual``, or ``legacy`` without the bridge configured."""
     return ApiError(409, "source_not_runnable")
+
+
+# --- D7 errors (contracts/public-api.md, contracts/admin-api.md) ---------------------
+
+
+def sync_reset() -> ApiError:
+    """``400 sync_reset``: the cursor won't decode or is of an old format; sync again with no cursor."""
+    return ApiError(400, "sync_reset", "sync cursor reset")
+
+
+def search_query_invalid() -> ApiError:
+    """``422 search_query_invalid``: ``q`` is under 2 or over 64 characters once normalized."""
+    return ApiError(422, "search_query_invalid", "search query must be 2-64 characters once normalized")
+
+
+def merge_self_match(match_ids: list[int]) -> ApiError:
+    """A match would face the merge's survivor against itself."""
+    return ApiError(409, "merge_self_match", meta={"match_ids": match_ids})
+
+
+def merge_not_duplicates() -> ApiError:
+    """Channels of a different ``kind`` or ``satellite_id`` are other carriages, not duplicates."""
+    return ApiError(409, "merge_not_duplicates")
+
+
+def merge_entity_not_found(ids: list[int]) -> ApiError:
+    """An id of the merge is missing, soft-deleted or already merged."""
+    return ApiError(404, "merge_entity_not_found", meta={"ids": ids})
+
+
+def source_retired() -> ApiError:
+    """A retired source can't be run or resumed (research R8)."""
+    return ApiError(409, "source_retired")
 
 
 class NotModified(Exception):

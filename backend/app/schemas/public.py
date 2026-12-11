@@ -323,6 +323,132 @@ class ChannelDetail(ChannelCarriage):
     recent_frequency_changes: list[FrequencyChange]
 
 
+# --- D7: the channel sync (contracts/public-api.md, research R1, R2) ----------------------------------
+
+SYNC_PAGE_SIZE = 500
+SYNC_CURSOR_MAX = 200
+
+
+class SyncCarriage(BaseModel):
+    """One dish carriage for the app's offline table: ``ChannelCarriage`` with ``satellite_id`` and no ``kind``."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "id": 5512,
+                    "name": "beIN SPORTS 1 HD",
+                    "display_name": "beIN SPORTS 1",
+                    "logo": "https://media.example/c/1a.webp",
+                    "category": "sports",
+                    "satellite_id": 2,
+                    "frequency": {"mhz": 11843, "pol": "H", "sr": 27500},
+                    "frequency_note": None,
+                    "access": "encrypted",
+                    "provider": "beIN",
+                    "package": None,
+                    "beam": "wide",
+                    "country": None,
+                    "frequency_changed_at": "2026-10-20T09:00:00Z",
+                }
+            ]
+        }
+    )
+
+    id: int
+    name: str
+    display_name: str | None
+    logo: str | None
+    category: Category | None
+    satellite_id: int
+    frequency: Frequency | None
+    frequency_note: str | None
+    access: Access | None
+    provider: str | None
+    package: str | None
+    beam: Beam | None
+    country: str | None
+    frequency_changed_at: datetime | None
+
+
+class ChannelSyncPage(BaseModel):
+    """One page: upserts and deleted ids together are at most 500. ``reset`` is always false in a 200."""
+
+    model_config = _ALWAYS_PRESENT
+
+    upserts: list[SyncCarriage]
+    deleted_ids: list[int]
+    reset: Literal[False] = False
+
+
+class SyncMeta(BaseModel):
+    """``meta`` of ``/v1/channels/sync``: call again now with ``next_cursor`` while ``more``; store it after."""
+
+    next_cursor: str
+    more: bool
+
+
+# --- D7: search (contracts/public-api.md, research R3) -------------------------------------------------
+
+SEARCH_TYPES = ("team", "competition", "channel", "commentator", "satellite")
+SEARCH_Q_MIN = 2
+SEARCH_Q_MAX = 64
+SEARCH_LIMIT_DEFAULT = 5
+SEARCH_LIMIT_MAX = 20
+
+
+class SearchHit(BaseModel):
+    """``subtitle``: a team's main competition, a channel's satellite (or a platform's country), a satellite's
+    Latin name; null otherwise. A channel hit names its representative carriage."""
+
+    model_config = _ALWAYS_PRESENT
+
+    id: int
+    name: str
+    logo: str | None = None
+    subtitle: str | None = None
+
+
+class SearchResults(BaseModel):
+    """Every key is present; a type that wasn't asked for, or found nothing, is an empty list."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "teams": [{"id": 101, "name": "الأهلي", "logo": None, "subtitle": "الدوري المصري الممتاز"}],
+                    "competitions": [],
+                    "channels": [{"id": 5512, "name": "beIN SPORTS 1", "logo": None, "subtitle": "نايل سات"}],
+                    "commentators": [],
+                    "satellites": [],
+                }
+            ]
+        }
+    )
+
+    teams: list[SearchHit]
+    competitions: list[SearchHit]
+    channels: list[SearchHit]
+    commentators: list[SearchHit]
+    satellites: list[SearchHit]
+
+
+# --- D7: additive meta (contracts/public-api.md) -------------------------------------------------------
+
+
+class SportCount(BaseModel):
+    """One entry of ``/v1/matches``' ``meta.sports``: matches of that sport in the window (research R5)."""
+
+    sport: Sport
+    count: int
+
+
+class MergedFromMeta(BaseModel):
+    """``meta.merged_from`` on ``/v1/teams/{id}`` and ``/v1/channels/{id}``: the merged id that was asked for."""
+
+    merged_from: int
+
+
 # --- Catalog ------------------------------------------------------------------
 
 
@@ -363,11 +489,19 @@ class TeamDetail(TeamSearchItem):
     recent: list[MatchSummary]
 
 
+RIGHTS_PREVIEW_MAX = 4
+
+
 class RightsHolder(BaseModel):
     id: int
     name: str
     logo: str | None
     sort_order: int | None
+    # D7 (S11, research R4): the first competitions in `sort_order`, how many in all, and the
+    # carriages ("packages") it has.
+    competitions_preview: list[NamedRef] = Field(max_length=RIGHTS_PREVIEW_MAX)
+    competitions_count: int
+    package_count: int
 
 
 class RightsHolderFrequency(Frequency):
@@ -378,6 +512,7 @@ class RightsHolderCarriage(BaseModel):
     id: int
     access: Access
     beam: Beam | None
+    package: str | None  # D7 (research R4)
     satellites: list[SatelliteRef]
     frequencies: list[RightsHolderFrequency]
 

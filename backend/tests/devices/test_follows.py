@@ -131,3 +131,42 @@ async def test_two_concurrent_puts_end_with_one_of_the_two_sets(_prepare_databas
             cleanup.execute(delete(Team).where(Team.id.in_(ids["teams"])))
             cleanup.execute(delete(Competition).where(Competition.id.in_(ids["competitions"])))
             cleanup.commit()
+
+
+async def test_merged_ids_are_stored_as_their_survivors(device_client, session, make_match, frozen_now):
+    """FR-035: a follow made before a merge lands on the survivor, once, and the stored set comes back."""
+    from app.db.models import Channel, MergedEntity, Team
+
+    bag = await make_match(frozen_now)
+    gone_team = Team(name="فريق مدموج للمتابعة")
+    channel = Channel(kind="platform", name="قناة ناجية للمتابعة", country="مصر", locked_fields=[])
+    gone_channel = Channel(
+        kind="platform", name="قناة مدموجة للمتابعة", country="مصر", locked_fields=[], deleted_at=frozen_now
+    )
+    session.add_all([gone_team, channel, gone_channel])
+    await session.flush()
+    session.add_all(
+        [
+            MergedEntity(entity="team", old_id=gone_team.id, survivor_id=bag.home.id),
+            MergedEntity(entity="channel", old_id=gone_channel.id, survivor_id=channel.id),
+        ]
+    )
+    await session.delete(gone_team)
+    await session.flush()
+
+    response = await device_client.put(
+        "/v1/devices/me/follows",
+        json={"teams": [gone_team.id, bag.home.id, bag.away.id], "channels": [gone_channel.id]},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["teams"] == [bag.home.id, bag.away.id]
+    assert response.json()["data"]["channels"] == [channel.id]
+    stored = (
+        await session.execute(
+            select(DeviceFollow.team_id, DeviceFollow.channel_id).where(
+                DeviceFollow.device_id == device_client.device_id
+            )
+        )
+    ).all()
+    assert sorted(stored, key=str) == sorted([(bag.home.id, None), (bag.away.id, None), (None, channel.id)], key=str)

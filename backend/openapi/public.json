@@ -657,6 +657,38 @@
         "title": "ChannelDetail",
         "type": "object"
       },
+      "ChannelSyncPage": {
+        "description": "One page: upserts and deleted ids together are at most 500. ``reset`` is always false in a 200.",
+        "properties": {
+          "deleted_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Deleted Ids",
+            "type": "array"
+          },
+          "reset": {
+            "const": false,
+            "default": false,
+            "title": "Reset",
+            "type": "boolean"
+          },
+          "upserts": {
+            "items": {
+              "$ref": "#/components/schemas/SyncCarriage"
+            },
+            "title": "Upserts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "upserts",
+          "deleted_ids",
+          "reset"
+        ],
+        "title": "ChannelSyncPage",
+        "type": "object"
+      },
       "CommentatorDetail": {
         "properties": {
           "audio": {
@@ -1220,6 +1252,47 @@
         "title": "Envelope[ChannelDetail]",
         "type": "object"
       },
+      "Envelope_ChannelSyncPage_": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChannelSyncPage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ],
+        "title": "Envelope[ChannelSyncPage]",
+        "type": "object"
+      },
       "Envelope_CommentatorDetail_": {
         "properties": {
           "data": {
@@ -1546,6 +1619,47 @@
           "meta"
         ],
         "title": "Envelope[RightsHolderDetail]",
+        "type": "object"
+      },
+      "Envelope_SearchResults_": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchResults"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ],
+        "title": "Envelope[SearchResults]",
         "type": "object"
       },
       "Envelope_TeamDetail_": {
@@ -2928,6 +3042,18 @@
       },
       "RightsHolder": {
         "properties": {
+          "competitions_count": {
+            "title": "Competitions Count",
+            "type": "integer"
+          },
+          "competitions_preview": {
+            "items": {
+              "$ref": "#/components/schemas/NamedRef"
+            },
+            "maxItems": 4,
+            "title": "Competitions Preview",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -2947,6 +3073,10 @@
             "title": "Name",
             "type": "string"
           },
+          "package_count": {
+            "title": "Package Count",
+            "type": "integer"
+          },
           "sort_order": {
             "anyOf": [
               {
@@ -2963,7 +3093,10 @@
           "id",
           "name",
           "logo",
-          "sort_order"
+          "sort_order",
+          "competitions_preview",
+          "competitions_count",
+          "package_count"
         ],
         "title": "RightsHolder",
         "type": "object"
@@ -2994,6 +3127,17 @@
             "title": "Id",
             "type": "integer"
           },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
           "satellites": {
             "items": {
               "$ref": "#/components/schemas/SatelliteRef"
@@ -3006,6 +3150,7 @@
           "id",
           "access",
           "beam",
+          "package",
           "satellites",
           "frequencies"
         ],
@@ -3028,6 +3173,18 @@
             "title": "Competitions",
             "type": "array"
           },
+          "competitions_count": {
+            "title": "Competitions Count",
+            "type": "integer"
+          },
+          "competitions_preview": {
+            "items": {
+              "$ref": "#/components/schemas/NamedRef"
+            },
+            "maxItems": 4,
+            "title": "Competitions Preview",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -3047,6 +3204,10 @@
             "title": "Name",
             "type": "string"
           },
+          "package_count": {
+            "title": "Package Count",
+            "type": "integer"
+          },
           "sort_order": {
             "anyOf": [
               {
@@ -3064,6 +3225,9 @@
           "name",
           "logo",
           "sort_order",
+          "competitions_preview",
+          "competitions_count",
+          "package_count",
           "competitions",
           "carriages"
         ],
@@ -3318,6 +3482,119 @@
         "title": "Score",
         "type": "object"
       },
+      "SearchHit": {
+        "description": "``subtitle``: a team's main competition, a channel's satellite (or a platform's country), a satellite's\nLatin name; null otherwise. A channel hit names its representative carriage.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "logo",
+          "subtitle"
+        ],
+        "title": "SearchHit",
+        "type": "object"
+      },
+      "SearchResults": {
+        "description": "Every key is present; a type that wasn't asked for, or found nothing, is an empty list.",
+        "examples": [
+          {
+            "channels": [
+              {
+                "id": 5512,
+                "name": "beIN SPORTS 1",
+                "subtitle": "\u0646\u0627\u064a\u0644 \u0633\u0627\u062a"
+              }
+            ],
+            "commentators": [],
+            "competitions": [],
+            "satellites": [],
+            "teams": [
+              {
+                "id": 101,
+                "name": "\u0627\u0644\u0623\u0647\u0644\u064a",
+                "subtitle": "\u0627\u0644\u062f\u0648\u0631\u064a \u0627\u0644\u0645\u0635\u0631\u064a \u0627\u0644\u0645\u0645\u062a\u0627\u0632"
+              }
+            ]
+          }
+        ],
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "commentators": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Commentators",
+            "type": "array"
+          },
+          "competitions": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Competitions",
+            "type": "array"
+          },
+          "satellites": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Satellites",
+            "type": "array"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "teams",
+          "competitions",
+          "channels",
+          "commentators",
+          "satellites"
+        ],
+        "title": "SearchResults",
+        "type": "object"
+      },
       "Sport": {
         "enum": [
           "football",
@@ -3343,6 +3620,178 @@
         ],
         "title": "Status",
         "type": "string"
+      },
+      "SyncCarriage": {
+        "description": "One dish carriage for the app's offline table: ``ChannelCarriage`` with ``satellite_id`` and no ``kind``.",
+        "examples": [
+          {
+            "access": "encrypted",
+            "beam": "wide",
+            "category": "sports",
+            "display_name": "beIN SPORTS 1",
+            "frequency": {
+              "mhz": 11843,
+              "pol": "H",
+              "sr": 27500
+            },
+            "frequency_changed_at": "2026-10-20T09:00:00Z",
+            "id": 5512,
+            "logo": "https://media.example/c/1a.webp",
+            "name": "beIN SPORTS 1 HD",
+            "provider": "beIN",
+            "satellite_id": 2
+          }
+        ],
+        "properties": {
+          "access": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Access"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "beam": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Beam"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Category"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Frequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frequency_changed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency Changed At"
+          },
+          "frequency_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency Note"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "satellite_id": {
+            "title": "Satellite Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "display_name",
+          "logo",
+          "category",
+          "satellite_id",
+          "frequency",
+          "frequency_note",
+          "access",
+          "provider",
+          "package",
+          "beam",
+          "country",
+          "frequency_changed_at"
+        ],
+        "title": "SyncCarriage",
+        "type": "object"
       },
       "TeamDetail": {
         "properties": {
@@ -3561,8 +4010,77 @@
         ]
       }
     },
+    "/v1/channels/sync": {
+      "get": {
+        "description": "Without `cursor`, every live satellite carriage, over pages of at most 500. With one, the carriages changed since it (`upserts`) and those gone (`deleted_ids`: soft-deleted, a placeholder, or no longer on a satellite). `meta.more: true` means call again now with `meta.next_cursor`; `false` means up to date: store `next_cursor`. An up-to-date cursor with nothing new comes back unchanged, so the next call with it and its `ETag` can be a `304`. A row may repeat across syncs; none is skipped.",
+        "operationId": "sync_channels_v1_channels_sync_get",
+        "parameters": [
+          {
+            "description": "Opaque, from the last page's `meta.next_cursor`; \u2264 200 chars",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque, from the last page's `meta.next_cursor`; \u2264 200 chars",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ChannelSyncPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "sync_reset": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "sync_reset",
+                        "message": "sync cursor reset"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`400 sync_reset`: the cursor won't decode, is over 200 characters or is of an old format. Clear the table and sync again with no cursor"
+          },
+          "422": {
+            "description": "`422 validation_error`"
+          }
+        },
+        "summary": "Dish carriages by delta, for the app's offline table",
+        "tags": [
+          "channels"
+        ]
+      }
+    },
     "/v1/channels/{channel_id}": {
       "get": {
+        "description": "A merged duplicate's id answers `200` with its survivor's body and `meta.merged_from`: the id asked for (a chain of up to 5 merges is followed). Any other missing or deleted id is `404 channel_not_found`.",
         "operationId": "get_channel_v1_channels__channel_id__get",
         "parameters": [
           {
@@ -3887,6 +4405,7 @@
     },
     "/v1/matches": {
       "get": {
+        "description": "Matches in `from\u2026to`, football unless `sport` says otherwise. `meta.count` is the number returned; `meta.sports` is `[{sport, count}]` for every sport with matches in the window, whatever `sport` asks, football first and listed even at 0 (S2's sport switcher shows when another sport is above 0).",
         "operationId": "list_matches_v1_matches_get",
         "parameters": [
           {
@@ -4293,6 +4812,120 @@
         ]
       }
     },
+    "/v1/search": {
+      "get": {
+        "operationId": "search_v1_search_get",
+        "parameters": [
+          {
+            "description": "2\u201364 characters once normalized (tashkeel and tatweel don't count)",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "2\u201364 characters once normalized (tashkeel and tatweel don't count)",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma list of `team, competition, channel, commentator, satellite`; all when absent.",
+            "in": "query",
+            "name": "types",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma list of `team, competition, channel, commentator, satellite`; all when absent.",
+              "title": "Types"
+            }
+          },
+          {
+            "description": "Hits per type: 5 by default, at most 5 without `types`, at most 20 with it.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "description": "Hits per type: 5 by default, at most 5 without `types`, at most 20 with it.",
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SearchResults_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "search_query_invalid": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "search_query_invalid",
+                        "message": "search query must be 2-64 characters once normalized"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "validation_error": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "validation_error",
+                        "message": "invalid request"
+                      },
+                      "meta": {
+                        "errors": [
+                          {
+                            "loc": [
+                              "query",
+                              "types"
+                            ],
+                            "type": "enum"
+                          }
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`422 search_query_invalid` when `q` is under 2 or over 64 characters once normalized (empty, spaces or punctuation only) or over 256 as typed; `422 validation_error` for a missing `q`, an unknown or empty `types`, or a `limit` outside 1\u201320 (over 5 needs `types`)"
+          },
+          "429": {
+            "description": "`429 rate_limited` with `Retry-After` and `meta.retry_after_s`"
+          }
+        },
+        "summary": "S14: search every kind of entity, Arabic letter variants included",
+        "tags": [
+          "search"
+        ]
+      }
+    },
     "/v1/teams": {
       "get": {
         "operationId": "search_teams_v1_teams_get",
@@ -4367,6 +5000,7 @@
     },
     "/v1/teams/{team_id}": {
       "get": {
+        "description": "A merged duplicate's id answers `200` with its survivor's body and `meta.merged_from`: the id asked for (a chain of up to 5 merges is followed). Any other missing id is `404 team_not_found`.",
         "operationId": "get_team_v1_teams__team_id__get",
         "parameters": [
           {

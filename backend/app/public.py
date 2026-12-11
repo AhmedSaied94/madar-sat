@@ -19,6 +19,7 @@ from app.api.public import (
     matches,
     rights_holders,
     satellites,
+    search,
     teams,
 )
 from app.api.ratelimit import rate_limit, warn_if_exempt_allowlist
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(teams.router, dependencies=limit)
     app.include_router(rights_holders.router, dependencies=limit)
     app.include_router(commentators.router, dependencies=limit)
+    app.include_router(search.router, dependencies=limit)
     app.include_router(devices.router, dependencies=limit)
 
     app.add_api_route("/healthz", health.health_endpoint, methods=["GET"], tags=["health"])

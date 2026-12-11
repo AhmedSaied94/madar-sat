@@ -1,4 +1,5 @@
-"""CLI: export-openapi, load-snapshot, rehost-media, repair-matches, create-admin, set-admin-password, deactivate-admin.
+"""CLI: export-openapi, load-snapshot, rehost-media, repair-matches, create-admin, set-admin-password, deactivate-admin,
+retire-source, unretire-source.
 
 Stdlib argparse. A password is never accepted as an argument (it would land in shell history and
 ``ps``): it is read twice from the terminal, or once from stdin with ``--password-stdin``.
@@ -114,6 +115,31 @@ def _run_admin_command(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(message)
+    return 0
+
+
+def cmd_retire_source(args: argparse.Namespace) -> int:
+    """``retire-source`` / ``unretire-source``: stop a source for good, or bring it back (research R8).
+
+    Audited and bumps ``sources``; repeating one is a no-op. An unknown name exits 1.
+    """
+    from app.services.admin.sources import UnknownSource, set_retired
+
+    retired = args.command == "retire-source"
+    try:
+        with SyncSession() as session:
+            outcome = set_retired(session, args.name, retired=retired)
+            session.commit()
+    except UnknownSource:
+        print(f"error: no source named {args.name!r}", file=sys.stderr)
+        return 1
+    if not outcome.changed:
+        print(f"{args.name} is already retired" if retired else f"{args.name} is not retired; nothing to do")
+    elif retired:
+        stamp = outcome.retired_at.isoformat() if outcome.retired_at is not None else ""
+        print(f"retired {args.name} at {stamp}; its beat slots now skip and A13 can't run it")
+    else:
+        print(f"unretired {args.name}; its next beat slot runs")
     return 0
 
 
@@ -243,6 +269,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("deactivate-admin", help="Switch an account off and end their sessions")
     p.add_argument("--email", required=True)
 
+    p = sub.add_parser("retire-source", help="Stop a source for good: no beat run, no manual run (audited)")
+    p.add_argument("name", help="The source's name, e.g. legacy")
+
+    p = sub.add_parser("unretire-source", help="Bring a retired source back on its beat slots (audited)")
+    p.add_argument("name", help="The source's name, e.g. legacy")
+
     p = sub.add_parser("load-snapshot", help="Load the snapshot into PostgreSQL")
     p.add_argument("--snapshot-dir", required=True)
     p.add_argument("--report-dir", required=True)
@@ -288,6 +320,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_capture_live(args)
     if args.command == "repair-matches":
         return cmd_repair_matches(args)
+    if args.command in ("retire-source", "unretire-source"):
+        return cmd_retire_source(args)
     if args.command in ("create-admin", "set-admin-password", "deactivate-admin"):
         return _run_admin_command(args)
     parser.error(f"unknown command {args.command}")

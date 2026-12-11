@@ -195,3 +195,81 @@ async def test_a_new_history_row_moves_the_etag(public_client, session, frozen_n
     assert after.status_code == 200
     assert after.headers["etag"] != before
     assert len(after.json()["data"]["recent_frequency_changes"]) == 1
+
+
+# --- D7: merged ids answer with the survivor (T012, FR-035, research R6) ---------------------------
+
+
+async def _merged(session, entity: str, chain: list[int]) -> None:
+    """``chain = [a, b, c]``: a merged into b, b into c."""
+    from app.db.models import MergedEntity
+
+    session.add_all(
+        MergedEntity(entity=entity, old_id=old, survivor_id=new) for old, new in zip(chain, chain[1:], strict=False)
+    )
+    await session.flush()
+
+
+# Ids no fixture row uses: merged duplicates are deleted (teams) or soft-deleted (channels).
+GONE = [2**62 + offset for offset in range(10)]
+
+
+async def test_a_merged_team_id_answers_with_the_survivor(public_client, session):
+    from app.db.models import Team
+
+    survivor = Team(name="فريق الناجي")
+    session.add(survivor)
+    await session.flush()
+    await _merged(session, "team", [GONE[0], survivor.id])
+    await _merged(session, "team", [GONE[1], GONE[2], survivor.id])
+
+    direct = await public_client.get(f"/v1/teams/{survivor.id}")
+    once = await public_client.get(f"/v1/teams/{GONE[0]}")
+    twice = await public_client.get(f"/v1/teams/{GONE[1]}")
+
+    for response, asked in ((once, GONE[0]), (twice, GONE[1])):
+        assert response.status_code == 200, response.text
+        assert response.json()["data"] == {**direct.json()["data"]}
+        assert response.json()["meta"]["merged_from"] == asked
+        assert response.headers["etag"]
+    assert "merged_from" not in direct.json()["meta"]
+
+
+async def test_a_chain_longer_than_five_hops_and_an_unmerged_id_stay_404(public_client, session):
+    from app.db.models import Team
+
+    survivor = Team(name="فريق نهاية السلسلة")
+    session.add(survivor)
+    await session.flush()
+    await _merged(session, "team", [*GONE[3:8], survivor.id])  # five hops from GONE[3]
+    await _merged(session, "team", [GONE[8], GONE[3]])  # six hops from GONE[8]
+
+    five = await public_client.get(f"/v1/teams/{GONE[3]}")
+    six = await public_client.get(f"/v1/teams/{GONE[8]}")
+    unmerged = await public_client.get(f"/v1/teams/{GONE[9]}")
+
+    assert five.status_code == 200
+    assert six.status_code == 404
+    assert six.json()["error"]["code"] == "team_not_found"
+    assert unmerged.status_code == 404
+    assert unmerged.json()["error"]["code"] == "team_not_found"
+
+
+async def test_a_merged_channel_id_answers_with_the_survivor(public_client, session, frozen_now):
+    survivor = Channel(kind="platform", name="قناة الناجية", country="مصر", locked_fields=[])
+    duplicate = Channel(kind="platform", name="قناة مدموجة", country="مصر", locked_fields=[], deleted_at=frozen_now)
+    session.add_all([survivor, duplicate])
+    await session.flush()
+    await _merged(session, "channel", [duplicate.id, survivor.id])
+
+    response = await public_client.get(f"/v1/channels/{duplicate.id}")
+    deleted = Channel(kind="platform", name="قناة محذوفة فقط", country="مصر", locked_fields=[], deleted_at=frozen_now)
+    session.add(deleted)
+    await session.flush()
+    plain_deleted = await public_client.get(f"/v1/channels/{deleted.id}")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["id"] == survivor.id
+    assert response.json()["meta"]["merged_from"] == duplicate.id
+    assert plain_deleted.status_code == 404
+    assert plain_deleted.json()["error"]["code"] == "channel_not_found"

@@ -33,6 +33,9 @@ LIST_ROUTES = [
     "/v1/competitions",
     "/v1/teams?q=a",
     "/v1/rights-holders",
+    # D7 (contracts/public-api.md)
+    "/v1/channels/sync",
+    "/v1/search?q=الاهلي",
 ]
 MISSING_ID = 2**63 - 1  # the largest valid id (bigint): validates, then 404s
 
@@ -231,3 +234,67 @@ async def test_error_bodies_never_contain_traceback(public_client):
     for path in ("/v1/matches/2147483647", "/v1/matches?from=x&to=y", "/v1/nonexistent", "/v1/channels/0"):
         resp = await public_client.get(path)
         assert "Traceback" not in resp.text, path
+
+
+# --- D7: the new routes and their error codes (T015, contracts/public-api.md) ---------------------
+
+PUBLIC_DOC = Path(__file__).resolve().parents[2] / "openapi" / "public.json"
+D7_PUBLIC_CODES = {("/v1/channels/sync", "400", "sync_reset"), ("/v1/search", "422", "search_query_invalid")}
+
+
+def _codes(node) -> set[str]:
+    found: set[str] = set()
+    if isinstance(node, dict):
+        code = node.get("code")
+        if isinstance(code, str):
+            found.add(code)
+        for key, value in node.items():
+            if key == "description" and isinstance(value, str):
+                found.update(re.findall(r"`(?:\d{3} )?([a-z_]+)`", value))
+            found |= _codes(value)
+    elif isinstance(node, list):
+        for value in node:
+            found |= _codes(value)
+    return found
+
+
+def test_the_d7_routes_are_documented_with_their_error_codes() -> None:
+    doc = json.loads(PUBLIC_DOC.read_text(encoding="utf-8"))
+    for path, status, code in D7_PUBLIC_CODES:
+        operation = doc["paths"][path]["get"]
+        assert status in operation["responses"], (path, status)
+        assert code in _codes(operation["responses"][status]), (path, code)
+
+
+def test_the_d7_schemas_are_in_the_document() -> None:
+    schemas = json.loads(PUBLIC_DOC.read_text(encoding="utf-8"))["components"]["schemas"]
+    assert {"SyncCarriage", "ChannelSyncPage", "SearchHit", "SearchResults"} <= set(schemas)
+    sync = schemas["SyncCarriage"]
+    assert "satellite_id" in sync["properties"] and "kind" not in sync["properties"]
+    assert set(schemas["ChannelSyncPage"]["required"]) == {"upserts", "deleted_ids", "reset"}
+    holder = schemas["RightsHolder"]["properties"]
+    assert {"competitions_preview", "competitions_count", "package_count"} <= set(holder)
+    assert "package" in schemas["RightsHolderCarriage"]["properties"]
+    # The new routes' bodies come with examples, for the app's fake adapter and the docs.
+    assert schemas["SyncCarriage"]["examples"]
+    assert schemas["SearchResults"]["examples"]
+
+
+def test_the_d7_meta_fields_are_documented_on_their_routes() -> None:
+    paths = json.loads(PUBLIC_DOC.read_text(encoding="utf-8"))["paths"]
+    for path, field in (
+        ("/v1/channels/sync", "meta.next_cursor"),
+        ("/v1/channels/sync", "meta.more"),
+        ("/v1/matches", "meta.sports"),
+        ("/v1/teams/{team_id}", "meta.merged_from"),
+        ("/v1/channels/{channel_id}", "meta.merged_from"),
+    ):
+        assert field in paths[path]["get"].get("description", ""), (path, field)
+
+
+def test_no_admin_route_is_on_the_public_app() -> None:
+    doc = json.loads(PUBLIC_DOC.read_text(encoding="utf-8"))
+    assert not [path for path in doc["paths"] if path.startswith("/admin")]
+    from app.public import app
+
+    assert not [route.path for route in app.routes if getattr(route, "path", "").startswith("/admin")]

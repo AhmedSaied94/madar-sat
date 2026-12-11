@@ -136,3 +136,21 @@ async def test_every_admin_route_is_a_404_on_the_public_app(public_client, metho
 
     assert resp.status_code == 404
     assert resp.json()["error"]["code"] == "not_found"
+
+
+# D7's routes (contracts/admin-api.md): merges and preset writes are an editor's (clarified 2026-11-10).
+D7_ROUTES = {
+    ("POST", "/admin/api/teams/merge/preview"),
+    ("POST", "/admin/api/teams/merge"),
+    ("POST", "/admin/api/channels/merge/preview"),
+    ("POST", "/admin/api/channels/merge"),
+    ("POST", "/admin/api/broadcast-presets"),
+    ("PATCH", "/admin/api/broadcast-presets/{}"),
+    ("DELETE", "/admin/api/broadcast-presets/{}"),
+}
+
+
+def test_the_d7_routes_exist_and_ask_for_the_editor_role():
+    found = {(method, re.sub(r"\{[a-z_]+\}", "{}", path)): roles for method, path, roles in _protected()}
+
+    assert {route: found.get(route) for route in D7_ROUTES} == dict.fromkeys(D7_ROUTES, {"editor"})

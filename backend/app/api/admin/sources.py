@@ -35,6 +35,15 @@ _SOURCE_RESPONSES: dict[int | str, dict[str, Any]] = {
     **_docs.AUTHED,
     404: _SOURCE_NOT_FOUND,
 }
+# D7: `retire-source` stops a source for good; A13 shows «متوقف نهائيًا» and offers neither button (R8).
+_SOURCE_RETIRED = _docs.error_value("source_retired")
+_RUN_CONFLICT = _docs.error_response(
+    "`409 run_in_progress`, `409 source_not_runnable` or `409 source_retired`",
+    run_in_progress=_docs.error_value("run_in_progress"),
+    source_not_runnable=_docs.error_value("source_not_runnable"),
+    source_retired=_SOURCE_RETIRED,
+)
+_RESUME_CONFLICT = _docs.error_response("The source is retired", source_retired=_SOURCE_RETIRED)
 
 
 def send_manual_run(name: str) -> None:
@@ -71,7 +80,7 @@ async def list_sources(session: Db, now: Now) -> Envelope[list[a.SourceHealth]]:
         202: {"description": "Queued on `imports`"},
         **_docs.AUTHED,
         404: _SOURCE_NOT_FOUND,
-        409: {"description": "`409 run_in_progress` or `409 source_not_runnable`"},
+        409: _RUN_CONFLICT,
     },
     summary="A13: «تشغيل الآن» — queue one manual run through `adapters.schedule_fetch`",
 )
@@ -97,8 +106,8 @@ async def pause_source(name: SourceName, session: Db, admin: Editor, now: Now) -
 @router.post(
     "/sources/{name}/resume",
     response_model=Envelope[a.SourceHealth],
-    responses={**_SOURCE_RESPONSES},
-    summary="A13: resume a source, reset the breaker and queue one manual run",
+    responses={**_SOURCE_RESPONSES, 409: _RESUME_CONFLICT},
+    summary="A13: resume a source, reset the breaker and queue one manual run (a retired source is refused)",
 )
 async def resume_source(name: SourceName, session: Db, admin: Editor, now: Now) -> Envelope[a.SourceHealth]:
     item = await service.resume(session, admin, name, now)

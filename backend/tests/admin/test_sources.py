@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import select
 
 from app.db.models import AuditLog, DatasetVersion, ImportRun
@@ -186,3 +187,80 @@ async def test_a_stopped_run_serialises_with_its_reason(editor_client, session, 
 
     detail = await editor_client.get(f"/admin/api/import-runs/{run.id}")
     assert detail.json()["data"]["status"] == "stopped"
+
+
+# --- D7: a retired source (T014, research R8) --------------------------------------------------------
+
+
+async def _retire(session, name: str, at) -> None:
+    from app.db.models import Source
+
+    source = await session.get(Source, name)
+    assert source is not None
+    source.retired_at = at
+    await session.flush()
+
+
+async def test_every_source_carries_retired_at(editor_client, session, frozen_now):
+    await _retire(session, "legacy", frozen_now)
+
+    response = await editor_client.get("/admin/api/sources")
+
+    assert response.status_code == 200, response.text
+    rows = {row["name"]: row for row in response.json()["data"]}
+    assert all("retired_at" in row for row in rows.values())
+    assert rows["legacy"]["retired_at"] == frozen_now.isoformat().replace("+00:00", "Z")
+    assert rows["ysscores"]["retired_at"] is None
+
+
+@pytest.mark.parametrize("action", ["run", "resume"])
+@pytest.mark.parametrize("name", ["legacy", "ysscores"])
+async def test_a_retired_source_is_refused_a_run_and_a_resume(
+    editor_client, session, frozen_now, monkeypatch, action, name
+):
+    # The bridge configured, so only the retirement stands in the way of `legacy`.
+    monkeypatch.setenv("SATAIR_FIREBASE_PROJECT_ID", "example-project")
+    monkeypatch.setenv("SATAIR_FIREBASE_API_KEY", "example-key")
+    queued: list[str] = []
+    monkeypatch.setattr("app.api.admin.sources.send_manual_run", queued.append)
+    await _retire(session, name, frozen_now)
+    audits_before = len((await session.scalars(select(AuditLog).where(AuditLog.entity == "source"))).all())
+    versions_before = dict((await session.execute(select(DatasetVersion.name, DatasetVersion.version))).all())
+
+    response = await editor_client.post(f"/admin/api/sources/{name}/{action}")
+
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["code"] == "source_retired"
+    assert queued == []
+    audits_after = len((await session.scalars(select(AuditLog).where(AuditLog.entity == "source"))).all())
+    assert audits_after == audits_before
+    versions_after = dict((await session.execute(select(DatasetVersion.name, DatasetVersion.version))).all())
+    assert versions_after == versions_before
+
+
+async def test_a_retired_source_still_reads(editor_client, session, frozen_now):
+    await _retire(session, "legacy", frozen_now)
+
+    assert (await editor_client.get("/admin/api/sources/legacy/runs")).status_code == 200
+
+
+async def test_check_runnable_refuses_a_retired_source(session, frozen_now):
+    from app.api.errors import ApiError
+    from app.services.admin import sources
+
+    await _retire(session, "ysscores", frozen_now)
+
+    with pytest.raises(ApiError) as refused:
+        await sources.check_runnable(session, "ysscores")
+
+    assert (refused.value.status_code, refused.value.code) == (409, "source_retired")
+
+
+async def test_the_refusal_is_documented_on_run_and_resume():
+    from app.admin import app
+
+    paths = app.openapi()["paths"]
+    for action in ("run", "resume"):
+        conflict = paths[f"/admin/api/sources/{{name}}/{action}"]["post"]["responses"]["409"]
+        examples = conflict["content"]["application/json"]["examples"]
+        assert any(example["value"]["error"]["code"] == "source_retired" for example in examples.values()), action
