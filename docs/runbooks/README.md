@@ -39,6 +39,7 @@ Madar Sat runs on two Oracle Cloud Always Free VMs in one VCN, plus the owner's 
 | [exposure-check.md](exposure-check.md) | What the internet can reach, and the certificates and headers (T065) |
 | [tls-certificates.md](tls-certificates.md) | Let's Encrypt on sslip.io, failed issuance, a changed public IP |
 | [staff-accounts.md](staff-accounts.md) | Creating admin and editor accounts, password resets, deactivating an account, a suspected token leak |
+| [content-merges.md](content-merges.md) | Merging duplicate teams and channels: through A5 and A8, and finding a merge in A17 |
 | [admin-access.md](admin-access.md) | Running the admin app on an editor's machine: `pnpm dev:wg` over WireGuard, Caddy's root CA, the Prism mock and its `?mock=` states |
 | [push-notifications.md](push-notifications.md) | FCM credentials, the reminder scheduler and dispatcher, reading and re-sending outbox rows, the audience query |
 | [response-cache-and-limits.md](response-cache-and-limits.md) | What `/v1` caches and for how long, turning it off, the device/IP/register limits and a CGNAT false positive |
@@ -144,6 +145,7 @@ Feature-specific checks (task IDs, scenarios to walk, decisions due) are in [own
 | VPS-1 needs more CPU | [provision-host.md "Resize an instance"](provision-host.md#resize-an-instance) |
 | A name didn't match, or YallaKora added a duplicate | [imports-and-sources.md "The unresolved queue"](imports-and-sources.md#the-unresolved-queue) |
 | A new editor, a forgotten password, someone leaves, or an admin session may have leaked | [staff-accounts.md](staff-accounts.md) |
+| Two teams or two channel carriages are the same record | [content-merges.md "Through the screen"](content-merges.md#through-the-screen-a5-and-a8) |
 | An editor needs the admin app on their machine, or the mock's states | [admin-access.md](admin-access.md) |
 | A device needs the private network, or one is lost | [private-network.md "Peers"](private-network.md#peers) |
 | A browser warns about the admin's certificate | [private-network.md "Install the admin CA root"](private-network.md#install-the-admin-ca-root) |
