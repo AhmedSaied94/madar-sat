@@ -158,6 +158,27 @@ open the breaker (`breaker_opened_at`), alert on Telegram and stop the source un
 `paused_until`, resets the health fields, and queues one manual run so you see at once whether the
 fix worked. See [source-alerts.md](source-alerts.md) for what each alert means.
 
+### Retire or unretire a source
+
+Retiring is for a source that should never run again, such as the bridge once its diffs are clean (D7,
+research R8). There is no admin route: it's the `cli` service on VPS-1, as deploy, with the `dc` helper of
+[deploy-and-rollback.md](deploy-and-rollback.md) (the same service [staff-accounts.md](staff-accounts.md) uses):
+
+```sh
+dc run --rm cli retire-source legacy     # retired legacy at <iso>; its beat slots now skip and A13 can't run it
+dc run --rm cli unretire-source legacy   # unretired legacy; its next beat slot runs
+```
+
+- Each command sets or clears `sources.retired_at`, writes one `audit_log` row (entity `source`, action
+  `update`, no actor, diff `{"name": "legacy", "retired_at": [old, new]}`) and bumps the `sources`
+  dataset, so A13 shows «متوقف نهائيًا» within a minute.
+- Running it again changes nothing and exits 0 (`legacy is already retired`). An unknown name prints
+  `error: no source named '<x>'` and exits 1.
+- A retired source gets `409 source_retired` from «تشغيل الآن» and from «استئناف», with no audit row and no
+  queued run. Its beat entry stays in the code and skips (Lane B2's `schedule_fetch`), so unretiring needs
+  no deploy.
+- Nothing it imported is deleted.
+
 ## Switch where a source fetches
 
 `YSSCORES_FETCH_QUEUE` and `LIVESOCCERTV_FETCH_QUEUE` are read by `schedule_fetch`:
