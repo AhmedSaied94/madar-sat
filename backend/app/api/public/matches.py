@@ -25,6 +25,11 @@ MATCH_DATASETS = ("matches", "channels", "satellites", "competitions", "teams", 
 @router.get(
     "",
     response_model=Envelope[list[s.MatchSummary]],
+    description=(
+        "Matches in `from…to`, football unless `sport` says otherwise. `meta.count` is the number returned; "
+        "`meta.sports` is `[{sport, count}]` for every sport with matches in the window, whatever `sport` asks, "
+        "football first and listed even at 0 (S2's sport switcher shows when another sport is above 0)."
+    ),
     dependencies=[Depends(ETag("matches", MATCH_DATASETS, bucket_s=60))],
 )
 async def list_matches(
@@ -55,7 +60,8 @@ async def list_matches(
         my_satellite_ids=parse_id_list(my_satellite_ids, "my_satellite_ids"),
         status=status.value if status else None,
     )
-    return ok(data, {"count": len(data)})
+    sports = await matches.sport_counts(session, from_dt, to_dt)
+    return ok(data, {"count": len(data), "sports": [entry.model_dump(mode="json") for entry in sports]})
 
 
 @router.get(

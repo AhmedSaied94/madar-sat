@@ -11,6 +11,7 @@ Satellite carriages by delta ([research R1, R2](../research.md#r1-the-sync-curso
 | Query | `cursor` (optional, opaque, ≤ 200 chars) |
 | `data` | `{ "upserts": SyncCarriage[], "deleted_ids": int[], "reset": false }` |
 | `meta` | `{ "next_cursor": string, "more": bool }`. `more: true` means call again now with `next_cursor`. `more: false` means up to date: store `next_cursor`. An up-to-date cursor with nothing new comes back unchanged, so the client's next call with it and its `ETag` can be a `304` ([R1](../research.md#r1-the-sync-cursor)) |
+| Rows | Every live, non-placeholder row with a `satellite_id`: `kind` `satellite` and `terrestrial`, as `/v1/satellites/{id}/channels` lists them (T005). A terrestrial row has `frequency: null` and a `frequency_note`. Platforms are never upserts |
 | Page size | ≤ 500 upserts + deleted IDs together |
 | Errors | `400 sync_reset` when the cursor won't decode or its `v` is old. The client clears its table and syncs with no cursor |
 | Cache | Route id `channels_sync`, TTL 300 s, datasets `channels`, key includes `cursor` |
@@ -37,7 +38,7 @@ Size targets: an empty delta < 1 KB, one changed carriage < 5 KB gzipped (SC-001
 | `SearchHit` | `{ "id", "name", "logo": string\|null, "subtitle": string\|null }`. Subtitle: a team's main competition; a channel's satellite `name_ar` (or country for a platform); a satellite's `name_en`; null otherwise. Channel hits name the representative carriage `id` |
 | Order | Exact, then prefix, then `word_similarity` desc, then id |
 | Excluded | Hidden channel names, placeholders, soft-deleted, merged duplicates (found through their alias, returned as the survivor), other-sport competitions |
-| Errors | `422 search_query_invalid` (too short, too long, empty after normalizing) |
+| Errors | `422 search_query_invalid` (too short, too long or empty after normalizing, or over 256 characters as typed); `422 validation_error` for a missing `q`, a bad `types` or `limit` |
 | Cache | Route id `search`, TTL 300 s, datasets teams, competitions, channels, commentators, satellites; key built from the normalized `q` |
 
 ## `GET /v1/rights-holders` and `/{id}` (additive)

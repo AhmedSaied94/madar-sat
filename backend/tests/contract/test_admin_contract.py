@@ -147,3 +147,83 @@ def test_every_d6_error_code_is_documented():
     walk(document)
     description = document.get("info", {}).get("description", "")
     assert D6_ERROR_CODES <= (documented | {code for code in D6_ERROR_CODES if code in description})
+
+
+# --- D7 (T015, contracts/admin-api.md) ------------------------------------------------------------
+
+# (method, path, status, code): each D7 code is documented on the route that answers it.
+D7_ROUTE_CODES = [
+    ("post", "/admin/api/teams/merge/preview", "404", "merge_entity_not_found"),
+    ("post", "/admin/api/teams/merge", "404", "merge_entity_not_found"),
+    ("post", "/admin/api/teams/merge", "409", "merge_self_match"),
+    ("post", "/admin/api/teams/merge", "409", "edit_conflict"),
+    ("post", "/admin/api/teams/merge", "428", "precondition_required"),
+    ("post", "/admin/api/channels/merge/preview", "404", "merge_entity_not_found"),
+    ("post", "/admin/api/channels/merge", "409", "merge_not_duplicates"),
+    ("post", "/admin/api/channels/merge", "409", "edit_conflict"),
+    ("post", "/admin/api/channels/merge", "428", "precondition_required"),
+    ("post", "/admin/api/broadcast-presets", "409", "already_exists"),
+    ("patch", "/admin/api/broadcast-presets/{preset_id}", "404", "broadcast_preset_not_found"),
+    ("patch", "/admin/api/broadcast-presets/{preset_id}", "409", "edit_conflict"),
+    ("patch", "/admin/api/broadcast-presets/{preset_id}", "428", "precondition_required"),
+    ("delete", "/admin/api/broadcast-presets/{preset_id}", "404", "broadcast_preset_not_found"),
+    ("delete", "/admin/api/broadcast-presets/{preset_id}", "428", "precondition_required"),
+    ("post", "/admin/api/sources/{name}/run", "409", "source_retired"),
+    ("post", "/admin/api/sources/{name}/resume", "409", "source_retired"),
+]
+
+
+def _codes_in(node) -> set[str]:
+    import re
+
+    found: set[str] = set()
+    if isinstance(node, dict):
+        code = node.get("code")
+        if isinstance(code, str):
+            found.add(code)
+        for key, value in node.items():
+            if key == "description" and isinstance(value, str):
+                found.update(re.findall(r"`(?:\d{3} )?([a-z_]+)`", value))
+            found |= _codes_in(value)
+    elif isinstance(node, list):
+        for value in node:
+            found |= _codes_in(value)
+    return found
+
+
+def _path_for(paths: dict, template: str) -> str:
+    """The document's path for a template whose parameter name the router chose."""
+    import re
+
+    pattern = re.compile("^" + re.sub(r"\\\{[a-z_]+\\\}", r"\{[a-z_]+\}", re.escape(template)) + "$")
+    matches = [p for p in paths if pattern.match(p)]
+    assert len(matches) == 1, (template, matches)
+    return matches[0]
+
+
+@pytest.mark.parametrize(("method", "template", "status", "code"), D7_ROUTE_CODES)
+def test_each_d7_code_is_documented_on_its_route(method, template, status, code):
+    import json
+    from pathlib import Path
+
+    paths = json.loads(Path("openapi/admin.json").read_text(encoding="utf-8"))["paths"]
+    operation = paths[_path_for(paths, template)][method]
+    assert status in operation["responses"], (method, template, status)
+    assert code in _codes_in(operation["responses"][status]), (method, template, code)
+
+
+def test_the_d7_merge_and_preset_routes_have_success_examples():
+    import json
+    from pathlib import Path
+
+    paths = json.loads(Path("openapi/admin.json").read_text(encoding="utf-8"))["paths"]
+    for method, template, status in [
+        ("post", "/admin/api/teams/merge/preview", "200"),
+        ("post", "/admin/api/teams/merge", "200"),
+        ("post", "/admin/api/channels/merge/preview", "200"),
+        ("post", "/admin/api/channels/merge", "200"),
+        ("post", "/admin/api/broadcast-presets", "201"),
+        ("patch", "/admin/api/broadcast-presets/{preset_id}", "200"),
+    ]:
+        response = paths[_path_for(paths, template)][method]["responses"][status]
+        assert response["content"]["application/json"]["examples"], (method, template)

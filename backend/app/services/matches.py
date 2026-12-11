@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -303,6 +303,33 @@ async def assemble_summaries(
     return result
 
 
+def window_condition(from_dt: datetime, to_dt: datetime) -> ColumnElement[bool]:
+    """A match is in ``[from, to)`` by its kickoff, or by its date's anchor when the time is unknown."""
+    return or_(
+        and_(Match.kickoff_at.is_not(None), Match.kickoff_at >= from_dt, Match.kickoff_at < to_dt),
+        and_(Match.time_tbd.is_(True), Match.match_date.in_(tbd_dates(from_dt, to_dt))),
+    )
+
+
+async def sport_counts(session: AsyncSession, from_dt: datetime, to_dt: datetime) -> list[s.SportCount]:
+    """``meta.sports``: every sport with matches in the window, whatever ``sport`` asked, football always first.
+
+    Only the window counts: the app shows its sport switcher when a non-football entry is above 0
+    (research R5), and an empty filtered list then shows S2's empty state.
+    """
+    rows = await session.execute(
+        select(Match.sport, func.count()).where(window_condition(from_dt, to_dt)).group_by(Match.sport)
+    )
+    counts = {sport: count for sport, count in rows}
+    counts.setdefault(MATCH_SPORT, 0)
+    order = {sport.value: index for index, sport in enumerate(s.Sport)}
+    return [
+        s.SportCount(sport=s.Sport(sport), count=count)
+        for sport, count in sorted(counts.items(), key=lambda item: order.get(item[0], len(order)))
+        if sport in order
+    ]
+
+
 async def list_matches(
     session: AsyncSession,
     *,
@@ -316,12 +343,7 @@ async def list_matches(
     status: str | None = None,
     my_satellite_ids: tuple[int, ...] = (),
 ) -> list[s.MatchSummary]:
-    conditions = [
-        or_(
-            and_(Match.kickoff_at.is_not(None), Match.kickoff_at >= from_dt, Match.kickoff_at < to_dt),
-            and_(Match.time_tbd.is_(True), Match.match_date.in_(tbd_dates(from_dt, to_dt))),
-        )
-    ]
+    conditions = [window_condition(from_dt, to_dt)]
     if sport:
         conditions.append(Match.sport == sport)
     if competition_id is not None:

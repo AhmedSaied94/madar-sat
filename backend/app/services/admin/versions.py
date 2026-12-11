@@ -40,7 +40,9 @@ from app.db.models import (
 
 # ``frequency_changed_at`` moves when a hold ends, which is the dispatcher's doing, not an editor's:
 # hashing it would make an open A8 stale for something nobody there did (research R6).
-NOT_HASHED = frozenset({"created_at", "updated_at", "frequency_changed_at"})
+# ``sync_xid`` is the database's bookkeeping for /v1/channels/sync (0010), set by a trigger the session
+# never reads back, so it can't be part of what an editor saw either.
+NOT_HASHED = frozenset({"created_at", "updated_at", "frequency_changed_at", "sync_xid"})
 # The poller writes these every minute; hashing them would fail any open editor's save (research R14).
 MATCH_CLOCK_COLUMNS = frozenset({"minute", "period", "status_updated_at"})
 # An unresolved name is seen again on every run; only a decision about it makes a copy stale.

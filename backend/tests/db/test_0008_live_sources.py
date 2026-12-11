@@ -85,7 +85,7 @@ def test_the_goal_source_is_inside_what_the_previous_release_accepts(empty_datab
 
     assert kinds["goal"] == "internal"
     for name, kind in kinds.items():
-        SourceItem(name=name, kind=kind, is_enabled=True)
+        SourceItem(name=name, kind=kind, is_enabled=True, retired_at=None)
 
 
 def test_downgrade_removes_it_all_and_upgrade_returns_it(empty_database):

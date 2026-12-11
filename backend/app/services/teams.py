@@ -12,6 +12,7 @@ from app.db.models import Competition, Match, MediaAsset, Team, TeamCompetition
 from app.domain.arabic import ar_normalize
 from app.domain.time import CAIRO
 from app.schemas import public as s
+from app.services import merged
 from app.services.common import media_url
 from app.services.matches import summaries_for_ids
 
@@ -75,6 +76,20 @@ async def search_teams(
     ]
     next_cursor = _encode_cursor(offset + limit) if len(rows) > limit else None
     return items, next_cursor
+
+
+async def get_team_or_survivor(
+    session: AsyncSession, team_id: int, now: datetime
+) -> tuple[s.TeamDetail | None, int | None]:
+    """The team, or for a merged duplicate's id its survivor and the id asked for (``meta.merged_from``)."""
+    data = await get_team(session, team_id, now)
+    if data is not None:
+        return data, None
+    survivor = await merged.survivor_of(session, "team", team_id)
+    if survivor is None:
+        return None, None
+    data = await get_team(session, survivor, now)
+    return (data, team_id) if data is not None else (None, None)
 
 
 async def get_team(session: AsyncSession, team_id: int, now: datetime) -> s.TeamDetail | None:

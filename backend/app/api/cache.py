@@ -37,6 +37,9 @@ TTL_S: Mapping[str, int] = {
     "rights_holder_detail": 3600,
     "commentators": 300,
     "commentator_detail": 300,
+    # D7 (research R10): the sync is keyed on its cursor, search on its normalized query.
+    "channels_sync": 300,
+    "search": 300,
 }
 
 

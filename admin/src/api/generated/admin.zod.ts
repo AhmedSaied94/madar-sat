@@ -273,7 +273,7 @@ export const refreshResponse = zod.object({
 
 
 /**
- * @summary Broadcaster presets for A4's slots (read-only until A11)
+ * @summary Broadcaster presets for A4's slots and A11; each item's `version` is its `If-Match`
  */
 export const listBroadcastPresetsResponseDataItemLogoAssetIdMaxOne = 9223372036854776000;
 
@@ -284,8 +284,97 @@ export const listBroadcastPresetsResponse = zod.object({
   "id": zod.number(),
   "logo": zod.union([zod.string(),zod.null()]),
   "logo_asset_id": zod.union([zod.number().min(1).max(listBroadcastPresetsResponseDataItemLogoAssetIdMaxOne),zod.null()]),
-  "name": zod.string()
+  "name": zod.string(),
+  "version": zod.string()
 })),zod.null()]),
+  "error": zod.union([zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}),zod.null()]),
+  "meta": zod.record(zod.string(), zod.unknown()),
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary A11: add a broadcaster preset (takes no `If-Match`; bumps `broadcast_presets`, `matches`)
+ */
+export const createBroadcastPresetBodyLogoAssetIdMaxOne = 9223372036854776000;
+
+export const createBroadcastPresetBodyNameMax = 120;
+
+
+
+export const createBroadcastPresetBody = zod.object({
+  "logo_asset_id": zod.union([zod.number().min(1).max(createBroadcastPresetBodyLogoAssetIdMaxOne),zod.null()]).optional(),
+  "name": zod.string().min(1).max(createBroadcastPresetBodyNameMax)
+})
+
+
+/**
+ * @summary A11: delete a preset (matches keep the label they copied)
+ */
+export const deleteBroadcastPresetPathPresetIdMax = 9223372036854776000;
+
+
+
+export const deleteBroadcastPresetParams = zod.object({
+  "preset_id": zod.number().min(1).max(deleteBroadcastPresetPathPresetIdMax)
+})
+
+export const deleteBroadcastPresetHeader = zod.object({
+  "If-Match": zod.union([zod.string(),zod.null()]).optional().describe('The entity\'s current ETag, e.g. `\"3f9a…\"`. Required: without it the answer is `428`.')
+})
+
+export const deleteBroadcastPresetResponse = zod.object({
+  "data": zod.null(),
+  "error": zod.union([zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}),zod.null()]),
+  "meta": zod.record(zod.string(), zod.unknown()),
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary A11: rename a preset or change its logo (`null` clears the logo)
+ */
+export const patchBroadcastPresetPathPresetIdMax = 9223372036854776000;
+
+
+
+export const patchBroadcastPresetParams = zod.object({
+  "preset_id": zod.number().min(1).max(patchBroadcastPresetPathPresetIdMax)
+})
+
+export const patchBroadcastPresetHeader = zod.object({
+  "If-Match": zod.union([zod.string(),zod.null()]).optional().describe('The entity\'s current ETag, e.g. `\"3f9a…\"`. Required: without it the answer is `428`.')
+})
+
+export const patchBroadcastPresetBodyLogoAssetIdMaxOne = 9223372036854776000;
+
+export const patchBroadcastPresetBodyNameMaxOne = 120;
+
+
+
+export const patchBroadcastPresetBody = zod.object({
+  "logo_asset_id": zod.union([zod.number().min(1).max(patchBroadcastPresetBodyLogoAssetIdMaxOne),zod.null()]).optional(),
+  "name": zod.union([zod.string().min(1).max(patchBroadcastPresetBodyNameMaxOne),zod.null()]).optional()
+}).describe('An omitted field is unchanged; a ``null`` logo clears it. The name can\'t be cleared.')
+
+export const patchBroadcastPresetResponseDataLogoAssetIdMaxOne = 9223372036854776000;
+
+
+
+export const patchBroadcastPresetResponse = zod.object({
+  "data": zod.union([zod.object({
+  "id": zod.number(),
+  "logo": zod.union([zod.string(),zod.null()]),
+  "logo_asset_id": zod.union([zod.number().min(1).max(patchBroadcastPresetResponseDataLogoAssetIdMaxOne),zod.null()]),
+  "name": zod.string(),
+  "version": zod.string()
+}),zod.null()]),
   "error": zod.union([zod.object({
   "code": zod.string(),
   "message": zod.string()
@@ -404,6 +493,161 @@ export const createChannelBody = zod.object({
   "show_in_match": zod.boolean().optional(),
   "sort_order": zod.union([zod.number().min(createChannelBodySortOrderMinOne).max(createChannelBodySortOrderMaxOne),zod.null()]).optional()
 }).describe('A channel\'s ``kind`` decides which of the other fields it may have (``ck_channels_kind_fields``).')
+
+
+/**
+ * One transaction: moves match links (joining the survivor's link on a shared match), the channel-change log, frequency history, aliases, follows, unresolved names and pending pushes; adds each duplicate's name as a `manual` alias of the survivor; records the merge so the duplicates' public ids answer with the survivor. The duplicates are soft-deleted, so `/v1/channels/sync` reports them as deleted. The survivor's own fields don't change. One `audit_log` row (`action = merge`), no push. A stale `If-Match` is `409 edit_conflict` with `meta.stale_ids`: the ids whose version changed, or every id when the tag is from another preview. Can't be undone from the admin.
+ * @summary Merge duplicate channels into the survivor, with the preview's `ETag` as `If-Match`
+ */
+export const commitChannelMergeHeader = zod.object({
+  "If-Match": zod.union([zod.string(),zod.null()]).optional().describe('The entity\'s current ETag, e.g. `\"3f9a…\"`. Required: without it the answer is `428`.')
+})
+
+export const commitChannelMergeBodyDuplicateIdsItemMax = 9223372036854776000;
+
+export const commitChannelMergeBodyDuplicateIdsMax = 10;
+
+export const commitChannelMergeBodySurvivorIdMax = 9223372036854776000;
+
+
+
+export const commitChannelMergeBody = zod.object({
+  "duplicate_ids": zod.array(zod.number().min(1).max(commitChannelMergeBodyDuplicateIdsItemMax)).min(1).max(commitChannelMergeBodyDuplicateIdsMax),
+  "survivor_id": zod.number().min(1).max(commitChannelMergeBodySurvivorIdMax)
+}).describe('The survivor keeps its id and fields; each duplicate\'s references move to it.')
+
+export const commitChannelMergeResponseDataCountsAliasesAddedMin = 0;
+export const commitChannelMergeResponseDataCountsAliasesAddedMax = 2147483647;
+
+export const commitChannelMergeResponseDataCountsExternalIdsDroppedMin = 0;
+export const commitChannelMergeResponseDataCountsExternalIdsDroppedMax = 2147483647;
+
+export const commitChannelMergeResponseDataCountsExternalIdsMovedMin = 0;
+export const commitChannelMergeResponseDataCountsExternalIdsMovedMax = 2147483647;
+
+export const commitChannelMergeResponseDataCountsFollowsMin = 0;
+export const commitChannelMergeResponseDataCountsFollowsMax = 2147483647;
+
+export const commitChannelMergeResponseDataCountsFrequencyChangesMin = 0;
+export const commitChannelMergeResponseDataCountsFrequencyChangesMax = 2147483647;
+
+export const commitChannelMergeResponseDataCountsLinksMin = 0;
+export const commitChannelMergeResponseDataCountsLinksMax = 2147483647;
+
+export const commitChannelMergeResponseDataCountsMatchesMin = 0;
+export const commitChannelMergeResponseDataCountsMatchesMax = 2147483647;
+
+
+
+export const commitChannelMergeResponse = zod.object({
+  "data": zod.union([zod.object({
+  "counts": zod.object({
+  "aliases_added": zod.number().min(commitChannelMergeResponseDataCountsAliasesAddedMin).max(commitChannelMergeResponseDataCountsAliasesAddedMax),
+  "external_ids_dropped": zod.number().min(commitChannelMergeResponseDataCountsExternalIdsDroppedMin).max(commitChannelMergeResponseDataCountsExternalIdsDroppedMax),
+  "external_ids_moved": zod.number().min(commitChannelMergeResponseDataCountsExternalIdsMovedMin).max(commitChannelMergeResponseDataCountsExternalIdsMovedMax),
+  "follows": zod.number().min(commitChannelMergeResponseDataCountsFollowsMin).max(commitChannelMergeResponseDataCountsFollowsMax),
+  "frequency_changes": zod.number().min(commitChannelMergeResponseDataCountsFrequencyChangesMin).max(commitChannelMergeResponseDataCountsFrequencyChangesMax),
+  "links": zod.number().min(commitChannelMergeResponseDataCountsLinksMin).max(commitChannelMergeResponseDataCountsLinksMax),
+  "matches": zod.number().min(commitChannelMergeResponseDataCountsMatchesMin).max(commitChannelMergeResponseDataCountsMatchesMax)
+}).describe('What moves. A team merge leaves ``links`` and ``frequency_changes`` at 0; a channel merge, the external ids.'),
+  "merged_ids": zod.array(zod.number()),
+  "survivor_id": zod.number()
+}),zod.null()]),
+  "error": zod.union([zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}),zod.null()]),
+  "meta": zod.record(zod.string(), zod.unknown()),
+  "success": zod.boolean()
+})
+
+
+/**
+ * Lists what would move: match links (joining the survivor's link on a shared match), the channel-change log, frequency history, aliases, follows, unresolved names and pending pushes. The matches list is capped at 200; `counts` is exact.
+ * @summary Preview merging duplicate channels into a survivor (read-only, locks nothing)
+ */
+export const previewChannelMergeBodyDuplicateIdsItemMax = 9223372036854776000;
+
+export const previewChannelMergeBodyDuplicateIdsMax = 10;
+
+export const previewChannelMergeBodySurvivorIdMax = 9223372036854776000;
+
+
+
+export const previewChannelMergeBody = zod.object({
+  "duplicate_ids": zod.array(zod.number().min(1).max(previewChannelMergeBodyDuplicateIdsItemMax)).min(1).max(previewChannelMergeBodyDuplicateIdsMax),
+  "survivor_id": zod.number().min(1).max(previewChannelMergeBodySurvivorIdMax)
+}).describe('The survivor keeps its id and fields; each duplicate\'s references move to it.')
+
+export const previewChannelMergeResponseDataCountsAliasesAddedMin = 0;
+export const previewChannelMergeResponseDataCountsAliasesAddedMax = 2147483647;
+
+export const previewChannelMergeResponseDataCountsExternalIdsDroppedMin = 0;
+export const previewChannelMergeResponseDataCountsExternalIdsDroppedMax = 2147483647;
+
+export const previewChannelMergeResponseDataCountsExternalIdsMovedMin = 0;
+export const previewChannelMergeResponseDataCountsExternalIdsMovedMax = 2147483647;
+
+export const previewChannelMergeResponseDataCountsFollowsMin = 0;
+export const previewChannelMergeResponseDataCountsFollowsMax = 2147483647;
+
+export const previewChannelMergeResponseDataCountsFrequencyChangesMin = 0;
+export const previewChannelMergeResponseDataCountsFrequencyChangesMax = 2147483647;
+
+export const previewChannelMergeResponseDataCountsLinksMin = 0;
+export const previewChannelMergeResponseDataCountsLinksMax = 2147483647;
+
+export const previewChannelMergeResponseDataCountsMatchesMin = 0;
+export const previewChannelMergeResponseDataCountsMatchesMax = 2147483647;
+
+export const previewChannelMergeResponseDataMatchesMax = 200;
+
+
+
+export const previewChannelMergeResponse = zod.object({
+  "data": zod.union([zod.object({
+  "conflicts": zod.array(zod.object({
+  "code": zod.literal("merge_self_match"),
+  "match_id": zod.number()
+}).describe('A reason the commit will refuse. ``merge_self_match``: the match would face the survivor against itself.')),
+  "counts": zod.object({
+  "aliases_added": zod.number().min(previewChannelMergeResponseDataCountsAliasesAddedMin).max(previewChannelMergeResponseDataCountsAliasesAddedMax),
+  "external_ids_dropped": zod.number().min(previewChannelMergeResponseDataCountsExternalIdsDroppedMin).max(previewChannelMergeResponseDataCountsExternalIdsDroppedMax),
+  "external_ids_moved": zod.number().min(previewChannelMergeResponseDataCountsExternalIdsMovedMin).max(previewChannelMergeResponseDataCountsExternalIdsMovedMax),
+  "follows": zod.number().min(previewChannelMergeResponseDataCountsFollowsMin).max(previewChannelMergeResponseDataCountsFollowsMax),
+  "frequency_changes": zod.number().min(previewChannelMergeResponseDataCountsFrequencyChangesMin).max(previewChannelMergeResponseDataCountsFrequencyChangesMax),
+  "links": zod.number().min(previewChannelMergeResponseDataCountsLinksMin).max(previewChannelMergeResponseDataCountsLinksMax),
+  "matches": zod.number().min(previewChannelMergeResponseDataCountsMatchesMin).max(previewChannelMergeResponseDataCountsMatchesMax)
+}).describe('What moves. A team merge leaves ``links`` and ``frequency_changes`` at 0; a channel merge, the external ids.'),
+  "dropped_external_ids": zod.array(zod.object({
+  "external_id": zod.string(),
+  "source": zod.string()
+})),
+  "duplicates": zod.array(zod.object({
+  "id": zod.number(),
+  "logo": zod.union([zod.string(),zod.null()]),
+  "name": zod.string()
+})),
+  "matches": zod.array(zod.object({
+  "away": zod.string(),
+  "home": zod.string(),
+  "id": zod.number(),
+  "kickoff_at": zod.union([zod.string().datetime({}),zod.null()]),
+  "side": zod.union([zod.enum(['home', 'away']),zod.null()])
+}).describe('A match whose reference moves. ``side`` is the survivor\'s side after a team merge; null for channels.')).max(previewChannelMergeResponseDataMatchesMax),
+  "survivor": zod.object({
+  "id": zod.number(),
+  "logo": zod.union([zod.string(),zod.null()]),
+  "name": zod.string()
+})
+}).describe('Read-only. The response\'s ``ETag`` is the merge\'s version: send it as ``If-Match`` with the commit.'),zod.null()]),
+  "error": zod.union([zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}),zod.null()]),
+  "meta": zod.record(zod.string(), zod.unknown()),
+  "success": zod.boolean()
+})
 
 
 /**
@@ -1071,6 +1315,7 @@ export const getDashboardResponse = zod.object({
 }),zod.null()]),
   "name": zod.string(),
   "paused": zod.boolean(),
+  "retired_at": zod.union([zod.string().datetime({}),zod.null()]),
   "running": zod.boolean()
 }).describe('D2\'s ``SourceItem`` with the health fields added (A13).'))
 }),zod.null()]),
@@ -2699,6 +2944,7 @@ export const listSourcesResponse = zod.object({
 }),zod.null()]),
   "name": zod.string(),
   "paused": zod.boolean(),
+  "retired_at": zod.union([zod.string().datetime({}),zod.null()]),
   "running": zod.boolean()
 }).describe('D2\'s ``SourceItem`` with the health fields added (A13).')),zod.null()]),
   "error": zod.union([zod.object({
@@ -2781,6 +3027,7 @@ export const pauseSourceResponse = zod.object({
 }),zod.null()]),
   "name": zod.string(),
   "paused": zod.boolean(),
+  "retired_at": zod.union([zod.string().datetime({}),zod.null()]),
   "running": zod.boolean()
 }).describe('D2\'s ``SourceItem`` with the health fields added (A13).'),zod.null()]),
   "error": zod.union([zod.object({
@@ -2793,7 +3040,7 @@ export const pauseSourceResponse = zod.object({
 
 
 /**
- * @summary A13: resume a source, reset the breaker and queue one manual run
+ * @summary A13: resume a source, reset the breaker and queue one manual run (a retired source is refused)
  */
 export const resumeSourcePathNameMax = 64;
 
@@ -2863,6 +3110,7 @@ export const resumeSourceResponse = zod.object({
 }),zod.null()]),
   "name": zod.string(),
   "paused": zod.boolean(),
+  "retired_at": zod.union([zod.string().datetime({}),zod.null()]),
   "running": zod.boolean()
 }).describe('D2\'s ``SourceItem`` with the health fields added (A13).'),zod.null()]),
   "error": zod.union([zod.object({
@@ -3021,6 +3269,161 @@ export const createTeamBody = zod.object({
   "primary_competition_id": zod.union([zod.number().min(1).max(createTeamBodyPrimaryCompetitionIdMaxOne),zod.null()]).optional(),
   "sport": zod.enum(['football', 'basketball', 'handball', 'volleyball', 'tennis']).optional(),
   "stadium": zod.union([zod.string().min(1).max(createTeamBodyStadiumMaxOne),zod.null()]).optional()
+})
+
+
+/**
+ * One transaction: moves matches (either side), external ids (one per source: the survivor's win), competitions, LiveSoccerTV rows, aliases, follows, unresolved names and pending pushes; adds each duplicate's name as a `manual` alias of the survivor; records the merge so the duplicates' public ids answer with the survivor. The duplicates are deleted. The survivor's own fields don't change. One `audit_log` row (`action = merge`), no push. A stale `If-Match` is `409 edit_conflict` with `meta.stale_ids`: the ids whose version changed, or every id when the tag is from another preview. Can't be undone from the admin.
+ * @summary Merge duplicate teams into the survivor, with the preview's `ETag` as `If-Match`
+ */
+export const commitTeamMergeHeader = zod.object({
+  "If-Match": zod.union([zod.string(),zod.null()]).optional().describe('The entity\'s current ETag, e.g. `\"3f9a…\"`. Required: without it the answer is `428`.')
+})
+
+export const commitTeamMergeBodyDuplicateIdsItemMax = 9223372036854776000;
+
+export const commitTeamMergeBodyDuplicateIdsMax = 10;
+
+export const commitTeamMergeBodySurvivorIdMax = 9223372036854776000;
+
+
+
+export const commitTeamMergeBody = zod.object({
+  "duplicate_ids": zod.array(zod.number().min(1).max(commitTeamMergeBodyDuplicateIdsItemMax)).min(1).max(commitTeamMergeBodyDuplicateIdsMax),
+  "survivor_id": zod.number().min(1).max(commitTeamMergeBodySurvivorIdMax)
+}).describe('The survivor keeps its id and fields; each duplicate\'s references move to it.')
+
+export const commitTeamMergeResponseDataCountsAliasesAddedMin = 0;
+export const commitTeamMergeResponseDataCountsAliasesAddedMax = 2147483647;
+
+export const commitTeamMergeResponseDataCountsExternalIdsDroppedMin = 0;
+export const commitTeamMergeResponseDataCountsExternalIdsDroppedMax = 2147483647;
+
+export const commitTeamMergeResponseDataCountsExternalIdsMovedMin = 0;
+export const commitTeamMergeResponseDataCountsExternalIdsMovedMax = 2147483647;
+
+export const commitTeamMergeResponseDataCountsFollowsMin = 0;
+export const commitTeamMergeResponseDataCountsFollowsMax = 2147483647;
+
+export const commitTeamMergeResponseDataCountsFrequencyChangesMin = 0;
+export const commitTeamMergeResponseDataCountsFrequencyChangesMax = 2147483647;
+
+export const commitTeamMergeResponseDataCountsLinksMin = 0;
+export const commitTeamMergeResponseDataCountsLinksMax = 2147483647;
+
+export const commitTeamMergeResponseDataCountsMatchesMin = 0;
+export const commitTeamMergeResponseDataCountsMatchesMax = 2147483647;
+
+
+
+export const commitTeamMergeResponse = zod.object({
+  "data": zod.union([zod.object({
+  "counts": zod.object({
+  "aliases_added": zod.number().min(commitTeamMergeResponseDataCountsAliasesAddedMin).max(commitTeamMergeResponseDataCountsAliasesAddedMax),
+  "external_ids_dropped": zod.number().min(commitTeamMergeResponseDataCountsExternalIdsDroppedMin).max(commitTeamMergeResponseDataCountsExternalIdsDroppedMax),
+  "external_ids_moved": zod.number().min(commitTeamMergeResponseDataCountsExternalIdsMovedMin).max(commitTeamMergeResponseDataCountsExternalIdsMovedMax),
+  "follows": zod.number().min(commitTeamMergeResponseDataCountsFollowsMin).max(commitTeamMergeResponseDataCountsFollowsMax),
+  "frequency_changes": zod.number().min(commitTeamMergeResponseDataCountsFrequencyChangesMin).max(commitTeamMergeResponseDataCountsFrequencyChangesMax),
+  "links": zod.number().min(commitTeamMergeResponseDataCountsLinksMin).max(commitTeamMergeResponseDataCountsLinksMax),
+  "matches": zod.number().min(commitTeamMergeResponseDataCountsMatchesMin).max(commitTeamMergeResponseDataCountsMatchesMax)
+}).describe('What moves. A team merge leaves ``links`` and ``frequency_changes`` at 0; a channel merge, the external ids.'),
+  "merged_ids": zod.array(zod.number()),
+  "survivor_id": zod.number()
+}),zod.null()]),
+  "error": zod.union([zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}),zod.null()]),
+  "meta": zod.record(zod.string(), zod.unknown()),
+  "success": zod.boolean()
+})
+
+
+/**
+ * Lists what would move: matches (either side), external ids (one per source: the survivor's win), competitions, LiveSoccerTV rows, aliases, follows, unresolved names and pending pushes. The matches list is capped at 200; `counts` is exact.
+ * @summary Preview merging duplicate teams into a survivor (read-only, locks nothing)
+ */
+export const previewTeamMergeBodyDuplicateIdsItemMax = 9223372036854776000;
+
+export const previewTeamMergeBodyDuplicateIdsMax = 10;
+
+export const previewTeamMergeBodySurvivorIdMax = 9223372036854776000;
+
+
+
+export const previewTeamMergeBody = zod.object({
+  "duplicate_ids": zod.array(zod.number().min(1).max(previewTeamMergeBodyDuplicateIdsItemMax)).min(1).max(previewTeamMergeBodyDuplicateIdsMax),
+  "survivor_id": zod.number().min(1).max(previewTeamMergeBodySurvivorIdMax)
+}).describe('The survivor keeps its id and fields; each duplicate\'s references move to it.')
+
+export const previewTeamMergeResponseDataCountsAliasesAddedMin = 0;
+export const previewTeamMergeResponseDataCountsAliasesAddedMax = 2147483647;
+
+export const previewTeamMergeResponseDataCountsExternalIdsDroppedMin = 0;
+export const previewTeamMergeResponseDataCountsExternalIdsDroppedMax = 2147483647;
+
+export const previewTeamMergeResponseDataCountsExternalIdsMovedMin = 0;
+export const previewTeamMergeResponseDataCountsExternalIdsMovedMax = 2147483647;
+
+export const previewTeamMergeResponseDataCountsFollowsMin = 0;
+export const previewTeamMergeResponseDataCountsFollowsMax = 2147483647;
+
+export const previewTeamMergeResponseDataCountsFrequencyChangesMin = 0;
+export const previewTeamMergeResponseDataCountsFrequencyChangesMax = 2147483647;
+
+export const previewTeamMergeResponseDataCountsLinksMin = 0;
+export const previewTeamMergeResponseDataCountsLinksMax = 2147483647;
+
+export const previewTeamMergeResponseDataCountsMatchesMin = 0;
+export const previewTeamMergeResponseDataCountsMatchesMax = 2147483647;
+
+export const previewTeamMergeResponseDataMatchesMax = 200;
+
+
+
+export const previewTeamMergeResponse = zod.object({
+  "data": zod.union([zod.object({
+  "conflicts": zod.array(zod.object({
+  "code": zod.literal("merge_self_match"),
+  "match_id": zod.number()
+}).describe('A reason the commit will refuse. ``merge_self_match``: the match would face the survivor against itself.')),
+  "counts": zod.object({
+  "aliases_added": zod.number().min(previewTeamMergeResponseDataCountsAliasesAddedMin).max(previewTeamMergeResponseDataCountsAliasesAddedMax),
+  "external_ids_dropped": zod.number().min(previewTeamMergeResponseDataCountsExternalIdsDroppedMin).max(previewTeamMergeResponseDataCountsExternalIdsDroppedMax),
+  "external_ids_moved": zod.number().min(previewTeamMergeResponseDataCountsExternalIdsMovedMin).max(previewTeamMergeResponseDataCountsExternalIdsMovedMax),
+  "follows": zod.number().min(previewTeamMergeResponseDataCountsFollowsMin).max(previewTeamMergeResponseDataCountsFollowsMax),
+  "frequency_changes": zod.number().min(previewTeamMergeResponseDataCountsFrequencyChangesMin).max(previewTeamMergeResponseDataCountsFrequencyChangesMax),
+  "links": zod.number().min(previewTeamMergeResponseDataCountsLinksMin).max(previewTeamMergeResponseDataCountsLinksMax),
+  "matches": zod.number().min(previewTeamMergeResponseDataCountsMatchesMin).max(previewTeamMergeResponseDataCountsMatchesMax)
+}).describe('What moves. A team merge leaves ``links`` and ``frequency_changes`` at 0; a channel merge, the external ids.'),
+  "dropped_external_ids": zod.array(zod.object({
+  "external_id": zod.string(),
+  "source": zod.string()
+})),
+  "duplicates": zod.array(zod.object({
+  "id": zod.number(),
+  "logo": zod.union([zod.string(),zod.null()]),
+  "name": zod.string()
+})),
+  "matches": zod.array(zod.object({
+  "away": zod.string(),
+  "home": zod.string(),
+  "id": zod.number(),
+  "kickoff_at": zod.union([zod.string().datetime({}),zod.null()]),
+  "side": zod.union([zod.enum(['home', 'away']),zod.null()])
+}).describe('A match whose reference moves. ``side`` is the survivor\'s side after a team merge; null for channels.')).max(previewTeamMergeResponseDataMatchesMax),
+  "survivor": zod.object({
+  "id": zod.number(),
+  "logo": zod.union([zod.string(),zod.null()]),
+  "name": zod.string()
+})
+}).describe('Read-only. The response\'s ``ETag`` is the merge\'s version: send it as ``If-Match`` with the commit.'),zod.null()]),
+  "error": zod.union([zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+}),zod.null()]),
+  "meta": zod.record(zod.string(), zod.unknown()),
+  "success": zod.boolean()
 })
 
 

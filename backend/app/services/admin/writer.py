@@ -63,6 +63,7 @@ UNIQUE_FIELDS = {
     "channels_carriage_key": "carriage",
     "channels_platform_key": "name",
     "commentators_name_norm_key": "name",
+    "broadcast_presets_name_key": "name",
 }
 _CONSTRAINT = re.compile(r'constraint "([^"]+)"')
 

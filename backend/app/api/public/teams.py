@@ -45,6 +45,10 @@ async def search_teams(
 @router.get(
     "/{team_id}",
     response_model=Envelope[s.TeamDetail],
+    description=(
+        "A merged duplicate's id answers `200` with its survivor's body and `meta.merged_from`: the id asked "
+        "for (a chain of up to 5 merges is followed). Any other missing id is `404 team_not_found`."
+    ),
     dependencies=[Depends(ETag("team_detail", TEAM_DATASETS, bucket_s=60))],
 )
 async def get_team(
@@ -52,7 +56,8 @@ async def get_team(
     session: AsyncSession = Depends(get_session),
     now: datetime = Depends(get_now),
 ) -> Envelope[s.TeamDetail]:
-    data = await teams.get_team(session, team_id, now)
+    # A merged duplicate's id answers with its survivor (FR-035): a 200, so the app's cache key keeps working.
+    data, merged_from = await teams.get_team_or_survivor(session, team_id, now)
     if data is None:
         raise EntityNotFound("team_not_found")
-    return ok(data)
+    return ok(data, s.MergedFromMeta(merged_from=merged_from).model_dump() if merged_from is not None else None)

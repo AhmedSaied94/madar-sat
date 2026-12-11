@@ -176,7 +176,13 @@ COMMENTATOR: dict[str, Any] = {
     "usage": {"matches": 120, "match_channels": 340},
 }
 
-BROADCAST_PRESET: dict[str, Any] = {"id": 1, "name": "ON Sport 1", "logo_asset_id": 88, "logo": LOGO}
+BROADCAST_PRESET: dict[str, Any] = {
+    "id": 1,
+    "name": "ON Sport 1",
+    "logo_asset_id": 88,
+    "logo": LOGO,
+    "version": '"3f9a0c1d5b7e2a64c8d01f93be5a7d20"',
+}
 HIDDEN_CHANNEL_NAME: dict[str, Any] = {"name": "قناة مخفية"}
 UNRESOLVED_NAME: dict[str, Any] = {
     "id": 91,
@@ -239,7 +245,7 @@ RAW_PAGE: dict[str, Any] = {
     "truncated": False,
 }
 
-SOURCE: dict[str, Any] = {"name": "ysscores", "kind": "scraper", "is_enabled": True}
+SOURCE: dict[str, Any] = {"name": "ysscores", "kind": "scraper", "is_enabled": True, "retired_at": None}
 
 IMPORT_RUN_ROW: dict[str, Any] = {
     "id": 9123,
@@ -289,7 +295,7 @@ DASHBOARD: dict[str, Any] = {
         {
             "at": "2026-11-01T08:00:41Z",
             "by": {"kind": "admin", "name": "محرر"},
-            "entity": "match",
+            "entity": "matches",
             "entity_id": 48213,
             "action": "update",
         }
@@ -357,7 +363,7 @@ AUDIT_ROW: dict[str, Any] = {
     "id": 7711,
     "created_at": "2026-11-06T17:00:00Z",
     "actor": {"kind": "admin", "id": 3, "name": "محرر"},
-    "entity": "channel",
+    "entity": "channels",
     "entity_id": 412,
     "action": "update",
     "summary_fields": ["frequency_mhz"],
@@ -376,3 +382,26 @@ FREQUENCY_HISTORY_ROW: dict[str, Any] = {
     "actor": "محرر",
     "detected_at": "2026-11-06T17:05:00Z",
 }
+
+# --- D7: merges ------------------------------------------------------------------------------------
+
+MERGE_COUNTS: dict[str, Any] = {
+    "matches": 14,
+    "follows": 37,
+    "aliases_added": 2,
+    "external_ids_moved": 3,
+    "external_ids_dropped": 1,
+    "links": 0,
+    "frequency_changes": 0,
+}
+MERGE_PREVIEW: dict[str, Any] = {
+    "survivor": {"id": 101, "name": "الأهلي", "logo": LOGO},
+    "duplicates": [{"id": 933, "name": "الاهلي المصري", "logo": LOGO}],
+    "matches": [
+        {"id": 48213, "kickoff_at": "2026-11-21T17:00:00Z", "home": "الاهلي المصري", "away": "الزمالك", "side": "home"}
+    ],
+    "counts": MERGE_COUNTS,
+    "dropped_external_ids": [{"source": "ysscores", "external_id": "77120"}],
+    "conflicts": [{"code": "merge_self_match", "match_id": 50110}],
+}
+MERGE_RESULT: dict[str, Any] = {"survivor_id": 101, "merged_ids": [933], "counts": MERGE_COUNTS}

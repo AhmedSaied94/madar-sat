@@ -689,6 +689,20 @@ class BroadcastPreset(BaseModel):
     name: str
     logo_asset_id: Id | None  # the id A4 saves in a slot's logo_asset_id (B1-R2-8)
     logo: str | None
+    # D7: the preset's strong version, sent back as `If-Match` by A11's rename and delete (research R7).
+    version: str
+
+
+class BroadcastPresetCreate(_Body):
+    name: Name120
+    logo_asset_id: Id | None = None
+
+
+class BroadcastPresetPatch(_Body):
+    """An omitted field is unchanged; a ``null`` logo clears it. The name can't be cleared."""
+
+    name: Name120 | None = Field(default=None)
+    logo_asset_id: Id | None = None
 
 
 class HiddenChannelName(BaseModel):
@@ -707,6 +721,8 @@ class SourceItem(BaseModel):
     name: str
     kind: Literal["scraper", "api", "internal", "fixtures", "live_reader", "live"]
     is_enabled: bool
+    # D7: set by `retire-source`; a retired source no longer runs, and A13 shows «متوقف نهائيًا» (research R8).
+    retired_at: datetime | None
 
 
 # --- D3: sources, runs, dashboard and ordering (contracts/admin-api.md) ----------------------------
@@ -1036,3 +1052,87 @@ class FrequencyHistoryRow(BaseModel):
     source: str
     actor: str | None
     detected_at: datetime
+
+
+# --- D7: merges (contracts/admin-api.md, research R6, data-model) --------------------------------
+
+MAX_MERGE_DUPLICATES = 10
+MERGE_PREVIEW_MATCHES = 200
+
+
+class MergeRequest(_Body):
+    """The survivor keeps its id and fields; each duplicate's references move to it."""
+
+    model_config = ConfigDict(json_schema_extra={"examples": [{"survivor_id": 101, "duplicate_ids": [933, 1402]}]})
+
+    survivor_id: Id
+    duplicate_ids: Annotated[list[Id], Field(min_length=1, max_length=MAX_MERGE_DUPLICATES)]
+
+    @model_validator(mode="after")
+    def _distinct(self) -> MergeRequest:
+        if self.survivor_id in self.duplicate_ids:
+            raise PydanticCustomError("survivor_is_duplicate", "the survivor can't be one of the duplicates")
+        if len(set(self.duplicate_ids)) != len(self.duplicate_ids):
+            raise PydanticCustomError("duplicate_ids_repeat", "each duplicate is listed once")
+        return self
+
+
+class MergeEntity(BaseModel):
+    id: int
+    name: str
+    logo: str | None
+
+
+class MergeMatch(BaseModel):
+    """A match whose reference moves. ``side`` is the survivor's side after a team merge; null for channels."""
+
+    id: int
+    kickoff_at: datetime | None
+    home: str
+    away: str
+    side: Literal["home", "away"] | None
+
+
+class MergeCounts(BaseModel):
+    """What moves. A team merge leaves ``links`` and ``frequency_changes`` at 0; a channel merge, the external ids."""
+
+    matches: Int32
+    follows: Int32
+    aliases_added: Int32
+    external_ids_moved: Int32
+    external_ids_dropped: Int32
+    links: Int32
+    frequency_changes: Int32
+
+
+class DroppedExternalId(BaseModel):
+    source: str
+    external_id: str
+
+
+class MergeConflict(BaseModel):
+    """A reason the commit will refuse. ``merge_self_match``: the match would face the survivor against itself."""
+
+    code: Literal["merge_self_match"]
+    match_id: int
+
+
+class MergePreview(BaseModel):
+    """Read-only. The response's ``ETag`` is the merge's version: send it as ``If-Match`` with the commit."""
+
+    model_config = ConfigDict(json_schema_extra={"examples": [ex.MERGE_PREVIEW]})
+
+    survivor: MergeEntity
+    duplicates: list[MergeEntity]
+    matches: Annotated[list[MergeMatch], Field(max_length=MERGE_PREVIEW_MATCHES)]
+    counts: MergeCounts
+    dropped_external_ids: list[DroppedExternalId]
+    conflicts: list[MergeConflict]
+
+
+class MergeResult(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [ex.MERGE_RESULT]})
+
+    survivor_id: int
+    merged_ids: list[int]
+    counts: MergeCounts

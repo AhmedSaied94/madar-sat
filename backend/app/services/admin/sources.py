@@ -11,16 +11,18 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import datetime, timedelta
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, cast
 
 import redis.asyncio as aioredis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
-from app.api.errors import EntityNotFound, run_in_progress, source_not_runnable
+from app.api.errors import EntityNotFound, run_in_progress, source_not_runnable, source_retired
 from app.auth.roles import AuthedAdmin
-from app.db.models import ImportRun, LiveSourceState, Match, Source
+from app.db.models import AuditLog, ImportRun, LiveSourceState, Match, Source
 from app.schemas import admin as a
 from app.services.admin import lists, writer
 from app.settings import get_settings
@@ -89,6 +91,7 @@ def _health(
         name=source.name,
         kind=source.kind,
         is_enabled=source.is_enabled,
+        retired_at=source.retired_at,
         breaker="open" if source.breaker_opened_at is not None else "closed",
         breaker_opened_at=source.breaker_opened_at,
         consecutive_failures=source.consecutive_failures,
@@ -194,9 +197,16 @@ def _bridge_configured() -> bool:
     return bool(os.environ.get("SATAIR_FIREBASE_PROJECT_ID") and os.environ.get("SATAIR_FIREBASE_API_KEY"))
 
 
+def refuse_if_retired(source: Source) -> None:
+    """A retired source no longer runs, by hand or on the beat, until ``unretire-source`` (research R8)."""
+    if source.retired_at is not None:
+        raise source_retired()
+
+
 async def check_runnable(session: AsyncSession, name: str) -> Source:
-    """The source, if a run makes sense now: runnable kind, and its lock is free."""
+    """The source, if a run makes sense now: not retired, a runnable kind, and its lock is free."""
     source = await get(session, name)
+    refuse_if_retired(source)
     if source.name in LIVE_SOURCES:
         raise source_not_runnable()
     if source.kind == "internal" and not (source.name == "legacy" and _bridge_configured()):
@@ -240,8 +250,13 @@ async def pause(session: AsyncSession, admin: AuthedAdmin, name: str, now: datet
 
 
 async def resume(session: AsyncSession, admin: AuthedAdmin, name: str, now: datetime) -> a.SourceHealth:
-    """Re-enable, reset the four health fields, audit and bump; the router queues one manual run."""
+    """Re-enable, reset the four health fields, audit and bump; the router queues one manual run.
+
+    A retired source is refused before anything changes: resuming it would queue a run it can't make.
+    It doesn't go through ``check_runnable``, so the live poller (which has no manual run) can be resumed.
+    """
     source = await get(session, name)
+    refuse_if_retired(source)
     diff: dict[str, list[Any]] = {
         "is_enabled": [source.is_enabled, True],
         "consecutive_failures": [source.consecutive_failures, 0],
@@ -354,3 +369,58 @@ async def count_placeholders(session: AsyncSession) -> int:
         )
         or 0
     )
+
+
+# --- D7: retiring a source (research R8; the owner runs it from the CLI, there is no admin route) ----
+
+# The same entity as A13's pause, resume and run rows, so A17 shows a source's changes together.
+RETIRE_ENTITY = ENTITY
+
+
+class UnknownSource(LookupError):
+    """``retire-source`` / ``unretire-source`` was given a name with no ``sources`` row."""
+
+
+@dataclass(frozen=True)
+class RetireOutcome:
+    name: str
+    changed: bool
+    retired_at: datetime | None
+
+
+def set_retired(session: Session, name: str, *, retired: bool, now: datetime | None = None) -> RetireOutcome:
+    """Set or clear ``sources.retired_at`` under a row lock; audit and bump ``sources`` only on a change.
+
+    Sync, for ``app.cli``. A system action: both actor columns of the audit row are NULL. The beat entry
+    stays, so ``unretire-source`` brings the source back with no deploy.
+    """
+    from app.etl.snapshot import bump_dataset_versions
+
+    source = session.get(Source, name, with_for_update=True, populate_existing=True)
+    if source is None:
+        raise UnknownSource(name)
+    before = source.retired_at
+    if (before is not None) == retired:
+        return RetireOutcome(name, False, before)
+    stamp = (now or datetime.now(UTC)).astimezone(UTC)
+    after = stamp if retired else None
+    source.retired_at = after
+    source.updated_at = stamp
+    session.add(
+        AuditLog(
+            admin_user_id=None,
+            source=None,
+            entity=RETIRE_ENTITY,
+            entity_id=None,
+            action="update",
+            diff={
+                "name": name,
+                "retired_at": [
+                    before.astimezone(UTC).isoformat() if before is not None else None,
+                    after.isoformat() if after is not None else None,
+                ],
+            },
+        )
+    )
+    bump_dataset_versions(session, ["sources"])
+    return RetireOutcome(name, True, after)

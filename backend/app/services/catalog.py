@@ -25,6 +25,66 @@ from app.services.matches import summaries_for_ids
 COMPETITION_MATCH_LIMIT = 30
 
 
+class _HolderExtras:
+    """S11's additive fields for one holder (research R4)."""
+
+    __slots__ = ("competitions_count", "competitions_preview", "package_count")
+
+    def __init__(self) -> None:
+        self.competitions_preview: list[s.NamedRef] = []
+        self.competitions_count = 0
+        self.package_count = 0
+
+
+async def _holder_extras(session: AsyncSession, holder_ids: list[int]) -> dict[int, _HolderExtras]:
+    """The preview and both counts for every holder, in two queries whatever the number of holders.
+
+    The preview is the first ``RIGHTS_PREVIEW_MAX`` competitions by priority (the order the competition
+    list uses), then name; ``package_count`` is the holder's carriages, which S11 calls packages.
+    """
+    extras = {holder_id: _HolderExtras() for holder_id in holder_ids}
+    if not holder_ids:
+        return extras
+    holder = RightsHolderCompetition.rights_holder_id
+    ranked = (
+        select(
+            holder.label("holder_id"),
+            Competition.id.label("id"),
+            Competition.name.label("name"),
+            MediaAsset.path.label("logo_path"),
+            func.row_number()
+            .over(
+                partition_by=holder,
+                order_by=(Competition.priority.asc().nulls_last(), Competition.name.asc(), Competition.id.asc()),
+            )
+            .label("rank"),
+            func.count().over(partition_by=holder).label("total"),
+        )
+        .join(Competition, Competition.id == RightsHolderCompetition.competition_id)
+        .outerjoin(MediaAsset, MediaAsset.id == Competition.logo_asset_id)
+        .where(holder.in_(holder_ids))
+        .subquery()
+    )
+    preview_rows = await session.execute(
+        select(ranked.c.holder_id, ranked.c.id, ranked.c.name, ranked.c.logo_path, ranked.c.total)
+        .where(ranked.c.rank <= s.RIGHTS_PREVIEW_MAX)
+        .order_by(ranked.c.holder_id, ranked.c.rank)
+    )
+    for holder_id, comp_id, name, logo_path, total in preview_rows:
+        entry = extras[holder_id]
+        entry.competitions_preview.append(s.NamedRef(id=comp_id, name=name, logo=media_url(logo_path)))
+        entry.competitions_count = total
+
+    package_rows = await session.execute(
+        select(RightsHolderCarriage.rights_holder_id, func.count())
+        .where(RightsHolderCarriage.rights_holder_id.in_(holder_ids))
+        .group_by(RightsHolderCarriage.rights_holder_id)
+    )
+    for holder_id, count in package_rows:
+        extras[holder_id].package_count = count
+    return extras
+
+
 async def list_competitions(session: AsyncSession) -> list[s.Competition]:
     rows = await session.execute(
         select(Competition, MediaAsset.path)
@@ -156,13 +216,27 @@ async def list_rights_holders(
                 )
             )
         )
-    rows = await session.execute(
-        select(RightsHolder, MediaAsset.path)
-        .outerjoin(MediaAsset, MediaAsset.id == RightsHolder.logo_asset_id)
-        .where(*conditions)
-        .order_by(RightsHolder.sort_order.asc().nulls_last(), RightsHolder.id.asc())
-    )
-    return [s.RightsHolder(id=r.id, name=r.name, logo=media_url(p), sort_order=r.sort_order) for r, p in rows]
+    rows = (
+        await session.execute(
+            select(RightsHolder, MediaAsset.path)
+            .outerjoin(MediaAsset, MediaAsset.id == RightsHolder.logo_asset_id)
+            .where(*conditions)
+            .order_by(RightsHolder.sort_order.asc().nulls_last(), RightsHolder.id.asc())
+        )
+    ).all()
+    extras = await _holder_extras(session, [r.id for r, _ in rows])
+    return [
+        s.RightsHolder(
+            id=r.id,
+            name=r.name,
+            logo=media_url(p),
+            sort_order=r.sort_order,
+            competitions_preview=extras[r.id].competitions_preview,
+            competitions_count=extras[r.id].competitions_count,
+            package_count=extras[r.id].package_count,
+        )
+        for r, p in rows
+    ]
 
 
 async def get_rights_holder(session: AsyncSession, rights_holder_id: int) -> s.RightsHolderDetail | None:
@@ -228,17 +302,22 @@ async def get_rights_holder(session: AsyncSession, rights_holder_id: int) -> s.R
             id=carriage.id,
             access=carriage.access,
             beam=carriage.beam,
+            package=carriage.package,
             satellites=satellites[carriage.id],
             frequencies=frequencies[carriage.id],
         )
         for carriage in carriage_list
     ]
 
+    extras = (await _holder_extras(session, [rh.id]))[rh.id]
     return s.RightsHolderDetail(
         id=rh.id,
         name=rh.name,
         logo=media_url(logo_path),
         sort_order=rh.sort_order,
+        competitions_preview=extras.competitions_preview,
+        competitions_count=extras.competitions_count,
+        package_count=extras.package_count,
         competitions=competitions,
         carriages=carriages,
     )

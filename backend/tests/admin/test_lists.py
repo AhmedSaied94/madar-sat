@@ -294,7 +294,7 @@ class TestChannelsAndCommentators:
 # --- small lists -------------------------------------------------------------------------------------------------
 
 
-async def test_broadcast_presets_and_sources_are_read_only_lists(editor_client):
+async def test_broadcast_presets_and_sources_are_lists(editor_client):
     presets = await editor_client.get(f"{ADMIN}/broadcast-presets")
     sources = await editor_client.get(f"{ADMIN}/sources")
 
@@ -306,6 +306,7 @@ async def test_broadcast_presets_and_sources_are_read_only_lists(editor_client):
         "name",
         "kind",
         "is_enabled",
+        "retired_at",
         "breaker",
         "breaker_opened_at",
         "consecutive_failures",

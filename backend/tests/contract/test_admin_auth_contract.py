@@ -93,7 +93,17 @@ D6_ROUTES = {
     ("GET", "/admin/api/audit/{id}"),
     ("GET", "/admin/api/channels/{id}/frequency-changes"),
 }
-ADMIN_ROUTES = AUTH_ROUTES | {("GET", "/admin/api/healthz")} | D2_ROUTES | D3_ROUTES | D5_ROUTES | D6_ROUTES
+# contracts/admin-api.md D7: the merges and A11's preset writes.
+D7_ROUTES = {
+    ("POST", "/admin/api/teams/merge/preview"),
+    ("POST", "/admin/api/teams/merge"),
+    ("POST", "/admin/api/channels/merge/preview"),
+    ("POST", "/admin/api/channels/merge"),
+    ("POST", "/admin/api/broadcast-presets"),
+    ("PATCH", "/admin/api/broadcast-presets/{id}"),
+    ("DELETE", "/admin/api/broadcast-presets/{id}"),
+}
+ADMIN_ROUTES = AUTH_ROUTES | {("GET", "/admin/api/healthz")} | D2_ROUTES | D3_ROUTES | D5_ROUTES | D6_ROUTES | D7_ROUTES
 
 
 def _normalize(operations: set[tuple[str, str]]) -> set[tuple[str, str]]:

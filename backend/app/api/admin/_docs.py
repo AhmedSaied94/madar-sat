@@ -210,3 +210,36 @@ def merged(description: str, *responses: dict[str, Any]) -> dict[str, Any]:
 
 CONFLICT_OR_EXISTS = merged("`If-Match` is stale, or a unique rule fails", EDIT_CONFLICT, ALREADY_EXISTS)
 IN_USE_OR_CONFLICT = merged("Something still references the entity, or `If-Match` is stale", IN_USE, EDIT_CONFLICT)
+
+# --- D7: merges (contracts/admin-api.md "Merges") --------------------------------------------------
+
+MERGE_NOT_FOUND = error_response(
+    "An id is missing, soft-deleted or already merged; `meta.ids` names them",
+    merge_entity_not_found=error_value("merge_entity_not_found", {"ids": [933]}),
+)
+MERGE_NOT_DUPLICATES = error_response(
+    "Not duplicates: channels of another `kind` or `satellite_id` (another carriage), or teams of another `sport`",
+    merge_not_duplicates=error_value("merge_not_duplicates"),
+)
+MERGE_EDIT_CONFLICT = error_response(
+    "An entity changed since the preview; `meta.stale_ids` names it. Preview again",
+    edit_conflict_stale=error_value(
+        "edit_conflict",
+        {
+            "current_etag": '"m1;101:3f9a0c1d5b7e2a64;933:8c2e5d7a90b1f346"',
+            "changed_by": {"kind": "admin", "name": "سارة"},
+            "changed_at": "2026-10-30T13:58:41Z",
+            "stale_ids": [933],
+        },
+    ),
+)
+MERGE_SELF_MATCH = error_response(
+    "A match would face the survivor against itself; `meta.match_ids` names them",
+    merge_self_match=error_value("merge_self_match", {"match_ids": [50110]}),
+)
+MERGE_CONFLICT = merged(
+    "`edit_conflict` (stale since the preview), `merge_self_match`, or `merge_not_duplicates`",
+    MERGE_EDIT_CONFLICT,
+    MERGE_SELF_MATCH,
+    MERGE_NOT_DUPLICATES,
+)

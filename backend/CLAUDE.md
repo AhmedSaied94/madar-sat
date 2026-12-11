@@ -87,9 +87,11 @@ ADMIN_JWT_SECRET=$(openssl rand -hex 32) uv run uvicorn app.admin:app --port 800
 - `app/api/` — envelope, errors, ETag, routers. `app/api/admin/` holds one router per admin resource.
 - `app/auth/` — passwords, tokens, CSRF, login limits, roles, and the account commands behind the CLI.
 - `app/schemas/` — Pydantic models (the contract). `admin.py` also holds the request bodies.
-- `app/services/` — one read query per endpoint. `app/services/admin/` is the admin write side: `writer.py`,
-  `versions.py`, `refs.py` (id checks), one module per entity, `matches.py` + `match_links.py` + `match_view.py` +
-  `match_list.py`, `bulk.py`, `lists.py`, `uploads.py`.
+- `app/services/` — one read query per endpoint, plus `channel_sync.py` (the `/v1/channels/sync` cursor and pages),
+  `search.py` (`/v1/search`, its tuned `WORD_SIMILARITY_THRESHOLD`) and `merged.py` (a merged id's survivor).
+  `app/services/admin/` is the admin write side: `writer.py`, `versions.py`, `refs.py` (id checks), one module per
+  entity, `matches.py` + `match_links.py` + `match_view.py` + `match_list.py`, `bulk.py`, `lists.py`, `uploads.py`,
+  `merge.py` (team and channel merges: preview, then one transaction).
 - `app/media/` — fetch, encode and store media; shared by the snapshot rehoster (`app/etl/media.py`) and the upload route.
 - `app/devices/` — token generation and hashing, the `DeviceAuth` dependency, the update service and the
   atomic follow-set replacement.
@@ -111,7 +113,9 @@ ADMIN_JWT_SECRET=$(openssl rand -hex 32) uv run uvicorn app.admin:app --port 800
 - Revisions `0001` to `0006` are applied and **never edited**; a change is a new revision. `0007` is D5's
   expand-only revision (the live tables, aliases, the unresolved-names queue), and `0008` is spec 031's (the rules'
   memory, the peak minute, `match_stats`, the `goal` source), unmerged until its PR. `0005` is D3's expand-only revision (device satellites, the outbox cursor, source health,
-  `import_runs.log`, `channels.placeholder_source`).
+  `import_runs.log`, `channels.placeholder_source`). `0010` is D7's expand-only revision (`channels.sync_xid` and its
+  trigger, `satellites.name_norm`, the alias trigram indexes, `merged_entities`, `sources.retired_at`,
+  `bridge_diff_reports`).
   `0001` is `alembic/sql/0001_base_schema.sql`, a byte-for-byte copy of `../old_app/migration/schema.sql`.
 - `backend/openapi/public.json` and `admin.json` are exported from code, committed,
   and tagged `contract-v1`; after the tag, changes must be non-breaking (FR-014).
@@ -126,6 +130,9 @@ ADMIN_JWT_SECRET=$(openssl rand -hex 32) uv run uvicorn app.admin:app --port 800
 - `python -m app.cli rehost-media --snapshot-dir <dir> --report-dir <dir>`
 - `python -m app.cli capture-live [--minutes <n>] [--page-cap <n>]`: saves live pages ([live-poller.md](../docs/runbooks/live-poller.md))
 - `python -m app.cli repair-matches merge <pairs.json | -> [--apply]`, `repair-matches fill-teams [--apply]`: a dry run without `--apply`. The merge is a one-time, owner-approved exception to "matches are never deleted" ([imports-and-sources.md](../docs/runbooks/imports-and-sources.md#merging-duplicate-matches))
+- `python -m app.cli retire-source <name>`, `unretire-source <name>`: set or clear `sources.retired_at`, audited
+  (entity `source`) and bumping `sources`; a second run is a no-op, an unknown name exits 1
+  ([imports-and-sources.md](../docs/runbooks/imports-and-sources.md#retire-or-unretire-a-source))
 - `python -m app.cli create-admin --email <e> --name <n> --role editor|admin`, `set-admin-password --email <e>`,
   `deactivate-admin --email <e>`: staff accounts until A16 (D6). There is **no `--password` option**: the password
   is read twice from the terminal, or once from stdin with `--password-stdin`, so it never reaches shell

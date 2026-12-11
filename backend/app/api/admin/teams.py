@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.admin import _docs
 from app.api.admin._common import ETAG_HEADER, Db, Editor, IdPath, IfMatch, Now, set_etag
+from app.api.admin._merge import add_merge_routes
 from app.api.deps import ETag
 from app.api.envelope import Envelope, ok
 from app.auth.roles import require_editor
@@ -20,6 +21,9 @@ from app.services.admin import teams as service
 router = APIRouter(prefix="/admin/api/teams", tags=["teams"], dependencies=[Depends(require_editor)])
 
 _NOT_FOUND = _docs.not_found("team_not_found")
+
+# D7: merge duplicates (research R6). No `/{id}` route takes POST, so the paths can't clash.
+add_merge_routes(router, "team")
 
 
 @router.get(

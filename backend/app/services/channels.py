@@ -9,8 +9,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Channel, ChannelFrequencyChange, Match, MatchChannel, MediaAsset, Satellite
 from app.schemas import public as s
+from app.services import merged
 from app.services.matches import summaries_for_ids
 from app.services.satellites import _carriage
+
+
+async def get_channel_or_survivor(
+    session: AsyncSession, channel_id: int, now: datetime
+) -> tuple[s.ChannelDetail | None, int | None]:
+    """The channel, or for a merged duplicate's id its survivor and the id asked for (``meta.merged_from``)."""
+    data = await get_channel_detail(session, channel_id, now)
+    if data is not None:
+        return data, None
+    survivor = await merged.survivor_of(session, "channel", channel_id)
+    if survivor is None:
+        return None, None
+    data = await get_channel_detail(session, survivor, now)
+    return (data, channel_id) if data is not None else (None, None)
 
 
 async def get_channel_detail(session: AsyncSession, channel_id: int, now: datetime) -> s.ChannelDetail | None:

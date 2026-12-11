@@ -2027,7 +2027,7 @@
                 11843
               ]
             },
-            "entity": "channel",
+            "entity": "channels",
             "entity_id": 412,
             "has_notification": true,
             "id": 7711,
@@ -2176,7 +2176,7 @@
               "name": "\u0645\u062d\u0631\u0631"
             },
             "created_at": "2026-11-06T17:00:00Z",
-            "entity": "channel",
+            "entity": "channels",
             "entity_id": 412,
             "has_notification": true,
             "id": 7711,
@@ -2284,7 +2284,8 @@
             "id": 1,
             "logo": "https://media.example/logo/ab/ab12cd.webp",
             "logo_asset_id": 88,
-            "name": "ON Sport 1"
+            "name": "ON Sport 1",
+            "version": "\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""
           }
         ],
         "properties": {
@@ -2319,15 +2320,83 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "name",
           "logo_asset_id",
-          "logo"
+          "logo",
+          "version"
         ],
         "title": "BroadcastPreset",
+        "type": "object"
+      },
+      "BroadcastPresetCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "logo_asset_id": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Asset Id"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "BroadcastPresetCreate",
+        "type": "object"
+      },
+      "BroadcastPresetPatch": {
+        "additionalProperties": false,
+        "description": "An omitted field is unchanged; a ``null`` logo clears it. The name can't be cleared.",
+        "properties": {
+          "logo_asset_id": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Asset Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "BroadcastPresetPatch",
         "type": "object"
       },
       "BroadcastSlotInput": {
@@ -3509,7 +3578,7 @@
                   "kind": "admin",
                   "name": "\u0645\u062d\u0631\u0631"
                 },
-                "entity": "match",
+                "entity": "matches",
                 "entity_id": 48213
               }
             ],
@@ -3688,6 +3757,24 @@
           "away"
         ],
         "title": "DashboardMatch",
+        "type": "object"
+      },
+      "DroppedExternalId": {
+        "properties": {
+          "external_id": {
+            "title": "External Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "external_id"
+        ],
+        "title": "DroppedExternalId",
         "type": "object"
       },
       "Envelope_AdminChannel_": {
@@ -4100,6 +4187,47 @@
         "title": "Envelope[AuditDetail]",
         "type": "object"
       },
+      "Envelope_BroadcastPreset_": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BroadcastPreset"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ],
+        "title": "Envelope[BroadcastPreset]",
+        "type": "object"
+      },
       "Envelope_BulkResult_": {
         "properties": {
           "data": {
@@ -4344,6 +4472,88 @@
           "meta"
         ],
         "title": "Envelope[MediaAsset]",
+        "type": "object"
+      },
+      "Envelope_MergePreview_": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MergePreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ],
+        "title": "Envelope[MergePreview]",
+        "type": "object"
+      },
+      "Envelope_MergeResult_": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MergeResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "additionalProperties": true,
+            "title": "Meta",
+            "type": "object"
+          },
+          "success": {
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success",
+          "data",
+          "error",
+          "meta"
+        ],
+        "title": "Envelope[MergeResult]",
         "type": "object"
       },
       "Envelope_NoneType_": {
@@ -6457,6 +6667,343 @@
         "title": "MediaAsset",
         "type": "object"
       },
+      "MergeConflict": {
+        "description": "A reason the commit will refuse. ``merge_self_match``: the match would face the survivor against itself.",
+        "properties": {
+          "code": {
+            "const": "merge_self_match",
+            "title": "Code",
+            "type": "string"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "match_id"
+        ],
+        "title": "MergeConflict",
+        "type": "object"
+      },
+      "MergeCounts": {
+        "description": "What moves. A team merge leaves ``links`` and ``frequency_changes`` at 0; a channel merge, the external ids.",
+        "properties": {
+          "aliases_added": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Aliases Added",
+            "type": "integer"
+          },
+          "external_ids_dropped": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "External Ids Dropped",
+            "type": "integer"
+          },
+          "external_ids_moved": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "External Ids Moved",
+            "type": "integer"
+          },
+          "follows": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Follows",
+            "type": "integer"
+          },
+          "frequency_changes": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Frequency Changes",
+            "type": "integer"
+          },
+          "links": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Links",
+            "type": "integer"
+          },
+          "matches": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Matches",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "matches",
+          "follows",
+          "aliases_added",
+          "external_ids_moved",
+          "external_ids_dropped",
+          "links",
+          "frequency_changes"
+        ],
+        "title": "MergeCounts",
+        "type": "object"
+      },
+      "MergeEntity": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "logo"
+        ],
+        "title": "MergeEntity",
+        "type": "object"
+      },
+      "MergeMatch": {
+        "description": "A match whose reference moves. ``side`` is the survivor's side after a team merge; null for channels.",
+        "properties": {
+          "away": {
+            "title": "Away",
+            "type": "string"
+          },
+          "home": {
+            "title": "Home",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kickoff_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kickoff At"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "home",
+                  "away"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          }
+        },
+        "required": [
+          "id",
+          "kickoff_at",
+          "home",
+          "away",
+          "side"
+        ],
+        "title": "MergeMatch",
+        "type": "object"
+      },
+      "MergePreview": {
+        "description": "Read-only. The response's ``ETag`` is the merge's version: send it as ``If-Match`` with the commit.",
+        "examples": [
+          {
+            "conflicts": [
+              {
+                "code": "merge_self_match",
+                "match_id": 50110
+              }
+            ],
+            "counts": {
+              "aliases_added": 2,
+              "external_ids_dropped": 1,
+              "external_ids_moved": 3,
+              "follows": 37,
+              "frequency_changes": 0,
+              "links": 0,
+              "matches": 14
+            },
+            "dropped_external_ids": [
+              {
+                "external_id": "77120",
+                "source": "ysscores"
+              }
+            ],
+            "duplicates": [
+              {
+                "id": 933,
+                "logo": "https://media.example/logo/ab/ab12cd.webp",
+                "name": "\u0627\u0644\u0627\u0647\u0644\u064a \u0627\u0644\u0645\u0635\u0631\u064a"
+              }
+            ],
+            "matches": [
+              {
+                "away": "\u0627\u0644\u0632\u0645\u0627\u0644\u0643",
+                "home": "\u0627\u0644\u0627\u0647\u0644\u064a \u0627\u0644\u0645\u0635\u0631\u064a",
+                "id": 48213,
+                "kickoff_at": "2026-11-21T17:00:00Z",
+                "side": "home"
+              }
+            ],
+            "survivor": {
+              "id": 101,
+              "logo": "https://media.example/logo/ab/ab12cd.webp",
+              "name": "\u0627\u0644\u0623\u0647\u0644\u064a"
+            }
+          }
+        ],
+        "properties": {
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/MergeConflict"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/MergeCounts"
+          },
+          "dropped_external_ids": {
+            "items": {
+              "$ref": "#/components/schemas/DroppedExternalId"
+            },
+            "title": "Dropped External Ids",
+            "type": "array"
+          },
+          "duplicates": {
+            "items": {
+              "$ref": "#/components/schemas/MergeEntity"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/MergeMatch"
+            },
+            "maxItems": 200,
+            "title": "Matches",
+            "type": "array"
+          },
+          "survivor": {
+            "$ref": "#/components/schemas/MergeEntity"
+          }
+        },
+        "required": [
+          "survivor",
+          "duplicates",
+          "matches",
+          "counts",
+          "dropped_external_ids",
+          "conflicts"
+        ],
+        "title": "MergePreview",
+        "type": "object"
+      },
+      "MergeRequest": {
+        "additionalProperties": false,
+        "description": "The survivor keeps its id and fields; each duplicate's references move to it.",
+        "examples": [
+          {
+            "duplicate_ids": [
+              933,
+              1402
+            ],
+            "survivor_id": 101
+          }
+        ],
+        "properties": {
+          "duplicate_ids": {
+            "items": {
+              "maximum": 9.223372036854776e+18,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Duplicate Ids",
+            "type": "array"
+          },
+          "survivor_id": {
+            "maximum": 9.223372036854776e+18,
+            "minimum": 1.0,
+            "title": "Survivor Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "survivor_id",
+          "duplicate_ids"
+        ],
+        "title": "MergeRequest",
+        "type": "object"
+      },
+      "MergeResult": {
+        "examples": [
+          {
+            "counts": {
+              "aliases_added": 2,
+              "external_ids_dropped": 1,
+              "external_ids_moved": 3,
+              "follows": 37,
+              "frequency_changes": 0,
+              "links": 0,
+              "matches": 14
+            },
+            "merged_ids": [
+              933
+            ],
+            "survivor_id": 101
+          }
+        ],
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/MergeCounts"
+          },
+          "merged_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Merged Ids",
+            "type": "array"
+          },
+          "survivor_id": {
+            "title": "Survivor Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "survivor_id",
+          "merged_ids",
+          "counts"
+        ],
+        "title": "MergeResult",
+        "type": "object"
+      },
       "NotificationReach": {
         "examples": [
           {
@@ -7643,6 +8190,18 @@
             "title": "Paused",
             "type": "boolean"
           },
+          "retired_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          },
           "running": {
             "title": "Running",
             "type": "boolean"
@@ -7652,6 +8211,7 @@
           "name",
           "kind",
           "is_enabled",
+          "retired_at",
           "breaker",
           "breaker_opened_at",
           "consecutive_failures",
@@ -8717,7 +9277,7 @@
                             "name": "\u0645\u062d\u0631\u0631"
                           },
                           "created_at": "2026-11-06T17:00:00Z",
-                          "entity": "channel",
+                          "entity": "channels",
                           "entity_id": 412,
                           "has_notification": true,
                           "id": 7711,
@@ -8890,7 +9450,7 @@
                             11843
                           ]
                         },
-                        "entity": "channel",
+                        "entity": "channels",
                         "entity_id": 412,
                         "has_notification": true,
                         "id": 7711,
@@ -9681,7 +10241,8 @@
                           "id": 1,
                           "logo": "https://media.example/logo/ab/ab12cd.webp",
                           "logo_asset_id": 88,
-                          "name": "ON Sport 1"
+                          "name": "ON Sport 1",
+                          "version": "\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""
                         }
                       ],
                       "error": null,
@@ -9771,7 +10332,733 @@
             "description": "The role is below the route's requirement"
           }
         },
-        "summary": "Broadcaster presets for A4's slots (read-only until A11)",
+        "summary": "Broadcaster presets for A4's slots and A11; each item's `version` is its `If-Match`",
+        "tags": [
+          "lists"
+        ]
+      },
+      "post": {
+        "operationId": "create_broadcast_preset_admin_api_broadcast_presets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BroadcastPresetCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "preset_ok": {
+                    "value": {
+                      "data": {
+                        "id": 1,
+                        "logo": "https://media.example/logo/ab/ab12cd.webp",
+                        "logo_asset_id": 88,
+                        "name": "ON Sport 1",
+                        "version": "\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""
+                      },
+                      "error": null,
+                      "meta": {
+                        "generated_at": "2026-10-30T14:00:00Z"
+                      },
+                      "success": true
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_BroadcastPreset_"
+                }
+              }
+            },
+            "description": "Created, with its `ETag` (the same value as `version`)",
+            "headers": {
+              "ETag": {
+                "description": "The entity's strong version (first 32 hex of its SHA-256), quoted. Send it as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "token_expired": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "token_expired",
+                        "message": "token expired"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "unauthenticated": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "unauthenticated",
+                        "message": "unauthenticated"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "No bearer token, a bad one, or an expired one"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "forbidden",
+                        "message": "forbidden"
+                      },
+                      "meta": {
+                        "required_role": "admin"
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The role is below the route's requirement"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "already_exists": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "already_exists",
+                        "message": "already exists"
+                      },
+                      "meta": {
+                        "field": "name"
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Another preset has this name"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "logo_not_found": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "validation_error",
+                        "message": "validation error"
+                      },
+                      "meta": {
+                        "errors": [
+                          {
+                            "loc": [
+                              "body",
+                              "logo_asset_id"
+                            ],
+                            "type": "not_found"
+                          }
+                        ]
+                      },
+                      "success": false
+                    }
+                  },
+                  "validation_error": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "validation_error",
+                        "message": "validation error"
+                      },
+                      "meta": {
+                        "errors": [
+                          {
+                            "loc": [
+                              "body",
+                              "name"
+                            ],
+                            "type": "card_sharing_label"
+                          }
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "A11: add a broadcaster preset (takes no `If-Match`; bumps `broadcast_presets`, `matches`)",
+        "tags": [
+          "lists"
+        ]
+      }
+    },
+    "/admin/api/broadcast-presets/{preset_id}": {
+      "delete": {
+        "operationId": "delete_broadcast_preset_admin_api_broadcast_presets__preset_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Preset Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The entity's current ETag, e.g. `\"3f9a\u2026\"`. Required: without it the answer is `428`.",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entity's current ETag, e.g. `\"3f9a\u2026\"`. Required: without it the answer is `428`.",
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "preset_deleted": {
+                    "value": {
+                      "data": null,
+                      "error": null,
+                      "meta": {
+                        "generated_at": "2026-10-30T14:00:00Z"
+                      },
+                      "success": true
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_NoneType_"
+                }
+              }
+            },
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "token_expired": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "token_expired",
+                        "message": "token expired"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "unauthenticated": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "unauthenticated",
+                        "message": "unauthenticated"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "No bearer token, a bad one, or an expired one"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "forbidden",
+                        "message": "forbidden"
+                      },
+                      "meta": {
+                        "required_role": "admin"
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The role is below the route's requirement"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "broadcast_preset_not_found": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "broadcast_preset_not_found",
+                        "message": "broadcast preset not found"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unknown id"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "edit_conflict": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "edit_conflict",
+                        "message": "edit conflict"
+                      },
+                      "meta": {
+                        "changed_at": "2026-10-30T13:58:41Z",
+                        "changed_by": {
+                          "kind": "admin",
+                          "name": "\u0633\u0627\u0631\u0629"
+                        },
+                        "current_etag": "\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""
+                      },
+                      "success": false
+                    }
+                  },
+                  "edit_conflict_source": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "edit_conflict",
+                        "message": "edit conflict"
+                      },
+                      "meta": {
+                        "changed_at": "2026-10-30T13:00:12Z",
+                        "changed_by": {
+                          "kind": "source",
+                          "name": "ysscores"
+                        },
+                        "current_etag": "\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`If-Match` is stale: someone else changed the entity"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "precondition_required": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "precondition_required",
+                        "message": "precondition required"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`If-Match` is missing"
+          }
+        },
+        "summary": "A11: delete a preset (matches keep the label they copied)",
+        "tags": [
+          "lists"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_broadcast_preset_admin_api_broadcast_presets__preset_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Preset Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The entity's current ETag, e.g. `\"3f9a\u2026\"`. Required: without it the answer is `428`.",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entity's current ETag, e.g. `\"3f9a\u2026\"`. Required: without it the answer is `428`.",
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BroadcastPresetPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "preset_ok": {
+                    "value": {
+                      "data": {
+                        "id": 1,
+                        "logo": "https://media.example/logo/ab/ab12cd.webp",
+                        "logo_asset_id": 88,
+                        "name": "ON Sport 1",
+                        "version": "\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""
+                      },
+                      "error": null,
+                      "meta": {
+                        "generated_at": "2026-10-30T14:00:00Z"
+                      },
+                      "success": true
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_BroadcastPreset_"
+                }
+              }
+            },
+            "description": "The saved preset, with its new `ETag`",
+            "headers": {
+              "ETag": {
+                "description": "The entity's strong version (first 32 hex of its SHA-256), quoted. Send it as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "token_expired": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "token_expired",
+                        "message": "token expired"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "unauthenticated": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "unauthenticated",
+                        "message": "unauthenticated"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "No bearer token, a bad one, or an expired one"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "forbidden",
+                        "message": "forbidden"
+                      },
+                      "meta": {
+                        "required_role": "admin"
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The role is below the route's requirement"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "broadcast_preset_not_found": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "broadcast_preset_not_found",
+                        "message": "broadcast preset not found"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unknown id"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "already_exists": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "already_exists",
+                        "message": "already exists"
+                      },
+                      "meta": {
+                        "field": "name"
+                      },
+                      "success": false
+                    }
+                  },
+                  "edit_conflict": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "edit_conflict",
+                        "message": "edit conflict"
+                      },
+                      "meta": {
+                        "changed_at": "2026-10-30T13:58:41Z",
+                        "changed_by": {
+                          "kind": "admin",
+                          "name": "\u0633\u0627\u0631\u0629"
+                        },
+                        "current_etag": "\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""
+                      },
+                      "success": false
+                    }
+                  },
+                  "edit_conflict_source": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "edit_conflict",
+                        "message": "edit conflict"
+                      },
+                      "meta": {
+                        "changed_at": "2026-10-30T13:00:12Z",
+                        "changed_by": {
+                          "kind": "source",
+                          "name": "ysscores"
+                        },
+                        "current_etag": "\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`If-Match` is stale, or another preset has this name"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "logo_not_found": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "validation_error",
+                        "message": "validation error"
+                      },
+                      "meta": {
+                        "errors": [
+                          {
+                            "loc": [
+                              "body",
+                              "logo_asset_id"
+                            ],
+                            "type": "not_found"
+                          }
+                        ]
+                      },
+                      "success": false
+                    }
+                  },
+                  "validation_error": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "validation_error",
+                        "message": "validation error"
+                      },
+                      "meta": {
+                        "errors": [
+                          {
+                            "loc": [
+                              "body",
+                              "name"
+                            ],
+                            "type": "card_sharing_label"
+                          }
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "precondition_required": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "precondition_required",
+                        "message": "precondition required"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`If-Match` is missing"
+          }
+        },
+        "summary": "A11: rename a preset or change its logo (`null` clears the logo)",
         "tags": [
           "lists"
         ]
@@ -10293,6 +11580,522 @@
           }
         },
         "summary": "Create a channel (takes no `If-Match`)",
+        "tags": [
+          "channels"
+        ]
+      }
+    },
+    "/admin/api/channels/merge": {
+      "post": {
+        "description": "One transaction: moves match links (joining the survivor's link on a shared match), the channel-change log, frequency history, aliases, follows, unresolved names and pending pushes; adds each duplicate's name as a `manual` alias of the survivor; records the merge so the duplicates' public ids answer with the survivor. The duplicates are soft-deleted, so `/v1/channels/sync` reports them as deleted. The survivor's own fields don't change. One `audit_log` row (`action = merge`), no push. A stale `If-Match` is `409 edit_conflict` with `meta.stale_ids`: the ids whose version changed, or every id when the tag is from another preview. Can't be undone from the admin.",
+        "operationId": "commit_channel_merge_admin_api_channels_merge_post",
+        "parameters": [
+          {
+            "description": "The entity's current ETag, e.g. `\"3f9a\u2026\"`. Required: without it the answer is `428`.",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entity's current ETag, e.g. `\"3f9a\u2026\"`. Required: without it the answer is `428`.",
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_ok": {
+                    "value": {
+                      "data": {
+                        "counts": {
+                          "aliases_added": 2,
+                          "external_ids_dropped": 1,
+                          "external_ids_moved": 3,
+                          "follows": 37,
+                          "frequency_changes": 0,
+                          "links": 0,
+                          "matches": 14
+                        },
+                        "merged_ids": [
+                          933
+                        ],
+                        "survivor_id": 101
+                      },
+                      "error": null,
+                      "meta": {
+                        "generated_at": "2026-10-30T14:00:00Z"
+                      },
+                      "success": true
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MergeResult_"
+                }
+              }
+            },
+            "description": "Merged"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "token_expired": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "token_expired",
+                        "message": "token expired"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "unauthenticated": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "unauthenticated",
+                        "message": "unauthenticated"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "No bearer token, a bad one, or an expired one"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "forbidden",
+                        "message": "forbidden"
+                      },
+                      "meta": {
+                        "required_role": "admin"
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The role is below the route's requirement"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_entity_not_found": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_entity_not_found",
+                        "message": "merge entity not found"
+                      },
+                      "meta": {
+                        "ids": [
+                          933
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "An id is missing, soft-deleted or already merged; `meta.ids` names them"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "edit_conflict_stale": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "edit_conflict",
+                        "message": "edit conflict"
+                      },
+                      "meta": {
+                        "changed_at": "2026-10-30T13:58:41Z",
+                        "changed_by": {
+                          "kind": "admin",
+                          "name": "\u0633\u0627\u0631\u0629"
+                        },
+                        "current_etag": "\"m1;101:3f9a0c1d5b7e2a64;933:8c2e5d7a90b1f346\"",
+                        "stale_ids": [
+                          933
+                        ]
+                      },
+                      "success": false
+                    }
+                  },
+                  "merge_not_duplicates": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_not_duplicates",
+                        "message": "merge not duplicates"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "merge_self_match": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_self_match",
+                        "message": "merge self match"
+                      },
+                      "meta": {
+                        "match_ids": [
+                          50110
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`edit_conflict` (stale since the preview), `merge_self_match`, or `merge_not_duplicates`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "validation_error": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "validation_error",
+                        "message": "validation error"
+                      },
+                      "meta": {
+                        "errors": [
+                          {
+                            "loc": [
+                              "body",
+                              "stadium"
+                            ],
+                            "type": "string_too_long"
+                          }
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "precondition_required": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "precondition_required",
+                        "message": "precondition required"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`If-Match` is missing"
+          }
+        },
+        "summary": "Merge duplicate channels into the survivor, with the preview's `ETag` as `If-Match`",
+        "tags": [
+          "channels"
+        ]
+      }
+    },
+    "/admin/api/channels/merge/preview": {
+      "post": {
+        "description": "Lists what would move: match links (joining the survivor's link on a shared match), the channel-change log, frequency history, aliases, follows, unresolved names and pending pushes. The matches list is capped at 200; `counts` is exact.",
+        "operationId": "preview_channel_merge_admin_api_channels_merge_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_preview_ok": {
+                    "value": {
+                      "data": {
+                        "conflicts": [
+                          {
+                            "code": "merge_self_match",
+                            "match_id": 50110
+                          }
+                        ],
+                        "counts": {
+                          "aliases_added": 2,
+                          "external_ids_dropped": 1,
+                          "external_ids_moved": 3,
+                          "follows": 37,
+                          "frequency_changes": 0,
+                          "links": 0,
+                          "matches": 14
+                        },
+                        "dropped_external_ids": [
+                          {
+                            "external_id": "77120",
+                            "source": "ysscores"
+                          }
+                        ],
+                        "duplicates": [
+                          {
+                            "id": 933,
+                            "logo": "https://media.example/logo/ab/ab12cd.webp",
+                            "name": "\u0627\u0644\u0627\u0647\u0644\u064a \u0627\u0644\u0645\u0635\u0631\u064a"
+                          }
+                        ],
+                        "matches": [
+                          {
+                            "away": "\u0627\u0644\u0632\u0645\u0627\u0644\u0643",
+                            "home": "\u0627\u0644\u0627\u0647\u0644\u064a \u0627\u0644\u0645\u0635\u0631\u064a",
+                            "id": 48213,
+                            "kickoff_at": "2026-11-21T17:00:00Z",
+                            "side": "home"
+                          }
+                        ],
+                        "survivor": {
+                          "id": 101,
+                          "logo": "https://media.example/logo/ab/ab12cd.webp",
+                          "name": "\u0627\u0644\u0623\u0647\u0644\u064a"
+                        }
+                      },
+                      "error": null,
+                      "meta": {
+                        "generated_at": "2026-10-30T14:00:00Z"
+                      },
+                      "success": true
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MergePreview_"
+                }
+              }
+            },
+            "description": "What would move, and the merge's version in `ETag`. Conflicts still answer 200",
+            "headers": {
+              "ETag": {
+                "description": "The entity's strong version (first 32 hex of its SHA-256), quoted. Send it as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "token_expired": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "token_expired",
+                        "message": "token expired"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "unauthenticated": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "unauthenticated",
+                        "message": "unauthenticated"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "No bearer token, a bad one, or an expired one"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "forbidden",
+                        "message": "forbidden"
+                      },
+                      "meta": {
+                        "required_role": "admin"
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The role is below the route's requirement"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_entity_not_found": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_entity_not_found",
+                        "message": "merge entity not found"
+                      },
+                      "meta": {
+                        "ids": [
+                          933
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "An id is missing, soft-deleted or already merged; `meta.ids` names them"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_not_duplicates": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_not_duplicates",
+                        "message": "merge not duplicates"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not duplicates: channels of another `kind` or `satellite_id` (another carriage), or teams of another `sport`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "validation_error": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "validation_error",
+                        "message": "validation error"
+                      },
+                      "meta": {
+                        "errors": [
+                          {
+                            "loc": [
+                              "body",
+                              "stadium"
+                            ],
+                            "type": "string_too_long"
+                          }
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Preview merging duplicate channels into a survivor (read-only, locks nothing)",
         "tags": [
           "channels"
         ]
@@ -13444,7 +15247,7 @@
                               "kind": "admin",
                               "name": "\u0645\u062d\u0631\u0631"
                             },
-                            "entity": "match",
+                            "entity": "matches",
                             "entity_id": 48213
                           }
                         ],
@@ -13484,6 +15287,7 @@
                             },
                             "name": "ysscores",
                             "paused": false,
+                            "retired_at": null,
                             "running": false
                           }
                         ]
@@ -19708,6 +21512,7 @@
                           },
                           "name": "ysscores",
                           "paused": false,
+                          "retired_at": null,
                           "running": false
                         }
                       ],
@@ -19863,6 +21668,7 @@
                         },
                         "name": "ysscores",
                         "paused": false,
+                        "retired_at": null,
                         "running": false
                       },
                       "error": null,
@@ -20038,6 +21844,7 @@
                         },
                         "name": "ysscores",
                         "paused": false,
+                        "retired_at": null,
                         "running": false
                       },
                       "error": null,
@@ -20137,6 +21944,29 @@
             },
             "description": "Unknown id"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "source_retired": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "source_retired",
+                        "message": "source retired"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The source is retired"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -20148,7 +21978,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "A13: resume a source, reset the breaker and queue one manual run",
+        "summary": "A13: resume a source, reset the breaker and queue one manual run (a retired source is refused)",
         "tags": [
           "sources"
         ]
@@ -20265,7 +22095,49 @@
             "description": "Unknown id"
           },
           "409": {
-            "description": "`409 run_in_progress` or `409 source_not_runnable`"
+            "content": {
+              "application/json": {
+                "examples": {
+                  "run_in_progress": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "run_in_progress",
+                        "message": "run in progress"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "source_not_runnable": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "source_not_runnable",
+                        "message": "source not runnable"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "source_retired": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "source_retired",
+                        "message": "source retired"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`409 run_in_progress`, `409 source_not_runnable` or `409 source_retired`"
           },
           "422": {
             "content": {
@@ -20874,6 +22746,522 @@
           }
         },
         "summary": "Create a team (takes no `If-Match`)",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/admin/api/teams/merge": {
+      "post": {
+        "description": "One transaction: moves matches (either side), external ids (one per source: the survivor's win), competitions, LiveSoccerTV rows, aliases, follows, unresolved names and pending pushes; adds each duplicate's name as a `manual` alias of the survivor; records the merge so the duplicates' public ids answer with the survivor. The duplicates are deleted. The survivor's own fields don't change. One `audit_log` row (`action = merge`), no push. A stale `If-Match` is `409 edit_conflict` with `meta.stale_ids`: the ids whose version changed, or every id when the tag is from another preview. Can't be undone from the admin.",
+        "operationId": "commit_team_merge_admin_api_teams_merge_post",
+        "parameters": [
+          {
+            "description": "The entity's current ETag, e.g. `\"3f9a\u2026\"`. Required: without it the answer is `428`.",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entity's current ETag, e.g. `\"3f9a\u2026\"`. Required: without it the answer is `428`.",
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_ok": {
+                    "value": {
+                      "data": {
+                        "counts": {
+                          "aliases_added": 2,
+                          "external_ids_dropped": 1,
+                          "external_ids_moved": 3,
+                          "follows": 37,
+                          "frequency_changes": 0,
+                          "links": 0,
+                          "matches": 14
+                        },
+                        "merged_ids": [
+                          933
+                        ],
+                        "survivor_id": 101
+                      },
+                      "error": null,
+                      "meta": {
+                        "generated_at": "2026-10-30T14:00:00Z"
+                      },
+                      "success": true
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MergeResult_"
+                }
+              }
+            },
+            "description": "Merged"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "token_expired": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "token_expired",
+                        "message": "token expired"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "unauthenticated": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "unauthenticated",
+                        "message": "unauthenticated"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "No bearer token, a bad one, or an expired one"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "forbidden",
+                        "message": "forbidden"
+                      },
+                      "meta": {
+                        "required_role": "admin"
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The role is below the route's requirement"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_entity_not_found": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_entity_not_found",
+                        "message": "merge entity not found"
+                      },
+                      "meta": {
+                        "ids": [
+                          933
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "An id is missing, soft-deleted or already merged; `meta.ids` names them"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "edit_conflict_stale": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "edit_conflict",
+                        "message": "edit conflict"
+                      },
+                      "meta": {
+                        "changed_at": "2026-10-30T13:58:41Z",
+                        "changed_by": {
+                          "kind": "admin",
+                          "name": "\u0633\u0627\u0631\u0629"
+                        },
+                        "current_etag": "\"m1;101:3f9a0c1d5b7e2a64;933:8c2e5d7a90b1f346\"",
+                        "stale_ids": [
+                          933
+                        ]
+                      },
+                      "success": false
+                    }
+                  },
+                  "merge_not_duplicates": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_not_duplicates",
+                        "message": "merge not duplicates"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "merge_self_match": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_self_match",
+                        "message": "merge self match"
+                      },
+                      "meta": {
+                        "match_ids": [
+                          50110
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`edit_conflict` (stale since the preview), `merge_self_match`, or `merge_not_duplicates`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "validation_error": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "validation_error",
+                        "message": "validation error"
+                      },
+                      "meta": {
+                        "errors": [
+                          {
+                            "loc": [
+                              "body",
+                              "stadium"
+                            ],
+                            "type": "string_too_long"
+                          }
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "precondition_required": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "precondition_required",
+                        "message": "precondition required"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "`If-Match` is missing"
+          }
+        },
+        "summary": "Merge duplicate teams into the survivor, with the preview's `ETag` as `If-Match`",
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/admin/api/teams/merge/preview": {
+      "post": {
+        "description": "Lists what would move: matches (either side), external ids (one per source: the survivor's win), competitions, LiveSoccerTV rows, aliases, follows, unresolved names and pending pushes. The matches list is capped at 200; `counts` is exact.",
+        "operationId": "preview_team_merge_admin_api_teams_merge_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_preview_ok": {
+                    "value": {
+                      "data": {
+                        "conflicts": [
+                          {
+                            "code": "merge_self_match",
+                            "match_id": 50110
+                          }
+                        ],
+                        "counts": {
+                          "aliases_added": 2,
+                          "external_ids_dropped": 1,
+                          "external_ids_moved": 3,
+                          "follows": 37,
+                          "frequency_changes": 0,
+                          "links": 0,
+                          "matches": 14
+                        },
+                        "dropped_external_ids": [
+                          {
+                            "external_id": "77120",
+                            "source": "ysscores"
+                          }
+                        ],
+                        "duplicates": [
+                          {
+                            "id": 933,
+                            "logo": "https://media.example/logo/ab/ab12cd.webp",
+                            "name": "\u0627\u0644\u0627\u0647\u0644\u064a \u0627\u0644\u0645\u0635\u0631\u064a"
+                          }
+                        ],
+                        "matches": [
+                          {
+                            "away": "\u0627\u0644\u0632\u0645\u0627\u0644\u0643",
+                            "home": "\u0627\u0644\u0627\u0647\u0644\u064a \u0627\u0644\u0645\u0635\u0631\u064a",
+                            "id": 48213,
+                            "kickoff_at": "2026-11-21T17:00:00Z",
+                            "side": "home"
+                          }
+                        ],
+                        "survivor": {
+                          "id": 101,
+                          "logo": "https://media.example/logo/ab/ab12cd.webp",
+                          "name": "\u0627\u0644\u0623\u0647\u0644\u064a"
+                        }
+                      },
+                      "error": null,
+                      "meta": {
+                        "generated_at": "2026-10-30T14:00:00Z"
+                      },
+                      "success": true
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MergePreview_"
+                }
+              }
+            },
+            "description": "What would move, and the merge's version in `ETag`. Conflicts still answer 200",
+            "headers": {
+              "ETag": {
+                "description": "The entity's strong version (first 32 hex of its SHA-256), quoted. Send it as `If-Match`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "token_expired": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "token_expired",
+                        "message": "token expired"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  },
+                  "unauthenticated": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "unauthenticated",
+                        "message": "unauthenticated"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "No bearer token, a bad one, or an expired one"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "forbidden": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "forbidden",
+                        "message": "forbidden"
+                      },
+                      "meta": {
+                        "required_role": "admin"
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The role is below the route's requirement"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_entity_not_found": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_entity_not_found",
+                        "message": "merge entity not found"
+                      },
+                      "meta": {
+                        "ids": [
+                          933
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "An id is missing, soft-deleted or already merged; `meta.ids` names them"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "merge_not_duplicates": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "merge_not_duplicates",
+                        "message": "merge not duplicates"
+                      },
+                      "meta": {},
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not duplicates: channels of another `kind` or `satellite_id` (another carriage), or teams of another `sport`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "validation_error": {
+                    "value": {
+                      "data": null,
+                      "error": {
+                        "code": "validation_error",
+                        "message": "validation error"
+                      },
+                      "meta": {
+                        "errors": [
+                          {
+                            "loc": [
+                              "body",
+                              "stadium"
+                            ],
+                            "type": "string_too_long"
+                          }
+                        ]
+                      },
+                      "success": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "summary": "Preview merging duplicate teams into a survivor (read-only, locks nothing)",
         "tags": [
           "teams"
         ]

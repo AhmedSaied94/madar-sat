@@ -11,12 +11,13 @@ import base64
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import ColumnElement, Select, and_, func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.errors import EntityNotFound, validation_failed
+from app.api.errors import EntityNotFound, already_exists, validation_failed
 from app.auth.roles import AuthedAdmin
 from app.db.models import (
     BroadcastPreset,
@@ -32,9 +33,9 @@ from app.schemas import admin as a
 from app.services.admin import channels as channel_service
 from app.services.admin import commentators as commentator_service
 from app.services.admin import competitions as competition_service
+from app.services.admin import refs, versions, writer
 from app.services.admin import satellites as satellite_service
-from app.services.admin import writer
-from app.services.admin.common import asset_urls, url_of
+from app.services.admin.common import asset_urls, sent, url_of
 
 PICKER_SIZE = 20
 
@@ -268,18 +269,95 @@ async def commentators(
     return items, next_cursor
 
 
-# --- Small read-only lists ------------------------------------------------------------
+# --- Broadcaster presets: A4's picker, written from A11 (D7, research R7) --------------------------
+
+PRESET_ENTITY = "broadcast_presets"
+PRESET_NOT_FOUND = "broadcast_preset_not_found"
+# A match's broadcast slot copies the preset's label, so a preset change reaches the match pages only
+# through A4; ``matches`` is bumped anyway, so every open A4 picker re-reads (research R7).
+PRESET_CHANGED = ("broadcast_presets", "matches")
+PRESET_COLUMNS = ("name", "logo_asset_id")
+
+
+def preset_version(row: BroadcastPreset) -> str:
+    """The preset's strong version: its ``ETag``, and ``version`` in the list (A11 sends it as ``If-Match``)."""
+    return versions.etag_of(versions.row_state(row))
+
+
+def _preset_item(row: BroadcastPreset, logo: str | None) -> a.BroadcastPreset:
+    return a.BroadcastPreset(
+        id=row.id, name=row.name, logo_asset_id=row.logo_asset_id, logo=logo, version=preset_version(row)
+    )
 
 
 async def broadcast_presets(session: AsyncSession) -> list[a.BroadcastPreset]:
     rows = (await session.scalars(select(BroadcastPreset).order_by(BroadcastPreset.name))).all()
     urls = await asset_urls(session, [row.logo_asset_id for row in rows])
-    return [
-        a.BroadcastPreset(
-            id=row.id, name=row.name, logo_asset_id=row.logo_asset_id, logo=url_of(urls, row.logo_asset_id)
-        )
-        for row in rows
-    ]
+    return [_preset_item(row, url_of(urls, row.logo_asset_id)) for row in rows]
+
+
+async def preset_view(session: AsyncSession, row: BroadcastPreset) -> a.BroadcastPreset:
+    urls = await asset_urls(session, [row.logo_asset_id])
+    return _preset_item(row, url_of(urls, row.logo_asset_id))
+
+
+async def _check_preset(session: AsyncSession, name: str | None, logo_asset_id: int | None, own_id: int | None) -> None:
+    """A missing logo asset is a 422 naming the field; a name another preset has is ``already_exists``.
+
+    The unique index would catch the name too, but only after the flush has rolled the transaction back.
+    """
+    refs.raise_if_any(await refs.missing_assets(session, [(logo_asset_id, refs.IMAGE_KINDS, ["logo_asset_id"])]))
+    if name is None:
+        return
+    query = select(BroadcastPreset.id).where(BroadcastPreset.name == name)
+    if own_id is not None:
+        query = query.where(BroadcastPreset.id != own_id)
+    if await session.scalar(query) is not None:
+        raise already_exists("name")
+
+
+async def create_preset(session: AsyncSession, admin: AuthedAdmin, body: a.BroadcastPresetCreate) -> BroadcastPreset:
+    await _check_preset(session, body.name, body.logo_asset_id, None)
+    row = BroadcastPreset(name=body.name, logo_asset_id=body.logo_asset_id)
+    session.add(row)
+    await writer.save_create(session, admin, entity=PRESET_ENTITY, row=row, datasets=PRESET_CHANGED)
+    return row
+
+
+async def update_preset(
+    session: AsyncSession,
+    admin: AuthedAdmin,
+    preset_id: int,
+    body: a.BroadcastPresetPatch,
+    if_match: str | None,
+    now: datetime,
+) -> BroadcastPreset:
+    """Rename or change the logo: an omitted field is unchanged, a ``null`` logo clears it, a ``null`` name is a 422."""
+    row = await writer.lock_and_check(session, BroadcastPreset, preset_id, PRESET_NOT_FOUND, PRESET_ENTITY, if_match)
+    changes = sent(body)
+    if "name" in changes and changes["name"] is None:
+        refs.raise_if_any([refs.field_error(["name"], "null_not_allowed")])
+    await _check_preset(session, changes.get("name"), changes.get("logo_asset_id"), row.id)
+
+    before = versions.row_state(row)
+    for column in PRESET_COLUMNS:
+        if column in changes:
+            setattr(row, column, changes[column])
+    await writer.save_update(
+        session, admin, entity=PRESET_ENTITY, row=row, before=before, datasets=PRESET_CHANGED, now=now
+    )
+    return row
+
+
+async def remove_preset(
+    session: AsyncSession, admin: AuthedAdmin, preset_id: int, if_match: str | None, now: datetime
+) -> None:
+    """Nothing references a preset (a slot copies its label), so a delete needs no in-use check (T005)."""
+    row = await writer.lock_and_check(session, BroadcastPreset, preset_id, PRESET_NOT_FOUND, PRESET_ENTITY, if_match)
+    await writer.save_delete(session, admin, entity=PRESET_ENTITY, row=row, datasets=PRESET_CHANGED, now=now)
+
+
+# --- Small read-only lists ------------------------------------------------------------
 
 
 async def hidden_names(session: AsyncSession) -> list[a.HiddenChannelName]:

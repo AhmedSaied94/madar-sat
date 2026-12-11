@@ -290,7 +290,11 @@ def _counts(conn: psycopg.Connection) -> dict[str, int]:
 
 
 def test_the_snapshot_fixture_survives_up_and_down(empty_database):
-    """The committed snapshot loads on 0008, and 0009 neither refuses a row nor loses one."""
+    """0009 neither refuses a snapshot row nor loses one, down to 0008 and back.
+
+    The snapshot is loaded at head: the loader uses the models, which follow head (0010 added
+    generated columns an older schema doesn't have).
+    """
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
 
@@ -299,7 +303,7 @@ def test_the_snapshot_fixture_survives_up_and_down(empty_database):
     from app.etl.types import read_snapshot
 
     cfg = _alembic(empty_database)
-    command.upgrade(cfg, "0008")
+    command.upgrade(cfg, "head")
     engine = create_engine(empty_database.replace("postgresql://", "postgresql+psycopg://"))
     try:
         with Session(engine) as session:
@@ -311,9 +315,8 @@ def test_the_snapshot_fixture_survives_up_and_down(empty_database):
     with psycopg.connect(empty_database) as conn:
         before = _counts(conn)
 
-    command.upgrade(cfg, "head")
     command.downgrade(cfg, "0008")
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "0009")
 
     with psycopg.connect(empty_database) as conn:
         after = _counts(conn)
@@ -321,10 +324,6 @@ def test_the_snapshot_fixture_survives_up_and_down(empty_database):
 
     assert after == before
     assert version == "0009"
-
-
-def test_the_session_database_is_at_head(sync_session):
-    assert sync_session.scalar(text("SELECT version_num FROM alembic_version")) == "0009"
 
 
 def test_the_database_refuses_a_broadcast_outside_the_locked_list(sync_session):

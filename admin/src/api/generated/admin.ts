@@ -29,6 +29,8 @@ import type {
 import type {
   AnnouncementCreate,
   BodyUploadMediaAdminApiMediaPost,
+  BroadcastPresetCreate,
+  BroadcastPresetPatch,
   BulkBody,
   ChangePasswordRequest,
   ChannelCreate,
@@ -47,6 +49,7 @@ import type {
   EnvelopeAdminUser,
   EnvelopeAdminUserRow,
   EnvelopeAuditDetail,
+  EnvelopeBroadcastPreset,
   EnvelopeBulkResult,
   EnvelopeDashboard,
   EnvelopeHealthStatus,
@@ -69,6 +72,8 @@ import type {
   EnvelopeListTeamItem,
   EnvelopeListUnresolvedNameRow,
   EnvelopeMediaAsset,
+  EnvelopeMergePreview,
+  EnvelopeMergeResult,
   EnvelopeNoneType,
   EnvelopeNotificationReach,
   EnvelopeNotificationRow,
@@ -95,6 +100,7 @@ import type {
   LoginRequest,
   MatchCreate,
   MatchPatch,
+  MergeRequest,
   OrderRequest,
   RightsHolderCreate,
   RightsHolderPatch,
@@ -655,7 +661,7 @@ export const useRefresh = <TError = ErrorType<ErrorEnvelope>,
     }
     
 /**
- * @summary Broadcaster presets for A4's slots (read-only until A11)
+ * @summary Broadcaster presets for A4's slots and A11; each item's `version` is its `If-Match`
  */
 export const listBroadcastPresets = (
     
@@ -726,7 +732,7 @@ export function useListBroadcastPresets<TData = Awaited<ReturnType<typeof listBr
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Broadcaster presets for A4's slots (read-only until A11)
+ * @summary Broadcaster presets for A4's slots and A11; each item's `version` is its `If-Match`
  */
 
 export function useListBroadcastPresets<TData = Awaited<ReturnType<typeof listBroadcastPresets>>, TError = ErrorType<void | ErrorEnvelope>>(
@@ -747,6 +753,198 @@ export function useListBroadcastPresets<TData = Awaited<ReturnType<typeof listBr
 
 
 
+/**
+ * @summary A11: add a broadcaster preset (takes no `If-Match`; bumps `broadcast_presets`, `matches`)
+ */
+export const createBroadcastPreset = (
+    broadcastPresetCreate: BroadcastPresetCreate,
+ options?: SecondParameter<typeof adminHttp>,signal?: AbortSignal
+) => {
+      
+      
+      return adminHttp<EnvelopeBroadcastPreset>(
+      {url: `/admin/api/broadcast-presets`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: broadcastPresetCreate, ...(signal ? { signal }: {})
+    },
+      options);
+    }
+  
+
+
+export const getCreateBroadcastPresetMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBroadcastPreset>>, TError,{data: BroadcastPresetCreate}, TContext>, request?: SecondParameter<typeof adminHttp>}
+): UseMutationOptions<Awaited<ReturnType<typeof createBroadcastPreset>>, TError,{data: BroadcastPresetCreate}, TContext> => {
+
+const mutationKey = ['createBroadcastPreset'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createBroadcastPreset>>, {data: BroadcastPresetCreate}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createBroadcastPreset(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateBroadcastPresetMutationResult = NonNullable<Awaited<ReturnType<typeof createBroadcastPreset>>>
+    export type CreateBroadcastPresetMutationBody = BroadcastPresetCreate
+    export type CreateBroadcastPresetMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary A11: add a broadcaster preset (takes no `If-Match`; bumps `broadcast_presets`, `matches`)
+ */
+export const useCreateBroadcastPreset = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBroadcastPreset>>, TError,{data: BroadcastPresetCreate}, TContext>, request?: SecondParameter<typeof adminHttp>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createBroadcastPreset>>,
+        TError,
+        {data: BroadcastPresetCreate},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateBroadcastPresetMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary A11: delete a preset (matches keep the label they copied)
+ */
+export const deleteBroadcastPreset = (
+    presetId: number,
+ options?: SecondParameter<typeof adminHttp>,) => {
+      
+      
+      return adminHttp<EnvelopeNoneType>(
+      {url: `/admin/api/broadcast-presets/${presetId}`, method: 'DELETE'
+    },
+      options);
+    }
+  
+
+
+export const getDeleteBroadcastPresetMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBroadcastPreset>>, TError,{presetId: number}, TContext>, request?: SecondParameter<typeof adminHttp>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteBroadcastPreset>>, TError,{presetId: number}, TContext> => {
+
+const mutationKey = ['deleteBroadcastPreset'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteBroadcastPreset>>, {presetId: number}> = (props) => {
+          const {presetId} = props ?? {};
+
+          return  deleteBroadcastPreset(presetId,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteBroadcastPresetMutationResult = NonNullable<Awaited<ReturnType<typeof deleteBroadcastPreset>>>
+    
+    export type DeleteBroadcastPresetMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary A11: delete a preset (matches keep the label they copied)
+ */
+export const useDeleteBroadcastPreset = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBroadcastPreset>>, TError,{presetId: number}, TContext>, request?: SecondParameter<typeof adminHttp>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteBroadcastPreset>>,
+        TError,
+        {presetId: number},
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteBroadcastPresetMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary A11: rename a preset or change its logo (`null` clears the logo)
+ */
+export const patchBroadcastPreset = (
+    presetId: number,
+    broadcastPresetPatch: BroadcastPresetPatch,
+ options?: SecondParameter<typeof adminHttp>,) => {
+      
+      
+      return adminHttp<EnvelopeBroadcastPreset>(
+      {url: `/admin/api/broadcast-presets/${presetId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: broadcastPresetPatch
+    },
+      options);
+    }
+  
+
+
+export const getPatchBroadcastPresetMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchBroadcastPreset>>, TError,{presetId: number;data: BroadcastPresetPatch}, TContext>, request?: SecondParameter<typeof adminHttp>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchBroadcastPreset>>, TError,{presetId: number;data: BroadcastPresetPatch}, TContext> => {
+
+const mutationKey = ['patchBroadcastPreset'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchBroadcastPreset>>, {presetId: number;data: BroadcastPresetPatch}> = (props) => {
+          const {presetId,data} = props ?? {};
+
+          return  patchBroadcastPreset(presetId,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchBroadcastPresetMutationResult = NonNullable<Awaited<ReturnType<typeof patchBroadcastPreset>>>
+    export type PatchBroadcastPresetMutationBody = BroadcastPresetPatch
+    export type PatchBroadcastPresetMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary A11: rename a preset or change its logo (`null` clears the logo)
+ */
+export const usePatchBroadcastPreset = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchBroadcastPreset>>, TError,{presetId: number;data: BroadcastPresetPatch}, TContext>, request?: SecondParameter<typeof adminHttp>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof patchBroadcastPreset>>,
+        TError,
+        {presetId: number;data: BroadcastPresetPatch},
+        TContext
+      > => {
+
+      const mutationOptions = getPatchBroadcastPresetMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
 /**
  * @summary Search channels (top 20 by similarity) or page through them by `(sort_order, id)`
  */
@@ -902,6 +1100,138 @@ export const useCreateChannel = <TError = ErrorType<ErrorEnvelope>,
       > => {
 
       const mutationOptions = getCreateChannelMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * One transaction: moves match links (joining the survivor's link on a shared match), the channel-change log, frequency history, aliases, follows, unresolved names and pending pushes; adds each duplicate's name as a `manual` alias of the survivor; records the merge so the duplicates' public ids answer with the survivor. The duplicates are soft-deleted, so `/v1/channels/sync` reports them as deleted. The survivor's own fields don't change. One `audit_log` row (`action = merge`), no push. A stale `If-Match` is `409 edit_conflict` with `meta.stale_ids`: the ids whose version changed, or every id when the tag is from another preview. Can't be undone from the admin.
+ * @summary Merge duplicate channels into the survivor, with the preview's `ETag` as `If-Match`
+ */
+export const commitChannelMerge = (
+    mergeRequest: MergeRequest,
+ options?: SecondParameter<typeof adminHttp>,signal?: AbortSignal
+) => {
+      
+      
+      return adminHttp<EnvelopeMergeResult>(
+      {url: `/admin/api/channels/merge`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: mergeRequest, ...(signal ? { signal }: {})
+    },
+      options);
+    }
+  
+
+
+export const getCommitChannelMergeMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commitChannelMerge>>, TError,{data: MergeRequest}, TContext>, request?: SecondParameter<typeof adminHttp>}
+): UseMutationOptions<Awaited<ReturnType<typeof commitChannelMerge>>, TError,{data: MergeRequest}, TContext> => {
+
+const mutationKey = ['commitChannelMerge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commitChannelMerge>>, {data: MergeRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  commitChannelMerge(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommitChannelMergeMutationResult = NonNullable<Awaited<ReturnType<typeof commitChannelMerge>>>
+    export type CommitChannelMergeMutationBody = MergeRequest
+    export type CommitChannelMergeMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Merge duplicate channels into the survivor, with the preview's `ETag` as `If-Match`
+ */
+export const useCommitChannelMerge = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commitChannelMerge>>, TError,{data: MergeRequest}, TContext>, request?: SecondParameter<typeof adminHttp>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commitChannelMerge>>,
+        TError,
+        {data: MergeRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCommitChannelMergeMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * Lists what would move: match links (joining the survivor's link on a shared match), the channel-change log, frequency history, aliases, follows, unresolved names and pending pushes. The matches list is capped at 200; `counts` is exact.
+ * @summary Preview merging duplicate channels into a survivor (read-only, locks nothing)
+ */
+export const previewChannelMerge = (
+    mergeRequest: MergeRequest,
+ options?: SecondParameter<typeof adminHttp>,signal?: AbortSignal
+) => {
+      
+      
+      return adminHttp<EnvelopeMergePreview>(
+      {url: `/admin/api/channels/merge/preview`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: mergeRequest, ...(signal ? { signal }: {})
+    },
+      options);
+    }
+  
+
+
+export const getPreviewChannelMergeMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewChannelMerge>>, TError,{data: MergeRequest}, TContext>, request?: SecondParameter<typeof adminHttp>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewChannelMerge>>, TError,{data: MergeRequest}, TContext> => {
+
+const mutationKey = ['previewChannelMerge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewChannelMerge>>, {data: MergeRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewChannelMerge(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewChannelMergeMutationResult = NonNullable<Awaited<ReturnType<typeof previewChannelMerge>>>
+    export type PreviewChannelMergeMutationBody = MergeRequest
+    export type PreviewChannelMergeMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Preview merging duplicate channels into a survivor (read-only, locks nothing)
+ */
+export const usePreviewChannelMerge = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewChannelMerge>>, TError,{data: MergeRequest}, TContext>, request?: SecondParameter<typeof adminHttp>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewChannelMerge>>,
+        TError,
+        {data: MergeRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getPreviewChannelMergeMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -4671,7 +5001,7 @@ export const usePauseSource = <TError = ErrorType<ErrorEnvelope>,
     }
     
 /**
- * @summary A13: resume a source, reset the breaker and queue one manual run
+ * @summary A13: resume a source, reset the breaker and queue one manual run (a retired source is refused)
  */
 export const resumeSource = (
     name: string,
@@ -4717,7 +5047,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResumeSourceMutationError = ErrorType<ErrorEnvelope>
 
     /**
- * @summary A13: resume a source, reset the breaker and queue one manual run
+ * @summary A13: resume a source, reset the breaker and queue one manual run (a retired source is refused)
  */
 export const useResumeSource = <TError = ErrorType<ErrorEnvelope>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resumeSource>>, TError,{name: string}, TContext>, request?: SecondParameter<typeof adminHttp>}
@@ -4750,7 +5080,7 @@ export const runSource = (
   
 
 
-export const getRunSourceMutationOptions = <TError = ErrorType<ErrorEnvelope | void>,
+export const getRunSourceMutationOptions = <TError = ErrorType<ErrorEnvelope>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runSource>>, TError,{name: string}, TContext>, request?: SecondParameter<typeof adminHttp>}
 ): UseMutationOptions<Awaited<ReturnType<typeof runSource>>, TError,{name: string}, TContext> => {
 
@@ -4777,12 +5107,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RunSourceMutationResult = NonNullable<Awaited<ReturnType<typeof runSource>>>
     
-    export type RunSourceMutationError = ErrorType<ErrorEnvelope | void>
+    export type RunSourceMutationError = ErrorType<ErrorEnvelope>
 
     /**
  * @summary A13: «تشغيل الآن» — queue one manual run through `adapters.schedule_fetch`
  */
-export const useRunSource = <TError = ErrorType<ErrorEnvelope | void>,
+export const useRunSource = <TError = ErrorType<ErrorEnvelope>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runSource>>, TError,{name: string}, TContext>, request?: SecondParameter<typeof adminHttp>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof runSource>>,
@@ -5052,6 +5382,138 @@ export const useCreateTeam = <TError = ErrorType<ErrorEnvelope>,
       > => {
 
       const mutationOptions = getCreateTeamMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * One transaction: moves matches (either side), external ids (one per source: the survivor's win), competitions, LiveSoccerTV rows, aliases, follows, unresolved names and pending pushes; adds each duplicate's name as a `manual` alias of the survivor; records the merge so the duplicates' public ids answer with the survivor. The duplicates are deleted. The survivor's own fields don't change. One `audit_log` row (`action = merge`), no push. A stale `If-Match` is `409 edit_conflict` with `meta.stale_ids`: the ids whose version changed, or every id when the tag is from another preview. Can't be undone from the admin.
+ * @summary Merge duplicate teams into the survivor, with the preview's `ETag` as `If-Match`
+ */
+export const commitTeamMerge = (
+    mergeRequest: MergeRequest,
+ options?: SecondParameter<typeof adminHttp>,signal?: AbortSignal
+) => {
+      
+      
+      return adminHttp<EnvelopeMergeResult>(
+      {url: `/admin/api/teams/merge`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: mergeRequest, ...(signal ? { signal }: {})
+    },
+      options);
+    }
+  
+
+
+export const getCommitTeamMergeMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commitTeamMerge>>, TError,{data: MergeRequest}, TContext>, request?: SecondParameter<typeof adminHttp>}
+): UseMutationOptions<Awaited<ReturnType<typeof commitTeamMerge>>, TError,{data: MergeRequest}, TContext> => {
+
+const mutationKey = ['commitTeamMerge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commitTeamMerge>>, {data: MergeRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  commitTeamMerge(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommitTeamMergeMutationResult = NonNullable<Awaited<ReturnType<typeof commitTeamMerge>>>
+    export type CommitTeamMergeMutationBody = MergeRequest
+    export type CommitTeamMergeMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Merge duplicate teams into the survivor, with the preview's `ETag` as `If-Match`
+ */
+export const useCommitTeamMerge = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commitTeamMerge>>, TError,{data: MergeRequest}, TContext>, request?: SecondParameter<typeof adminHttp>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commitTeamMerge>>,
+        TError,
+        {data: MergeRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCommitTeamMergeMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * Lists what would move: matches (either side), external ids (one per source: the survivor's win), competitions, LiveSoccerTV rows, aliases, follows, unresolved names and pending pushes. The matches list is capped at 200; `counts` is exact.
+ * @summary Preview merging duplicate teams into a survivor (read-only, locks nothing)
+ */
+export const previewTeamMerge = (
+    mergeRequest: MergeRequest,
+ options?: SecondParameter<typeof adminHttp>,signal?: AbortSignal
+) => {
+      
+      
+      return adminHttp<EnvelopeMergePreview>(
+      {url: `/admin/api/teams/merge/preview`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: mergeRequest, ...(signal ? { signal }: {})
+    },
+      options);
+    }
+  
+
+
+export const getPreviewTeamMergeMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewTeamMerge>>, TError,{data: MergeRequest}, TContext>, request?: SecondParameter<typeof adminHttp>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewTeamMerge>>, TError,{data: MergeRequest}, TContext> => {
+
+const mutationKey = ['previewTeamMerge'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewTeamMerge>>, {data: MergeRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewTeamMerge(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewTeamMergeMutationResult = NonNullable<Awaited<ReturnType<typeof previewTeamMerge>>>
+    export type PreviewTeamMergeMutationBody = MergeRequest
+    export type PreviewTeamMergeMutationError = ErrorType<ErrorEnvelope>
+
+    /**
+ * @summary Preview merging duplicate teams into a survivor (read-only, locks nothing)
+ */
+export const usePreviewTeamMerge = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewTeamMerge>>, TError,{data: MergeRequest}, TContext>, request?: SecondParameter<typeof adminHttp>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewTeamMerge>>,
+        TError,
+        {data: MergeRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getPreviewTeamMergeMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
