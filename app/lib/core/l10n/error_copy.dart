@@ -26,6 +26,9 @@ extension ErrorCopy on AppLocalizations {
         'unknown_follow_target' => errorUnknownFollowTarget,
         'too_many_follows' => errorTooManyFollows(maxFollows ?? 500),
         'unknown_satellite' => errorUnknownSatellite,
+        // D7: the channel sync asks to start over, and a search the server refuses.
+        'sync_reset' => errorSyncReset,
+        'search_query_invalid' => errorSearchQueryInvalid,
         _ => errorNetwork,
       };
 

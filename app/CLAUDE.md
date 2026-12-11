@@ -188,8 +188,8 @@ a hand-written `/v1` path or a raw `Dio.get` anywhere in `lib/` outside `generat
 
 ## Drift schema
 
-`AppDatabase.schemaVersion` is 3 (D2 added `match_windows` and `cached_documents`; D3 added
-`app_settings`, `follows` and `sync_state`). Changing
+`AppDatabase.schemaVersion` is 4 (D2 added `match_windows` and `cached_documents`; D3 added
+`app_settings`, `follows` and `sync_state`; D7 added `carriages`). Changing
 a table means: bump the version, add the step to `onUpgrade`, run
 `dart run build_runner build -d`, and add a migration test that builds the previous
 version's DDL by hand, opens it at the new version and checks the rows survived
@@ -204,6 +204,15 @@ On the web the database needs two assets in `web/`, served from the app's own ho
 `test/core/db/web_assets_test.dart` green. `AppDatabase.open()` passes them as
 `DriftWebOptions`; without them `drift_flutter` throws and every screen shows the
 load-failed state in the PWA.
+
+Channel table (D7, research R11): `ChannelSync` (`features/frequencies/data/channel_sync.dart`)
+fills `carriages` from `/v1/channels/sync` after the first frame and on resume, at most every
+10 minutes and never twice at once (a pull to refresh on S5.2 forces it). With no cursor it
+fetches every page and swaps the whole table in one transaction; with one it applies each page
+(upserts, then deletes, then the cursor) in one transaction; `sync_reset` drops the cursor and
+starts over once per launch. The cursor, its ETag and `synced_at` are `app_settings` keys. S5.2
+reads the table once `channels.synced_at` is set, and S6 falls back to it offline with no
+document. The API sits behind `ChannelSyncApi`, so tests use a fake.
 
 Device and follow sync (D3): a change write calls `markSyncDirty`, which moves the key's
 in-memory `syncRevision` and announces it on `syncChanges`, so every change leads to a send.

@@ -25,6 +25,8 @@ import 'package:madar_sat/design/components/frequency_readout.dart';
 import 'package:madar_sat/design/components/segmented.dart';
 import 'package:madar_sat/design/components/skeleton.dart';
 import 'package:madar_sat/design/components/stale_hint.dart';
+import 'package:madar_sat/features/frequencies/data/channel_sync.dart';
+import 'package:madar_sat/features/frequencies/data/channel_sync_api.dart';
 import 'package:madar_sat/features/frequencies/presentation/frequencies_page.dart';
 import 'package:madar_sat/features/frequencies/presentation/satellite_card.dart';
 import 'package:madar_sat/features/frequencies/presentation/satellite_channels_page.dart';
@@ -867,6 +869,106 @@ void main() {
       expect(find.descendant(of: fresh, matching: find.byType(ChangedBadge)), findsOneWidget);
       expect(find.byType(ChangedBadge), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+  group('S5.2 from the synced channel table (D7, FR-063)', () {
+    /// The synced table: Nilesat (2) has two sports channels and one entertainment one,
+    /// Badr (5) one sports channel. Nothing comes from `/v1/satellites/{id}/channels`.
+    Future<void> seedTable(_Env env, {Duration age = Duration.zero}) {
+      final at = env.clock.subtract(age).toUtc();
+      SyncedCarriage row(int id, String name, int satelliteId, int mhz, {Category? category, Access access = Access.encrypted}) =>
+          SyncedCarriage(
+            id: id,
+            name: name,
+            displayName: null,
+            logo: null,
+            category: category ?? Category.sports,
+            satelliteId: satelliteId,
+            frequency: Frequency(mhz: mhz, pol: Polarization.h, sr: 27500),
+            frequencyNote: null,
+            access: access,
+            provider: access == Access.encrypted ? 'beIN' : null,
+            package: null,
+            beam: null,
+            country: null,
+            frequencyChangedAt: null,
+          );
+      return env.database.replaceAllCarriages(
+        [
+          carriageRow(row(11, 'beIN SPORTS 1', 2, 11013), syncedAt: at),
+          carriageRow(row(12, 'ON Sport HD', 2, 11977, access: Access.free), syncedAt: at),
+          carriageRow(row(13, 'Rotana Cinema', 2, 11843, category: Category.entertainment, access: Access.free), syncedAt: at),
+          carriageRow(row(51, 'Al Kass One HD', 5, 11919, access: Access.free), syncedAt: at),
+        ],
+        cursor: 'c1',
+        etag: null,
+        syncedAt: at,
+      );
+    }
+
+    testWidgets('offline after a sync, lists the satellite from the table with tabs and search',
+        (tester) async {
+      final env = _Env();
+      await env.seedSatellites(age: const Duration(hours: 1));
+      await seedTable(env, age: const Duration(hours: 1));
+      env.http.offline('/v1/satellites');
+
+      await _pumpDetail(tester, env);
+
+      expect(find.byType(CarriageRow), findsNWidgets(2));
+      expect(find.text('beIN SPORTS 1'), findsOneWidget);
+      expect(find.text('ON Sport HD'), findsOneWidget);
+      expect(find.text('Al Kass One HD'), findsNothing, reason: 'another satellite');
+      expect(find.text('رياضة 2'), findsOneWidget);
+      expect(find.text('ترفيه 1'), findsOneWidget);
+      expect(find.byType(StaleHint), findsNothing);
+      expect(env.http.requestsTo('/v1/satellites/2/channels'), isEmpty);
+
+      await tester.tap(find.text('ترفيه 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rotana Cinema'), findsOneWidget);
+
+      await tester.tap(find.text('رياضة 2'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_search(), 'on sport');
+      await tester.pumpAndSettle();
+      expect(find.byType(CarriageRow), findsOneWidget);
+      expect(find.text('ON Sport HD'), findsOneWidget);
+    });
+
+    testWidgets('a satellite added to «أقماري» offline lists its channels with no request',
+        (tester) async {
+      final env = _Env();
+      await env.seedSatellites(age: const Duration(hours: 1));
+      await seedTable(env, age: const Duration(hours: 1));
+      env.http.offline('/v1/satellites');
+
+      await _pumpDetail(tester, env, satelliteId: 5);
+
+      expect(find.text('Al Kass One HD'), findsOneWidget);
+      expect(find.text('بدر'), findsOneWidget, reason: 'the header comes from the cached list');
+      expect(env.http.requestsTo('/v1/satellites/5/channels'), isEmpty);
+    });
+
+    testWidgets('past 24 hours the table shows its age', (tester) async {
+      final env = _Env();
+      await env.seedSatellites(age: const Duration(hours: 1));
+      await seedTable(env, age: const Duration(hours: 49));
+      env.http.offline('/v1/satellites');
+
+      await _pumpDetail(tester, env);
+
+      expect(find.byType(CarriageRow), findsNWidgets(2));
+      expect(find.text('آخر تحديث منذ 2 يوم'), findsOneWidget);
+    });
+
+    testWidgets('before the first full sync, the network list stands', (tester) async {
+      final env = _Env()..serve();
+
+      await _pumpDetail(tester, env);
+
+      expect(find.byType(CarriageRow), findsNWidgets(5));
+      expect(env.http.requestsTo('/v1/satellites/2/channels'), hasLength(1));
     });
   });
 }

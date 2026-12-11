@@ -2378,6 +2378,1028 @@ class SyncStateCompanion extends UpdateCompanion<StoredSyncState> {
   }
 }
 
+class $CarriagesTable extends Carriages
+    with TableInfo<$CarriagesTable, StoredCarriage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CarriagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _satelliteIdMeta = const VerificationMeta(
+    'satelliteId',
+  );
+  @override
+  late final GeneratedColumn<int> satelliteId = GeneratedColumn<int>(
+    'satellite_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameNormMeta = const VerificationMeta(
+    'nameNorm',
+  );
+  @override
+  late final GeneratedColumn<String> nameNorm = GeneratedColumn<String>(
+    'name_norm',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _logoMeta = const VerificationMeta('logo');
+  @override
+  late final GeneratedColumn<String> logo = GeneratedColumn<String>(
+    'logo',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _frequencyMhzMeta = const VerificationMeta(
+    'frequencyMhz',
+  );
+  @override
+  late final GeneratedColumn<int> frequencyMhz = GeneratedColumn<int>(
+    'frequency_mhz',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _polarizationMeta = const VerificationMeta(
+    'polarization',
+  );
+  @override
+  late final GeneratedColumn<String> polarization = GeneratedColumn<String>(
+    'polarization',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _symbolRateMeta = const VerificationMeta(
+    'symbolRate',
+  );
+  @override
+  late final GeneratedColumn<int> symbolRate = GeneratedColumn<int>(
+    'symbol_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _frequencyNoteMeta = const VerificationMeta(
+    'frequencyNote',
+  );
+  @override
+  late final GeneratedColumn<String> frequencyNote = GeneratedColumn<String>(
+    'frequency_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accessMeta = const VerificationMeta('access');
+  @override
+  late final GeneratedColumn<String> access = GeneratedColumn<String>(
+    'access',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _providerMeta = const VerificationMeta(
+    'provider',
+  );
+  @override
+  late final GeneratedColumn<String> provider = GeneratedColumn<String>(
+    'provider',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _packageMeta = const VerificationMeta(
+    'package',
+  );
+  @override
+  late final GeneratedColumn<String> package = GeneratedColumn<String>(
+    'package',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _beamMeta = const VerificationMeta('beam');
+  @override
+  late final GeneratedColumn<String> beam = GeneratedColumn<String>(
+    'beam',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _countryMeta = const VerificationMeta(
+    'country',
+  );
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _frequencyChangedAtMeta =
+      const VerificationMeta('frequencyChangedAt');
+  @override
+  late final GeneratedColumn<DateTime> frequencyChangedAt =
+      GeneratedColumn<DateTime>(
+        'frequency_changed_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _syncedAtMeta = const VerificationMeta(
+    'syncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> syncedAt = GeneratedColumn<DateTime>(
+    'synced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    satelliteId,
+    name,
+    displayName,
+    nameNorm,
+    logo,
+    category,
+    frequencyMhz,
+    polarization,
+    symbolRate,
+    frequencyNote,
+    access,
+    provider,
+    package,
+    beam,
+    country,
+    frequencyChangedAt,
+    syncedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'carriages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredCarriage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('satellite_id')) {
+      context.handle(
+        _satelliteIdMeta,
+        satelliteId.isAcceptableOrUnknown(
+          data['satellite_id']!,
+          _satelliteIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_satelliteIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('name_norm')) {
+      context.handle(
+        _nameNormMeta,
+        nameNorm.isAcceptableOrUnknown(data['name_norm']!, _nameNormMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameNormMeta);
+    }
+    if (data.containsKey('logo')) {
+      context.handle(
+        _logoMeta,
+        logo.isAcceptableOrUnknown(data['logo']!, _logoMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('frequency_mhz')) {
+      context.handle(
+        _frequencyMhzMeta,
+        frequencyMhz.isAcceptableOrUnknown(
+          data['frequency_mhz']!,
+          _frequencyMhzMeta,
+        ),
+      );
+    }
+    if (data.containsKey('polarization')) {
+      context.handle(
+        _polarizationMeta,
+        polarization.isAcceptableOrUnknown(
+          data['polarization']!,
+          _polarizationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('symbol_rate')) {
+      context.handle(
+        _symbolRateMeta,
+        symbolRate.isAcceptableOrUnknown(data['symbol_rate']!, _symbolRateMeta),
+      );
+    }
+    if (data.containsKey('frequency_note')) {
+      context.handle(
+        _frequencyNoteMeta,
+        frequencyNote.isAcceptableOrUnknown(
+          data['frequency_note']!,
+          _frequencyNoteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('access')) {
+      context.handle(
+        _accessMeta,
+        access.isAcceptableOrUnknown(data['access']!, _accessMeta),
+      );
+    }
+    if (data.containsKey('provider')) {
+      context.handle(
+        _providerMeta,
+        provider.isAcceptableOrUnknown(data['provider']!, _providerMeta),
+      );
+    }
+    if (data.containsKey('package')) {
+      context.handle(
+        _packageMeta,
+        package.isAcceptableOrUnknown(data['package']!, _packageMeta),
+      );
+    }
+    if (data.containsKey('beam')) {
+      context.handle(
+        _beamMeta,
+        beam.isAcceptableOrUnknown(data['beam']!, _beamMeta),
+      );
+    }
+    if (data.containsKey('country')) {
+      context.handle(
+        _countryMeta,
+        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    }
+    if (data.containsKey('frequency_changed_at')) {
+      context.handle(
+        _frequencyChangedAtMeta,
+        frequencyChangedAt.isAcceptableOrUnknown(
+          data['frequency_changed_at']!,
+          _frequencyChangedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(
+        _syncedAtMeta,
+        syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StoredCarriage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredCarriage(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      satelliteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}satellite_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      nameNorm: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_norm'],
+      )!,
+      logo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}logo'],
+      ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
+      frequencyMhz: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}frequency_mhz'],
+      ),
+      polarization: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}polarization'],
+      ),
+      symbolRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}symbol_rate'],
+      ),
+      frequencyNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}frequency_note'],
+      ),
+      access: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}access'],
+      ),
+      provider: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider'],
+      ),
+      package: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package'],
+      ),
+      beam: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}beam'],
+      ),
+      country: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}country'],
+      ),
+      frequencyChangedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}frequency_changed_at'],
+      ),
+      syncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}synced_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CarriagesTable createAlias(String alias) {
+    return $CarriagesTable(attachedDatabase, alias);
+  }
+}
+
+class StoredCarriage extends DataClass implements Insertable<StoredCarriage> {
+  final int id;
+  final int satelliteId;
+  final String name;
+  final String? displayName;
+  final String nameNorm;
+  final String? logo;
+  final String? category;
+  final int? frequencyMhz;
+  final String? polarization;
+  final int? symbolRate;
+  final String? frequencyNote;
+
+  /// Nullable as `SyncCarriage.access` is in the contract: an unknown access stays unknown.
+  final String? access;
+  final String? provider;
+  final String? package;
+  final String? beam;
+  final String? country;
+  final DateTime? frequencyChangedAt;
+  final DateTime syncedAt;
+  const StoredCarriage({
+    required this.id,
+    required this.satelliteId,
+    required this.name,
+    this.displayName,
+    required this.nameNorm,
+    this.logo,
+    this.category,
+    this.frequencyMhz,
+    this.polarization,
+    this.symbolRate,
+    this.frequencyNote,
+    this.access,
+    this.provider,
+    this.package,
+    this.beam,
+    this.country,
+    this.frequencyChangedAt,
+    required this.syncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['satellite_id'] = Variable<int>(satelliteId);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || displayName != null) {
+      map['display_name'] = Variable<String>(displayName);
+    }
+    map['name_norm'] = Variable<String>(nameNorm);
+    if (!nullToAbsent || logo != null) {
+      map['logo'] = Variable<String>(logo);
+    }
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
+    if (!nullToAbsent || frequencyMhz != null) {
+      map['frequency_mhz'] = Variable<int>(frequencyMhz);
+    }
+    if (!nullToAbsent || polarization != null) {
+      map['polarization'] = Variable<String>(polarization);
+    }
+    if (!nullToAbsent || symbolRate != null) {
+      map['symbol_rate'] = Variable<int>(symbolRate);
+    }
+    if (!nullToAbsent || frequencyNote != null) {
+      map['frequency_note'] = Variable<String>(frequencyNote);
+    }
+    if (!nullToAbsent || access != null) {
+      map['access'] = Variable<String>(access);
+    }
+    if (!nullToAbsent || provider != null) {
+      map['provider'] = Variable<String>(provider);
+    }
+    if (!nullToAbsent || package != null) {
+      map['package'] = Variable<String>(package);
+    }
+    if (!nullToAbsent || beam != null) {
+      map['beam'] = Variable<String>(beam);
+    }
+    if (!nullToAbsent || country != null) {
+      map['country'] = Variable<String>(country);
+    }
+    if (!nullToAbsent || frequencyChangedAt != null) {
+      map['frequency_changed_at'] = Variable<DateTime>(frequencyChangedAt);
+    }
+    map['synced_at'] = Variable<DateTime>(syncedAt);
+    return map;
+  }
+
+  CarriagesCompanion toCompanion(bool nullToAbsent) {
+    return CarriagesCompanion(
+      id: Value(id),
+      satelliteId: Value(satelliteId),
+      name: Value(name),
+      displayName: displayName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayName),
+      nameNorm: Value(nameNorm),
+      logo: logo == null && nullToAbsent ? const Value.absent() : Value(logo),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
+      frequencyMhz: frequencyMhz == null && nullToAbsent
+          ? const Value.absent()
+          : Value(frequencyMhz),
+      polarization: polarization == null && nullToAbsent
+          ? const Value.absent()
+          : Value(polarization),
+      symbolRate: symbolRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(symbolRate),
+      frequencyNote: frequencyNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(frequencyNote),
+      access: access == null && nullToAbsent
+          ? const Value.absent()
+          : Value(access),
+      provider: provider == null && nullToAbsent
+          ? const Value.absent()
+          : Value(provider),
+      package: package == null && nullToAbsent
+          ? const Value.absent()
+          : Value(package),
+      beam: beam == null && nullToAbsent ? const Value.absent() : Value(beam),
+      country: country == null && nullToAbsent
+          ? const Value.absent()
+          : Value(country),
+      frequencyChangedAt: frequencyChangedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(frequencyChangedAt),
+      syncedAt: Value(syncedAt),
+    );
+  }
+
+  factory StoredCarriage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredCarriage(
+      id: serializer.fromJson<int>(json['id']),
+      satelliteId: serializer.fromJson<int>(json['satelliteId']),
+      name: serializer.fromJson<String>(json['name']),
+      displayName: serializer.fromJson<String?>(json['displayName']),
+      nameNorm: serializer.fromJson<String>(json['nameNorm']),
+      logo: serializer.fromJson<String?>(json['logo']),
+      category: serializer.fromJson<String?>(json['category']),
+      frequencyMhz: serializer.fromJson<int?>(json['frequencyMhz']),
+      polarization: serializer.fromJson<String?>(json['polarization']),
+      symbolRate: serializer.fromJson<int?>(json['symbolRate']),
+      frequencyNote: serializer.fromJson<String?>(json['frequencyNote']),
+      access: serializer.fromJson<String?>(json['access']),
+      provider: serializer.fromJson<String?>(json['provider']),
+      package: serializer.fromJson<String?>(json['package']),
+      beam: serializer.fromJson<String?>(json['beam']),
+      country: serializer.fromJson<String?>(json['country']),
+      frequencyChangedAt: serializer.fromJson<DateTime?>(
+        json['frequencyChangedAt'],
+      ),
+      syncedAt: serializer.fromJson<DateTime>(json['syncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'satelliteId': serializer.toJson<int>(satelliteId),
+      'name': serializer.toJson<String>(name),
+      'displayName': serializer.toJson<String?>(displayName),
+      'nameNorm': serializer.toJson<String>(nameNorm),
+      'logo': serializer.toJson<String?>(logo),
+      'category': serializer.toJson<String?>(category),
+      'frequencyMhz': serializer.toJson<int?>(frequencyMhz),
+      'polarization': serializer.toJson<String?>(polarization),
+      'symbolRate': serializer.toJson<int?>(symbolRate),
+      'frequencyNote': serializer.toJson<String?>(frequencyNote),
+      'access': serializer.toJson<String?>(access),
+      'provider': serializer.toJson<String?>(provider),
+      'package': serializer.toJson<String?>(package),
+      'beam': serializer.toJson<String?>(beam),
+      'country': serializer.toJson<String?>(country),
+      'frequencyChangedAt': serializer.toJson<DateTime?>(frequencyChangedAt),
+      'syncedAt': serializer.toJson<DateTime>(syncedAt),
+    };
+  }
+
+  StoredCarriage copyWith({
+    int? id,
+    int? satelliteId,
+    String? name,
+    Value<String?> displayName = const Value.absent(),
+    String? nameNorm,
+    Value<String?> logo = const Value.absent(),
+    Value<String?> category = const Value.absent(),
+    Value<int?> frequencyMhz = const Value.absent(),
+    Value<String?> polarization = const Value.absent(),
+    Value<int?> symbolRate = const Value.absent(),
+    Value<String?> frequencyNote = const Value.absent(),
+    Value<String?> access = const Value.absent(),
+    Value<String?> provider = const Value.absent(),
+    Value<String?> package = const Value.absent(),
+    Value<String?> beam = const Value.absent(),
+    Value<String?> country = const Value.absent(),
+    Value<DateTime?> frequencyChangedAt = const Value.absent(),
+    DateTime? syncedAt,
+  }) => StoredCarriage(
+    id: id ?? this.id,
+    satelliteId: satelliteId ?? this.satelliteId,
+    name: name ?? this.name,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    nameNorm: nameNorm ?? this.nameNorm,
+    logo: logo.present ? logo.value : this.logo,
+    category: category.present ? category.value : this.category,
+    frequencyMhz: frequencyMhz.present ? frequencyMhz.value : this.frequencyMhz,
+    polarization: polarization.present ? polarization.value : this.polarization,
+    symbolRate: symbolRate.present ? symbolRate.value : this.symbolRate,
+    frequencyNote: frequencyNote.present
+        ? frequencyNote.value
+        : this.frequencyNote,
+    access: access.present ? access.value : this.access,
+    provider: provider.present ? provider.value : this.provider,
+    package: package.present ? package.value : this.package,
+    beam: beam.present ? beam.value : this.beam,
+    country: country.present ? country.value : this.country,
+    frequencyChangedAt: frequencyChangedAt.present
+        ? frequencyChangedAt.value
+        : this.frequencyChangedAt,
+    syncedAt: syncedAt ?? this.syncedAt,
+  );
+  StoredCarriage copyWithCompanion(CarriagesCompanion data) {
+    return StoredCarriage(
+      id: data.id.present ? data.id.value : this.id,
+      satelliteId: data.satelliteId.present
+          ? data.satelliteId.value
+          : this.satelliteId,
+      name: data.name.present ? data.name.value : this.name,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      nameNorm: data.nameNorm.present ? data.nameNorm.value : this.nameNorm,
+      logo: data.logo.present ? data.logo.value : this.logo,
+      category: data.category.present ? data.category.value : this.category,
+      frequencyMhz: data.frequencyMhz.present
+          ? data.frequencyMhz.value
+          : this.frequencyMhz,
+      polarization: data.polarization.present
+          ? data.polarization.value
+          : this.polarization,
+      symbolRate: data.symbolRate.present
+          ? data.symbolRate.value
+          : this.symbolRate,
+      frequencyNote: data.frequencyNote.present
+          ? data.frequencyNote.value
+          : this.frequencyNote,
+      access: data.access.present ? data.access.value : this.access,
+      provider: data.provider.present ? data.provider.value : this.provider,
+      package: data.package.present ? data.package.value : this.package,
+      beam: data.beam.present ? data.beam.value : this.beam,
+      country: data.country.present ? data.country.value : this.country,
+      frequencyChangedAt: data.frequencyChangedAt.present
+          ? data.frequencyChangedAt.value
+          : this.frequencyChangedAt,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredCarriage(')
+          ..write('id: $id, ')
+          ..write('satelliteId: $satelliteId, ')
+          ..write('name: $name, ')
+          ..write('displayName: $displayName, ')
+          ..write('nameNorm: $nameNorm, ')
+          ..write('logo: $logo, ')
+          ..write('category: $category, ')
+          ..write('frequencyMhz: $frequencyMhz, ')
+          ..write('polarization: $polarization, ')
+          ..write('symbolRate: $symbolRate, ')
+          ..write('frequencyNote: $frequencyNote, ')
+          ..write('access: $access, ')
+          ..write('provider: $provider, ')
+          ..write('package: $package, ')
+          ..write('beam: $beam, ')
+          ..write('country: $country, ')
+          ..write('frequencyChangedAt: $frequencyChangedAt, ')
+          ..write('syncedAt: $syncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    satelliteId,
+    name,
+    displayName,
+    nameNorm,
+    logo,
+    category,
+    frequencyMhz,
+    polarization,
+    symbolRate,
+    frequencyNote,
+    access,
+    provider,
+    package,
+    beam,
+    country,
+    frequencyChangedAt,
+    syncedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredCarriage &&
+          other.id == this.id &&
+          other.satelliteId == this.satelliteId &&
+          other.name == this.name &&
+          other.displayName == this.displayName &&
+          other.nameNorm == this.nameNorm &&
+          other.logo == this.logo &&
+          other.category == this.category &&
+          other.frequencyMhz == this.frequencyMhz &&
+          other.polarization == this.polarization &&
+          other.symbolRate == this.symbolRate &&
+          other.frequencyNote == this.frequencyNote &&
+          other.access == this.access &&
+          other.provider == this.provider &&
+          other.package == this.package &&
+          other.beam == this.beam &&
+          other.country == this.country &&
+          other.frequencyChangedAt == this.frequencyChangedAt &&
+          other.syncedAt == this.syncedAt);
+}
+
+class CarriagesCompanion extends UpdateCompanion<StoredCarriage> {
+  final Value<int> id;
+  final Value<int> satelliteId;
+  final Value<String> name;
+  final Value<String?> displayName;
+  final Value<String> nameNorm;
+  final Value<String?> logo;
+  final Value<String?> category;
+  final Value<int?> frequencyMhz;
+  final Value<String?> polarization;
+  final Value<int?> symbolRate;
+  final Value<String?> frequencyNote;
+  final Value<String?> access;
+  final Value<String?> provider;
+  final Value<String?> package;
+  final Value<String?> beam;
+  final Value<String?> country;
+  final Value<DateTime?> frequencyChangedAt;
+  final Value<DateTime> syncedAt;
+  const CarriagesCompanion({
+    this.id = const Value.absent(),
+    this.satelliteId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.nameNorm = const Value.absent(),
+    this.logo = const Value.absent(),
+    this.category = const Value.absent(),
+    this.frequencyMhz = const Value.absent(),
+    this.polarization = const Value.absent(),
+    this.symbolRate = const Value.absent(),
+    this.frequencyNote = const Value.absent(),
+    this.access = const Value.absent(),
+    this.provider = const Value.absent(),
+    this.package = const Value.absent(),
+    this.beam = const Value.absent(),
+    this.country = const Value.absent(),
+    this.frequencyChangedAt = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+  });
+  CarriagesCompanion.insert({
+    this.id = const Value.absent(),
+    required int satelliteId,
+    required String name,
+    this.displayName = const Value.absent(),
+    required String nameNorm,
+    this.logo = const Value.absent(),
+    this.category = const Value.absent(),
+    this.frequencyMhz = const Value.absent(),
+    this.polarization = const Value.absent(),
+    this.symbolRate = const Value.absent(),
+    this.frequencyNote = const Value.absent(),
+    this.access = const Value.absent(),
+    this.provider = const Value.absent(),
+    this.package = const Value.absent(),
+    this.beam = const Value.absent(),
+    this.country = const Value.absent(),
+    this.frequencyChangedAt = const Value.absent(),
+    required DateTime syncedAt,
+  }) : satelliteId = Value(satelliteId),
+       name = Value(name),
+       nameNorm = Value(nameNorm),
+       syncedAt = Value(syncedAt);
+  static Insertable<StoredCarriage> custom({
+    Expression<int>? id,
+    Expression<int>? satelliteId,
+    Expression<String>? name,
+    Expression<String>? displayName,
+    Expression<String>? nameNorm,
+    Expression<String>? logo,
+    Expression<String>? category,
+    Expression<int>? frequencyMhz,
+    Expression<String>? polarization,
+    Expression<int>? symbolRate,
+    Expression<String>? frequencyNote,
+    Expression<String>? access,
+    Expression<String>? provider,
+    Expression<String>? package,
+    Expression<String>? beam,
+    Expression<String>? country,
+    Expression<DateTime>? frequencyChangedAt,
+    Expression<DateTime>? syncedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (satelliteId != null) 'satellite_id': satelliteId,
+      if (name != null) 'name': name,
+      if (displayName != null) 'display_name': displayName,
+      if (nameNorm != null) 'name_norm': nameNorm,
+      if (logo != null) 'logo': logo,
+      if (category != null) 'category': category,
+      if (frequencyMhz != null) 'frequency_mhz': frequencyMhz,
+      if (polarization != null) 'polarization': polarization,
+      if (symbolRate != null) 'symbol_rate': symbolRate,
+      if (frequencyNote != null) 'frequency_note': frequencyNote,
+      if (access != null) 'access': access,
+      if (provider != null) 'provider': provider,
+      if (package != null) 'package': package,
+      if (beam != null) 'beam': beam,
+      if (country != null) 'country': country,
+      if (frequencyChangedAt != null)
+        'frequency_changed_at': frequencyChangedAt,
+      if (syncedAt != null) 'synced_at': syncedAt,
+    });
+  }
+
+  CarriagesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? satelliteId,
+    Value<String>? name,
+    Value<String?>? displayName,
+    Value<String>? nameNorm,
+    Value<String?>? logo,
+    Value<String?>? category,
+    Value<int?>? frequencyMhz,
+    Value<String?>? polarization,
+    Value<int?>? symbolRate,
+    Value<String?>? frequencyNote,
+    Value<String?>? access,
+    Value<String?>? provider,
+    Value<String?>? package,
+    Value<String?>? beam,
+    Value<String?>? country,
+    Value<DateTime?>? frequencyChangedAt,
+    Value<DateTime>? syncedAt,
+  }) {
+    return CarriagesCompanion(
+      id: id ?? this.id,
+      satelliteId: satelliteId ?? this.satelliteId,
+      name: name ?? this.name,
+      displayName: displayName ?? this.displayName,
+      nameNorm: nameNorm ?? this.nameNorm,
+      logo: logo ?? this.logo,
+      category: category ?? this.category,
+      frequencyMhz: frequencyMhz ?? this.frequencyMhz,
+      polarization: polarization ?? this.polarization,
+      symbolRate: symbolRate ?? this.symbolRate,
+      frequencyNote: frequencyNote ?? this.frequencyNote,
+      access: access ?? this.access,
+      provider: provider ?? this.provider,
+      package: package ?? this.package,
+      beam: beam ?? this.beam,
+      country: country ?? this.country,
+      frequencyChangedAt: frequencyChangedAt ?? this.frequencyChangedAt,
+      syncedAt: syncedAt ?? this.syncedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (satelliteId.present) {
+      map['satellite_id'] = Variable<int>(satelliteId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (nameNorm.present) {
+      map['name_norm'] = Variable<String>(nameNorm.value);
+    }
+    if (logo.present) {
+      map['logo'] = Variable<String>(logo.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (frequencyMhz.present) {
+      map['frequency_mhz'] = Variable<int>(frequencyMhz.value);
+    }
+    if (polarization.present) {
+      map['polarization'] = Variable<String>(polarization.value);
+    }
+    if (symbolRate.present) {
+      map['symbol_rate'] = Variable<int>(symbolRate.value);
+    }
+    if (frequencyNote.present) {
+      map['frequency_note'] = Variable<String>(frequencyNote.value);
+    }
+    if (access.present) {
+      map['access'] = Variable<String>(access.value);
+    }
+    if (provider.present) {
+      map['provider'] = Variable<String>(provider.value);
+    }
+    if (package.present) {
+      map['package'] = Variable<String>(package.value);
+    }
+    if (beam.present) {
+      map['beam'] = Variable<String>(beam.value);
+    }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
+    if (frequencyChangedAt.present) {
+      map['frequency_changed_at'] = Variable<DateTime>(
+        frequencyChangedAt.value,
+      );
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<DateTime>(syncedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CarriagesCompanion(')
+          ..write('id: $id, ')
+          ..write('satelliteId: $satelliteId, ')
+          ..write('name: $name, ')
+          ..write('displayName: $displayName, ')
+          ..write('nameNorm: $nameNorm, ')
+          ..write('logo: $logo, ')
+          ..write('category: $category, ')
+          ..write('frequencyMhz: $frequencyMhz, ')
+          ..write('polarization: $polarization, ')
+          ..write('symbolRate: $symbolRate, ')
+          ..write('frequencyNote: $frequencyNote, ')
+          ..write('access: $access, ')
+          ..write('provider: $provider, ')
+          ..write('package: $package, ')
+          ..write('beam: $beam, ')
+          ..write('country: $country, ')
+          ..write('frequencyChangedAt: $frequencyChangedAt, ')
+          ..write('syncedAt: $syncedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2391,6 +3413,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $FollowsTable follows = $FollowsTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
+  late final $CarriagesTable carriages = $CarriagesTable(this);
+  late final Index carriagesSatelliteIdx = Index(
+    'carriages_satellite_idx',
+    'CREATE INDEX carriages_satellite_idx ON carriages (satellite_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2402,6 +3429,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appSettingsTable,
     follows,
     syncState,
+    carriages,
+    carriagesSatelliteIdx,
   ];
 }
 
@@ -3742,6 +4771,468 @@ typedef $$SyncStateTableProcessedTableManager =
       StoredSyncState,
       PrefetchHooks Function()
     >;
+typedef $$CarriagesTableCreateCompanionBuilder = CarriagesCompanion Function({
+  Value<int> id,
+  required int satelliteId,
+  required String name,
+  Value<String?> displayName,
+  required String nameNorm,
+  Value<String?> logo,
+  Value<String?> category,
+  Value<int?> frequencyMhz,
+  Value<String?> polarization,
+  Value<int?> symbolRate,
+  Value<String?> frequencyNote,
+  Value<String?> access,
+  Value<String?> provider,
+  Value<String?> package,
+  Value<String?> beam,
+  Value<String?> country,
+  Value<DateTime?> frequencyChangedAt,
+  required DateTime syncedAt,
+});
+typedef $$CarriagesTableUpdateCompanionBuilder = CarriagesCompanion Function({
+  Value<int> id,
+  Value<int> satelliteId,
+  Value<String> name,
+  Value<String?> displayName,
+  Value<String> nameNorm,
+  Value<String?> logo,
+  Value<String?> category,
+  Value<int?> frequencyMhz,
+  Value<String?> polarization,
+  Value<int?> symbolRate,
+  Value<String?> frequencyNote,
+  Value<String?> access,
+  Value<String?> provider,
+  Value<String?> package,
+  Value<String?> beam,
+  Value<String?> country,
+  Value<DateTime?> frequencyChangedAt,
+  Value<DateTime> syncedAt,
+});
+
+class $$CarriagesTableFilterComposer
+    extends Composer<_$AppDatabase, $CarriagesTable> {
+  $$CarriagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get satelliteId => $composableBuilder(
+    column: $table.satelliteId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nameNorm => $composableBuilder(
+    column: $table.nameNorm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get logo => $composableBuilder(
+    column: $table.logo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get frequencyMhz => $composableBuilder(
+    column: $table.frequencyMhz,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get polarization => $composableBuilder(
+    column: $table.polarization,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get symbolRate => $composableBuilder(
+    column: $table.symbolRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get frequencyNote => $composableBuilder(
+    column: $table.frequencyNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get access => $composableBuilder(
+    column: $table.access,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get provider => $composableBuilder(
+    column: $table.provider,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get package => $composableBuilder(
+    column: $table.package,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get beam => $composableBuilder(
+    column: $table.beam,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get frequencyChangedAt => $composableBuilder(
+    column: $table.frequencyChangedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CarriagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CarriagesTable> {
+  $$CarriagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get satelliteId => $composableBuilder(
+    column: $table.satelliteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nameNorm => $composableBuilder(
+    column: $table.nameNorm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get logo => $composableBuilder(
+    column: $table.logo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get frequencyMhz => $composableBuilder(
+    column: $table.frequencyMhz,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get polarization => $composableBuilder(
+    column: $table.polarization,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get symbolRate => $composableBuilder(
+    column: $table.symbolRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get frequencyNote => $composableBuilder(
+    column: $table.frequencyNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get access => $composableBuilder(
+    column: $table.access,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get provider => $composableBuilder(
+    column: $table.provider,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get package => $composableBuilder(
+    column: $table.package,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get beam => $composableBuilder(
+    column: $table.beam,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get frequencyChangedAt => $composableBuilder(
+    column: $table.frequencyChangedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CarriagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CarriagesTable> {
+  $$CarriagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get satelliteId => $composableBuilder(
+    column: $table.satelliteId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nameNorm =>
+      $composableBuilder(column: $table.nameNorm, builder: (column) => column);
+
+  GeneratedColumn<String> get logo =>
+      $composableBuilder(column: $table.logo, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<int> get frequencyMhz => $composableBuilder(
+    column: $table.frequencyMhz,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get polarization => $composableBuilder(
+    column: $table.polarization,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get symbolRate => $composableBuilder(
+    column: $table.symbolRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get frequencyNote => $composableBuilder(
+    column: $table.frequencyNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get access =>
+      $composableBuilder(column: $table.access, builder: (column) => column);
+
+  GeneratedColumn<String> get provider =>
+      $composableBuilder(column: $table.provider, builder: (column) => column);
+
+  GeneratedColumn<String> get package =>
+      $composableBuilder(column: $table.package, builder: (column) => column);
+
+  GeneratedColumn<String> get beam =>
+      $composableBuilder(column: $table.beam, builder: (column) => column);
+
+  GeneratedColumn<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get frequencyChangedAt => $composableBuilder(
+    column: $table.frequencyChangedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get syncedAt =>
+      $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+}
+
+class $$CarriagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CarriagesTable,
+          StoredCarriage,
+          $$CarriagesTableFilterComposer,
+          $$CarriagesTableOrderingComposer,
+          $$CarriagesTableAnnotationComposer,
+          $$CarriagesTableCreateCompanionBuilder,
+          $$CarriagesTableUpdateCompanionBuilder,
+          (
+            StoredCarriage,
+            BaseReferences<_$AppDatabase, $CarriagesTable, StoredCarriage>,
+          ),
+          StoredCarriage,
+          PrefetchHooks Function()
+        > {
+  $$CarriagesTableTableManager(_$AppDatabase db, $CarriagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CarriagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CarriagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CarriagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> satelliteId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<String> nameNorm = const Value.absent(),
+                Value<String?> logo = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<int?> frequencyMhz = const Value.absent(),
+                Value<String?> polarization = const Value.absent(),
+                Value<int?> symbolRate = const Value.absent(),
+                Value<String?> frequencyNote = const Value.absent(),
+                Value<String?> access = const Value.absent(),
+                Value<String?> provider = const Value.absent(),
+                Value<String?> package = const Value.absent(),
+                Value<String?> beam = const Value.absent(),
+                Value<String?> country = const Value.absent(),
+                Value<DateTime?> frequencyChangedAt = const Value.absent(),
+                Value<DateTime> syncedAt = const Value.absent(),
+              }) => CarriagesCompanion(
+                id: id,
+                satelliteId: satelliteId,
+                name: name,
+                displayName: displayName,
+                nameNorm: nameNorm,
+                logo: logo,
+                category: category,
+                frequencyMhz: frequencyMhz,
+                polarization: polarization,
+                symbolRate: symbolRate,
+                frequencyNote: frequencyNote,
+                access: access,
+                provider: provider,
+                package: package,
+                beam: beam,
+                country: country,
+                frequencyChangedAt: frequencyChangedAt,
+                syncedAt: syncedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int satelliteId,
+                required String name,
+                Value<String?> displayName = const Value.absent(),
+                required String nameNorm,
+                Value<String?> logo = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<int?> frequencyMhz = const Value.absent(),
+                Value<String?> polarization = const Value.absent(),
+                Value<int?> symbolRate = const Value.absent(),
+                Value<String?> frequencyNote = const Value.absent(),
+                Value<String?> access = const Value.absent(),
+                Value<String?> provider = const Value.absent(),
+                Value<String?> package = const Value.absent(),
+                Value<String?> beam = const Value.absent(),
+                Value<String?> country = const Value.absent(),
+                Value<DateTime?> frequencyChangedAt = const Value.absent(),
+                required DateTime syncedAt,
+              }) => CarriagesCompanion.insert(
+                id: id,
+                satelliteId: satelliteId,
+                name: name,
+                displayName: displayName,
+                nameNorm: nameNorm,
+                logo: logo,
+                category: category,
+                frequencyMhz: frequencyMhz,
+                polarization: polarization,
+                symbolRate: symbolRate,
+                frequencyNote: frequencyNote,
+                access: access,
+                provider: provider,
+                package: package,
+                beam: beam,
+                country: country,
+                frequencyChangedAt: frequencyChangedAt,
+                syncedAt: syncedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CarriagesTable, StoredCarriage>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CarriagesTable,
+                    StoredCarriage
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CarriagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CarriagesTable,
+      StoredCarriage,
+      $$CarriagesTableFilterComposer,
+      $$CarriagesTableOrderingComposer,
+      $$CarriagesTableAnnotationComposer,
+      $$CarriagesTableCreateCompanionBuilder,
+      $$CarriagesTableUpdateCompanionBuilder,
+      (
+        StoredCarriage,
+        BaseReferences<_$AppDatabase, $CarriagesTable, StoredCarriage>,
+      ),
+      StoredCarriage,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3758,4 +5249,6 @@ class $AppDatabaseManager {
       $$FollowsTableTableManager(_db, _db.follows);
   $$SyncStateTableTableManager get syncState =>
       $$SyncStateTableTableManager(_db, _db.syncState);
+  $$CarriagesTableTableManager get carriages =>
+      $$CarriagesTableTableManager(_db, _db.carriages);
 }

@@ -16,6 +16,7 @@ import '../../../core/network/swr_snapshot.dart';
 import '../../../core/platform/share_service.dart';
 import '../../../core/theme/madar_line.dart';
 import '../../../core/theme/madar_tokens.dart';
+import '../../../design/components/banner.dart';
 import '../../../design/components/empty_state.dart';
 import '../../../design/components/skeleton.dart';
 import '../../../design/components/stale_hint.dart';
@@ -107,7 +108,33 @@ class _ChannelSheetPageState extends ConsumerState<ChannelSheetPage> {
         onRefresh: _refresh,
       );
     } else if (answer.hasError) {
-      body = _FailureView(error: answer.error, onRetry: _revalidate);
+      // Offline with no document of its own: the synced table still knows the carriage
+      // (D7, FR-063). Any other failure is said as it is.
+      final error = answer.error;
+      final offline = error is ApiFailure && error.isOffline;
+      final fallback = offline ? ref.watch(offlineChannelProvider(widget.channelId)) : null;
+      final table = fallback?.value;
+      if (table != null) {
+        body = _Loaded(
+          detail: table.detail,
+          snapshot: SwrSnapshot(data: table.detail, fetchedAt: table.syncedAt),
+          fromTable: true,
+          now: now,
+          rows: const [],
+          mine: mine,
+          following: following,
+          onCopy: _copy,
+          onShare: () => _share(table.detail.displayName ?? table.detail.name),
+          onFollow: () =>
+              ref.read(followsRepositoryProvider).toggle(FollowKind.channel, widget.channelId),
+          onOpenMatch: _openMatch,
+          onRefresh: _refresh,
+        );
+      } else if (fallback != null && fallback.isLoading) {
+        body = const Skeleton();
+      } else {
+        body = _FailureView(error: answer.error, onRetry: _revalidate);
+      }
     } else {
       body = const Skeleton();
     }
@@ -208,6 +235,7 @@ class _Loaded extends StatelessWidget {
     required this.onFollow,
     required this.onOpenMatch,
     required this.onRefresh,
+    this.fromTable = false,
   });
 
   final ChannelDetail detail;
@@ -222,6 +250,11 @@ class _Loaded extends StatelessWidget {
   final void Function(int matchId) onOpenMatch;
   final Future<void> Function() onRefresh;
 
+  /// Built from the synced channel table while offline with no document (D7): the offline
+  /// banner carries the table's age, and the upcoming matches and the frequency history,
+  /// which the table does not hold, are not drawn rather than drawn empty.
+  final bool fromTable;
+
   @override
   Widget build(BuildContext context) {
     final name = detail.displayName ?? detail.name;
@@ -229,9 +262,9 @@ class _Loaded extends StatelessWidget {
     final frequency = detail.frequency;
     final others = otherCarriages(detail, mySatelliteIds: mine);
     final history = frequencyHistory(detail.recentFrequencyChanges);
-    final age = snapshot.staleAge(Freshness.channels, now: now);
+    final age = fromTable ? null : snapshot.staleAge(Freshness.channels, now: now);
 
-    return RefreshIndicator(
+    final list = RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -276,15 +309,23 @@ class _Loaded extends StatelessWidget {
           const SizedBox(height: MadarSpace.s3),
           FollowChannelButton(following: following, onPressed: onFollow),
           if (others.isNotEmpty) OtherCarriagesSection(carriages: others),
-          ChannelUpcomingSection(
-            matches: rows,
-            now: now,
-            onOpen: (match) => onOpenMatch(match.id),
-          ),
-          if (history.isNotEmpty) FrequencyHistorySection(changes: history),
+          if (!fromTable)
+            ChannelUpcomingSection(
+              matches: rows,
+              now: now,
+              onOpen: (match) => onOpenMatch(match.id),
+            ),
+          if (!fromTable && history.isNotEmpty) FrequencyHistorySection(changes: history),
           const SizedBox(height: MadarSpace.s2),
         ],
       ),
+    );
+    if (!fromTable) return list;
+    return Column(
+      children: [
+        OfflineBanner(age: snapshot.age(now)),
+        Expanded(child: list),
+      ],
     );
   }
 }

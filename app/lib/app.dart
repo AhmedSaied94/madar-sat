@@ -14,6 +14,7 @@ import 'design/components/brand_splash.dart';
 import 'design/components/display_scope.dart';
 import 'features/devices/data/device_sync.dart';
 import 'features/devices/data/push_token_sync.dart';
+import 'features/frequencies/data/channel_sync_providers.dart';
 import 'features/notifications/presentation/foreground_banner.dart';
 import 'features/notifications/presentation/push_route_listener.dart';
 import 'features/system/data/connectivity.dart';
@@ -48,9 +49,18 @@ class _MadarAppState extends ConsumerState<MadarApp> {
     // Created now, not on first use: a lazy listener would first exist in `dispose`, and no
     // resume would ever reach it.
     _lifecycle = AppLifecycleListener(
-      onResume: () => unawaited(ref.read(deviceSyncProvider.notifier).sync()),
+      onResume: () {
+        unawaited(ref.read(deviceSyncProvider.notifier).sync());
+        // The channel table too (research R11); it skips itself within 10 minutes.
+        unawaited(ref.read(channelSyncProvider).run());
+      },
     );
     unawaited(_launchSync());
+    // After the first frame, so the first screen never waits on the channel table: the
+    // first full sync is about 45 KB on what may be a slow line (FR-063).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(channelSyncProvider).run());
+    });
   }
 
   /// The launch attempt: whatever flag the last session left set is sent now (US2 scenario

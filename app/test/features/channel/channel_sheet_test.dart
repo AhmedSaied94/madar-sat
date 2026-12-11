@@ -16,12 +16,15 @@ import 'package:madar_sat/core/network/swr_providers.dart';
 import 'package:madar_sat/core/network/swr_repository.dart';
 import 'package:madar_sat/core/platform/share_service.dart';
 import 'package:madar_sat/core/theme/madar_theme.dart';
+import 'package:madar_sat/design/components/banner.dart';
 import 'package:madar_sat/design/components/empty_state.dart';
 import 'package:madar_sat/design/components/frequency_readout.dart';
 import 'package:madar_sat/design/components/skeleton.dart';
 import 'package:madar_sat/design/components/stale_hint.dart';
 import 'package:madar_sat/features/channel/presentation/channel_sections.dart';
 import 'package:madar_sat/features/channel/presentation/channel_sheet.dart';
+import 'package:madar_sat/features/frequencies/data/channel_sync.dart';
+import 'package:madar_sat/features/frequencies/data/channel_sync_api.dart';
 import 'package:madar_sat/features/live/live_poller.dart';
 import 'package:madar_sat/features/my_satellites/data/my_satellites_provider.dart';
 import 'package:madar_sat/l10n/app_localizations.dart';
@@ -451,6 +454,108 @@ void main() {
       expect(find.byType(EmptyState), findsOneWidget);
       expect(find.text('تعذّر تحميل البيانات'), findsOneWidget);
       expect(find.textContaining('for logs only'), findsNothing);
+    });
+  });
+
+  group('offline from the channel table (D7, FR-063)', () {
+    SyncedCarriage row(int id, int satelliteId, int mhz, {String name = 'beIN SPORTS 1 HD'}) =>
+        SyncedCarriage(
+          id: id,
+          name: name,
+          displayName: name == 'beIN SPORTS 1 HD' ? 'beIN SPORTS 1' : null,
+          logo: null,
+          category: Category.sports,
+          satelliteId: satelliteId,
+          frequency: Frequency(mhz: mhz, pol: Polarization.h, sr: 27500),
+          frequencyNote: null,
+          access: Access.encrypted,
+          provider: 'beIN',
+          package: null,
+          beam: null,
+          country: null,
+          frequencyChangedAt: null,
+        );
+
+    Satellite listed(SatelliteRef ref) => Satellite(
+          id: ref.id,
+          slug: ref.slug,
+          kind: Kind.satellite,
+          nameAr: ref.nameAr,
+          nameEn: ref.nameEn,
+          orbitalPosition: ref.orbitalPosition,
+          logo: null,
+          channelCount: 1,
+          bestFrequency: null,
+          worstFrequency: null,
+          receptionUrl: null,
+        );
+
+    Future<void> seedTable({Duration age = const Duration(hours: 2)}) async {
+      final at = sampleNow().subtract(age).toUtc();
+      await db.putDocument(
+        key: DocumentKeys.satellites,
+        etag: '"sat1"',
+        body: jsonEncode([listed(sampleSatellite).toJson(), listed(badrSatellite).toJson()]),
+        fetchedAt: at,
+      );
+      await db.replaceAllCarriages(
+        [
+          carriageRow(row(_channelId, 2, 11013), syncedAt: at),
+          carriageRow(row(6001, 5, 12034), syncedAt: at),
+          carriageRow(row(7000, 2, 11977, name: 'ON Sport'), syncedAt: at),
+        ],
+        cursor: 'c1',
+        etag: null,
+        syncedAt: at,
+      );
+    }
+
+    testWidgets('with no document, shows the carriage and its same-name rows under the banner',
+        (tester) async {
+      await seedTable();
+      api.offline(_channelPath);
+      await open(tester);
+
+      expect(find.byType(OfflineBanner), findsOneWidget);
+      expect(find.byType(EmptyState), findsNothing);
+      expect(find.text('beIN SPORTS 1'), findsWidgets);
+      expect(tester.widget<FrequencyReadout>(find.byType(FrequencyReadout).first).mhz, 11013);
+      expect(find.text('على أقمار أخرى'), findsOneWidget);
+      expect(find.text('12034'), findsOneWidget, reason: 'the Badr carriage of the same name');
+      expect(find.text('11977'), findsNothing, reason: 'another channel');
+      expect(
+        find.text('لا توجد مباريات قادمة'),
+        findsNothing,
+        reason: 'the table cannot say what is upcoming, so the section is not drawn',
+      );
+    });
+
+    testWidgets('past a day, the banner gives the table its age', (tester) async {
+      await seedTable(age: const Duration(hours: 49));
+      api.offline(_channelPath);
+      await open(tester);
+
+      expect(find.textContaining('2 يوم'), findsWidgets);
+    });
+
+    testWidgets('a cached document still wins over the table', (tester) async {
+      await seedTable();
+      await seed(standard(), age: const Duration(hours: 1));
+      api.offline(_channelPath);
+      await open(tester);
+
+      expect(find.byType(OfflineBanner), findsNothing);
+      expect(find.text('المباريات القادمة على القناة'), findsOneWidget);
+    });
+
+    testWidgets('an API error with no document is still the error, not the table',
+        (tester) async {
+      await seedTable();
+      api.failWith(_channelPath, 'channel_not_found');
+      await open(tester);
+
+      expect(find.byType(OfflineBanner), findsNothing);
+      expect(find.text('تعذّر تحميل البيانات'), findsOneWidget);
     });
   });
 

@@ -120,6 +120,57 @@ class SyncState extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
+/// Every satellite carriage on every satellite, filled by `/v1/channels/sync` (D7,
+/// data-model "Drift", research R11): what S5.2 lists and what S6 falls back to offline.
+///
+/// One row per `SyncCarriage`, with the satellite given by its id: names come from the
+/// cached `/v1/satellites`. [nameNorm] is the app's `normalizeSearch` of the name, written
+/// with the row, so S6 finds a channel's other carriages offline without a scan.
+@DataClassName('StoredCarriage')
+@TableIndex(name: 'carriages_satellite_idx', columns: {#satelliteId})
+class Carriages extends Table {
+  IntColumn get id => integer()();
+  IntColumn get satelliteId => integer()();
+  TextColumn get name => text()();
+  TextColumn get displayName => text().nullable()();
+  TextColumn get nameNorm => text()();
+  TextColumn get logo => text().nullable()();
+  TextColumn get category => text().nullable()();
+  IntColumn get frequencyMhz => integer().nullable()();
+  TextColumn get polarization => text().nullable()();
+  IntColumn get symbolRate => integer().nullable()();
+  TextColumn get frequencyNote => text().nullable()();
+  /// Nullable as `SyncCarriage.access` is in the contract: an unknown access stays unknown.
+  TextColumn get access => text().nullable()();
+  TextColumn get provider => text().nullable()();
+  TextColumn get package => text().nullable()();
+  TextColumn get beam => text().nullable()();
+  TextColumn get country => text().nullable()();
+  DateTimeColumn get frequencyChangedAt => dateTime().nullable()();
+  DateTimeColumn get syncedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// The `app_settings` keys the channel sync keeps beside the table (data-model "Drift").
+/// They mirror `SettingsKeys` in `core/settings/app_settings.dart`, which the database
+/// cannot import.
+abstract final class _CarriageSyncKeys {
+  static const String cursor = 'channels.sync_cursor';
+  static const String etag = 'channels.sync_etag';
+  static const String syncedAt = 'channels.synced_at';
+}
+
+/// A satellite's carriages as the table holds them, and when the table was last confirmed
+/// current (UTC, null before the first full sync).
+class CarriageList {
+  const CarriageList({required this.rows, required this.syncedAt});
+
+  final List<StoredCarriage> rows;
+  final DateTime? syncedAt;
+}
+
 /// One `sync_state` row. [attemptedAt] is UTC.
 class SyncRecord {
   const SyncRecord({required this.dirty, this.lastError, this.attemptedAt});
@@ -156,12 +207,21 @@ class CachedDocument {
 /// The app's drift database (P6). Native and web both go through `drift_flutter`.
 ///
 /// Schema 2 (D2) adds [MatchWindows] and [CachedDocuments]; schema 3 (D3) adds
-/// [AppSettingsTable], [Follows] and [SyncState] (research R27). [now] and [offsetAt] are the
+/// [AppSettingsTable], [Follows] and [SyncState] (research R27); schema 4 (D7) adds
+/// [Carriages]. [now] and [offsetAt] are the
 /// device clock and zone, injectable so day windows and pruning are testable without the
 /// host zone; [offsetAt] has the shape `MadarTime.dayWindow` takes. D3 passes the user's
 /// chosen zone here, so every local day and every wall clock follows it.
 @DriftDatabase(
-  tables: [Matches, MatchWindows, CachedDocuments, AppSettingsTable, Follows, SyncState],
+  tables: [
+    Matches,
+    MatchWindows,
+    CachedDocuments,
+    AppSettingsTable,
+    Follows,
+    SyncState,
+    Carriages,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(
@@ -208,7 +268,7 @@ class AppDatabase extends _$AppDatabase {
   static const Duration documentRetention = Retention.documents;
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -222,6 +282,10 @@ class AppDatabase extends _$AppDatabase {
             await migrator.createTable(appSettingsTable);
             await migrator.createTable(follows);
             await migrator.createTable(syncState);
+          }
+          if (from < 4) {
+            await migrator.createTable(carriages);
+            await migrator.createIndex(carriagesSatelliteIdx);
           }
         },
         beforeOpen: (details) => pruneOutsideWindow(),
@@ -507,6 +571,113 @@ class AppDatabase extends _$AppDatabase {
           );
         });
       });
+
+  // D7: the channel table (research R11). Rows are written only by the channel sync.
+
+  /// Every carriage, by id.
+  Future<List<StoredCarriage>> readAllCarriages() =>
+      (select(carriages)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+
+  /// One satellite's carriages by name, with the time the table was last confirmed current.
+  ///
+  /// It re-emits when a sync writes either the rows or the time, because a `304` moves only
+  /// the time and the screen's age hint must follow it. The sync carries no `sort_order`
+  /// (data-model), so the list is by name where `/v1/satellites/{id}/channels` is by the
+  /// editors' order, then name.
+  Stream<CarriageList> watchSatelliteCarriages(int satelliteId) => customSelect(
+        'SELECT * FROM carriages WHERE satellite_id = ? ORDER BY name, id',
+        variables: [Variable.withInt(satelliteId)],
+        readsFrom: {carriages, appSettingsTable},
+      ).watch().asyncMap(
+            (rows) async => CarriageList(
+              rows: [for (final row in rows) carriages.map(row.data)],
+              syncedAt: await readCarriagesSyncedAt(),
+            ),
+          );
+
+  Future<StoredCarriage?> readCarriage(int id) =>
+      (select(carriages)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  /// The carriages of one channel name ([nameNorm] as the sync wrote it), by satellite then
+  /// id: S6's other carriages when it opens offline.
+  Future<List<StoredCarriage>> readCarriagesNamed(String nameNorm) => (select(carriages)
+        ..where((t) => t.nameNorm.equals(nameNorm))
+        ..orderBy([(t) => OrderingTerm.asc(t.satelliteId), (t) => OrderingTerm.asc(t.id)]))
+      .get();
+
+  /// When the table was last confirmed current (UTC), or null before the first full sync.
+  Stream<DateTime?> watchCarriagesSyncedAt() =>
+      watchSetting(_CarriageSyncKeys.syncedAt).map(_parseInstant);
+
+  Future<DateTime?> readCarriagesSyncedAt() async =>
+      _parseInstant(await readSetting(_CarriageSyncKeys.syncedAt));
+
+  /// A full sync's answer: the whole table, its cursor, its ETag and its time in one
+  /// transaction, so a reader never sees it half filled or emptied by a reset.
+  Future<void> replaceAllCarriages(
+    List<CarriagesCompanion> rows, {
+    required String cursor,
+    required String? etag,
+    required DateTime syncedAt,
+  }) =>
+      transaction(() async {
+        await delete(carriages).go();
+        if (rows.isNotEmpty) {
+          await batch((batch) => batch.insertAllOnConflictUpdate(carriages, rows));
+        }
+        await _writeCarriageSync(cursor: cursor, etag: etag, syncedAt: syncedAt);
+      });
+
+  /// One delta page in one transaction: its upserts, then its deletes, then its cursor. A
+  /// page that fails leaves the previous cursor, so it is fetched again.
+  ///
+  /// [syncedAt] is given only by the last page: a page with more behind it does not make the
+  /// table current.
+  Future<void> applyCarriagePage({
+    required List<CarriagesCompanion> upserts,
+    required List<int> deletedIds,
+    required String cursor,
+    required String? etag,
+    DateTime? syncedAt,
+  }) =>
+      transaction(() async {
+        if (upserts.isNotEmpty) {
+          await batch((batch) => batch.insertAllOnConflictUpdate(carriages, upserts));
+        }
+        if (deletedIds.isNotEmpty) {
+          await (delete(carriages)..where((t) => t.id.isIn(deletedIds))).go();
+        }
+        await _writeCarriageSync(cursor: cursor, etag: etag, syncedAt: syncedAt);
+      });
+
+  /// A `sync_reset`: the cursor and its ETag go, the rows and their time stay until a full
+  /// sync replaces them.
+  Future<void> clearCarriageCursor() => transaction(() async {
+        await writeSettingNoTransaction(_CarriageSyncKeys.cursor, null);
+        await writeSettingNoTransaction(_CarriageSyncKeys.etag, null);
+      });
+
+  /// A `304`: the table is current as of [syncedAt], and nothing else moves.
+  Future<void> touchCarriages(DateTime syncedAt) =>
+      writeSetting(_CarriageSyncKeys.syncedAt, syncedAt.toUtc().toIso8601String());
+
+  Future<void> _writeCarriageSync({
+    required String cursor,
+    required String? etag,
+    required DateTime? syncedAt,
+  }) async {
+    await writeSettingNoTransaction(_CarriageSyncKeys.cursor, cursor);
+    await writeSettingNoTransaction(_CarriageSyncKeys.etag, etag);
+    if (syncedAt != null) {
+      await writeSettingNoTransaction(
+        _CarriageSyncKeys.syncedAt,
+        syncedAt.toUtc().toIso8601String(),
+      );
+    }
+  }
+
+  static DateTime? _parseInstant(String? value) =>
+      value == null ? null : DateTime.tryParse(value)?.toUtc();
 
   /// `DELETE /devices/me` clears the device's own data after the server answered.
   Future<void> clearDeviceData() => transaction(() async {

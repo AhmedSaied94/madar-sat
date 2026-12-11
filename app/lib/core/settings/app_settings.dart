@@ -81,6 +81,17 @@ abstract final class SettingsKeys {
   static const String notificationsAsked = 'notifications.asked';
   static const String notificationPrefs = 'notifications.prefs';
   static const String deviceId = 'device.id';
+
+  /// D7 (data-model "Drift"): the channel sync's opaque cursor, the ETag of an up-to-date
+  /// cursor, and when the table was last confirmed current (ISO-8601 UTC). The database
+  /// writes these with the rows they describe.
+  static const String channelsSyncCursor = 'channels.sync_cursor';
+  static const String channelsSyncEtag = 'channels.sync_etag';
+  static const String channelsSyncedAt = 'channels.synced_at';
+
+  /// S14's recent searches: a JSON array of at most 10 strings, newest first. They never
+  /// leave the device.
+  static const String searchRecent = 'search.recent';
 }
 
 /// What the fan chose in S15's الإشعارات group (FR-063). Turning the master off keeps the

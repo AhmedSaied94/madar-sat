@@ -46,6 +46,10 @@ void main() {
       expect(l.failureCopy(failure), 'لم نجد ما تبحث عنه');
     });
   });
+  test('D7\'s sync reset and refused search read as their own Arabic sentences', () {
+    expect(l.errorCopy('sync_reset'), 'تُحدَّث قائمة القنوات من البداية');
+    expect(l.errorCopy('search_query_invalid'), 'اكتب حرفين على الأقل للبحث');
+  });
   group('D3\'s refusals (M-R1-8)', () {
     test('each code reads as its own sentence, never the connection one', () {
       expect(l.errorCopy('unknown_satellite'), isNot(l.errorNetwork));

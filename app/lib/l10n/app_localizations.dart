@@ -2132,6 +2132,295 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تم نسخ معرّف الجهاز'**
   String get s15DeviceIdCopied;
+
+  /// No description provided for @errorSyncReset.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُحدَّث قائمة القنوات من البداية'**
+  String get errorSyncReset;
+
+  /// No description provided for @errorSearchQueryInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب حرفين على الأقل للبحث'**
+  String get errorSearchQueryInvalid;
+
+  /// No description provided for @s14GroupTeams.
+  ///
+  /// In ar, this message translates to:
+  /// **'فرق'**
+  String get s14GroupTeams;
+
+  /// No description provided for @s14GroupCompetitions.
+  ///
+  /// In ar, this message translates to:
+  /// **'بطولات'**
+  String get s14GroupCompetitions;
+
+  /// No description provided for @s14GroupChannels.
+  ///
+  /// In ar, this message translates to:
+  /// **'قنوات'**
+  String get s14GroupChannels;
+
+  /// No description provided for @s14GroupSatellites.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقمار'**
+  String get s14GroupSatellites;
+
+  /// No description provided for @s14GroupCommentators.
+  ///
+  /// In ar, this message translates to:
+  /// **'معلقون'**
+  String get s14GroupCommentators;
+
+  /// No description provided for @s14KindTeam.
+  ///
+  /// In ar, this message translates to:
+  /// **'فريق'**
+  String get s14KindTeam;
+
+  /// No description provided for @s14KindCompetition.
+  ///
+  /// In ar, this message translates to:
+  /// **'بطولة'**
+  String get s14KindCompetition;
+
+  /// No description provided for @s14KindChannel.
+  ///
+  /// In ar, this message translates to:
+  /// **'قناة'**
+  String get s14KindChannel;
+
+  /// No description provided for @s14KindSatellite.
+  ///
+  /// In ar, this message translates to:
+  /// **'قمر'**
+  String get s14KindSatellite;
+
+  /// No description provided for @s14KindCommentator.
+  ///
+  /// In ar, this message translates to:
+  /// **'معلّق'**
+  String get s14KindCommentator;
+
+  /// No description provided for @s14Followed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تتابعه'**
+  String get s14Followed;
+
+  /// No description provided for @s14InMySatellites.
+  ///
+  /// In ar, this message translates to:
+  /// **'في أقماري'**
+  String get s14InMySatellites;
+
+  /// No description provided for @s14Following.
+  ///
+  /// In ar, this message translates to:
+  /// **'تتابعه'**
+  String get s14Following;
+
+  /// No description provided for @s14FollowAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة {name}'**
+  String s14FollowAction(String name);
+
+  /// No description provided for @s14UnfollowAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء متابعة {name}'**
+  String s14UnfollowAction(String name);
+
+  /// No description provided for @s14AddToMine.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة إلى أقماري'**
+  String get s14AddToMine;
+
+  /// No description provided for @s14RemoveFromMine.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة من أقماري'**
+  String get s14RemoveFromMine;
+
+  /// No description provided for @s14AddToMineAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة {name} إلى أقماري'**
+  String s14AddToMineAction(String name);
+
+  /// No description provided for @s14RemoveFromMineAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة {name} من أقماري'**
+  String s14RemoveFromMineAction(String name);
+
+  /// No description provided for @s14RecentTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمليات البحث الأخيرة'**
+  String get s14RecentTitle;
+
+  /// No description provided for @s14ClearRecent.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح الكل'**
+  String get s14ClearRecent;
+
+  /// No description provided for @s14RemoveRecent.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة «{query}» من عمليات البحث الأخيرة'**
+  String s14RemoveRecent(String query);
+
+  /// No description provided for @s14NoResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد نتائج لـ «{query}»'**
+  String s14NoResults(String query);
+
+  /// No description provided for @s14VariantsNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'البحث يتجاهل اختلاف الهمزات والتاء المربوطة والألف المقصورة'**
+  String get s14VariantsNote;
+
+  /// No description provided for @s14CommentatorUpcoming.
+  ///
+  /// In ar, this message translates to:
+  /// **'مبارياته القادمة'**
+  String get s14CommentatorUpcoming;
+
+  /// No description provided for @s11BySatellite.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسب القمر'**
+  String get s11BySatellite;
+
+  /// No description provided for @s11ByCompetition.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسب البطولة'**
+  String get s11ByCompetition;
+
+  /// No description provided for @s11SearchCompetition.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن بطولة...'**
+  String get s11SearchCompetition;
+
+  /// No description provided for @s11PackageCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{باقة} =2{باقتان} few{{count} باقات} other{{count} باقة}}'**
+  String s11PackageCount(int count);
+
+  /// No description provided for @s11OnSatellites.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{على قمر واحد} =2{على قمرين} few{على {count} أقمار} other{على {count} قمراً}}'**
+  String s11OnSatellites(int count);
+
+  /// No description provided for @s11NoHolders.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد جهات بث هنا بعد'**
+  String get s11NoHolders;
+
+  /// No description provided for @s11NoCompetitions.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد بطولة بهذا الاسم'**
+  String get s11NoCompetitions;
+
+  /// No description provided for @s11Frequencies.
+  ///
+  /// In ar, this message translates to:
+  /// **'الترددات'**
+  String get s11Frequencies;
+
+  /// No description provided for @s11Primary.
+  ///
+  /// In ar, this message translates to:
+  /// **'أساسي'**
+  String get s11Primary;
+
+  /// No description provided for @s11HolderLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name}، {competitions}، {packages}'**
+  String s11HolderLabel(String name, String competitions, String packages);
+
+  /// No description provided for @s11MoreCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'و{count} غيرها'**
+  String s11MoreCount(int count);
+
+  /// No description provided for @s11CarriageLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'{channel}، {satellite}، التردد {mhz} {pol} {sr}، {access}'**
+  String s11CarriageLabel(
+    String channel,
+    String satellite,
+    String mhz,
+    String pol,
+    String sr,
+    String access,
+  );
+
+  /// No description provided for @sportFootball.
+  ///
+  /// In ar, this message translates to:
+  /// **'كرة القدم'**
+  String get sportFootball;
+
+  /// No description provided for @sportBasketball.
+  ///
+  /// In ar, this message translates to:
+  /// **'السلة'**
+  String get sportBasketball;
+
+  /// No description provided for @sportHandball.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليد'**
+  String get sportHandball;
+
+  /// No description provided for @sportVolleyball.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطائرة'**
+  String get sportVolleyball;
+
+  /// No description provided for @sportTennis.
+  ///
+  /// In ar, this message translates to:
+  /// **'التنس'**
+  String get sportTennis;
+
+  /// No description provided for @s13MatchCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{لا مباريات} =1{مباراة واحدة} =2{مباراتان} few{{count} مباريات} other{{count} مباراة}}'**
+  String s13MatchCount(int count);
+
+  /// No description provided for @s13Selected.
+  ///
+  /// In ar, this message translates to:
+  /// **'محدد'**
+  String get s13Selected;
+
+  /// No description provided for @s13SwitcherLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرياضة'**
+  String get s13SwitcherLabel;
 }
 
 class _AppLocalizationsDelegate

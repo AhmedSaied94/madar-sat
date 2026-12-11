@@ -1211,4 +1211,202 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get s15DeviceIdCopied => 'تم نسخ معرّف الجهاز';
+
+  @override
+  String get errorSyncReset => 'تُحدَّث قائمة القنوات من البداية';
+
+  @override
+  String get errorSearchQueryInvalid => 'اكتب حرفين على الأقل للبحث';
+
+  @override
+  String get s14GroupTeams => 'فرق';
+
+  @override
+  String get s14GroupCompetitions => 'بطولات';
+
+  @override
+  String get s14GroupChannels => 'قنوات';
+
+  @override
+  String get s14GroupSatellites => 'أقمار';
+
+  @override
+  String get s14GroupCommentators => 'معلقون';
+
+  @override
+  String get s14KindTeam => 'فريق';
+
+  @override
+  String get s14KindCompetition => 'بطولة';
+
+  @override
+  String get s14KindChannel => 'قناة';
+
+  @override
+  String get s14KindSatellite => 'قمر';
+
+  @override
+  String get s14KindCommentator => 'معلّق';
+
+  @override
+  String get s14Followed => 'تتابعه';
+
+  @override
+  String get s14InMySatellites => 'في أقماري';
+
+  @override
+  String get s14Following => 'تتابعه';
+
+  @override
+  String s14FollowAction(String name) {
+    return 'متابعة $name';
+  }
+
+  @override
+  String s14UnfollowAction(String name) {
+    return 'إلغاء متابعة $name';
+  }
+
+  @override
+  String get s14AddToMine => 'إضافة إلى أقماري';
+
+  @override
+  String get s14RemoveFromMine => 'إزالة من أقماري';
+
+  @override
+  String s14AddToMineAction(String name) {
+    return 'إضافة $name إلى أقماري';
+  }
+
+  @override
+  String s14RemoveFromMineAction(String name) {
+    return 'إزالة $name من أقماري';
+  }
+
+  @override
+  String get s14RecentTitle => 'عمليات البحث الأخيرة';
+
+  @override
+  String get s14ClearRecent => 'مسح الكل';
+
+  @override
+  String s14RemoveRecent(String query) {
+    return 'إزالة «$query» من عمليات البحث الأخيرة';
+  }
+
+  @override
+  String s14NoResults(String query) {
+    return 'لا توجد نتائج لـ «$query»';
+  }
+
+  @override
+  String get s14VariantsNote =>
+      'البحث يتجاهل اختلاف الهمزات والتاء المربوطة والألف المقصورة';
+
+  @override
+  String get s14CommentatorUpcoming => 'مبارياته القادمة';
+
+  @override
+  String get s11BySatellite => 'حسب القمر';
+
+  @override
+  String get s11ByCompetition => 'حسب البطولة';
+
+  @override
+  String get s11SearchCompetition => 'ابحث عن بطولة...';
+
+  @override
+  String s11PackageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count باقة',
+      few: '$count باقات',
+      two: 'باقتان',
+      one: 'باقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String s11OnSatellites(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'على $count قمراً',
+      few: 'على $count أقمار',
+      two: 'على قمرين',
+      one: 'على قمر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get s11NoHolders => 'لا توجد جهات بث هنا بعد';
+
+  @override
+  String get s11NoCompetitions => 'لا توجد بطولة بهذا الاسم';
+
+  @override
+  String get s11Frequencies => 'الترددات';
+
+  @override
+  String get s11Primary => 'أساسي';
+
+  @override
+  String s11HolderLabel(String name, String competitions, String packages) {
+    return '$name، $competitions، $packages';
+  }
+
+  @override
+  String s11MoreCount(int count) {
+    return 'و$count غيرها';
+  }
+
+  @override
+  String s11CarriageLabel(
+    String channel,
+    String satellite,
+    String mhz,
+    String pol,
+    String sr,
+    String access,
+  ) {
+    return '$channel، $satellite، التردد $mhz $pol $sr، $access';
+  }
+
+  @override
+  String get sportFootball => 'كرة القدم';
+
+  @override
+  String get sportBasketball => 'السلة';
+
+  @override
+  String get sportHandball => 'اليد';
+
+  @override
+  String get sportVolleyball => 'الطائرة';
+
+  @override
+  String get sportTennis => 'التنس';
+
+  @override
+  String s13MatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مباراة',
+      few: '$count مباريات',
+      two: 'مباراتان',
+      one: 'مباراة واحدة',
+      zero: 'لا مباريات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get s13Selected => 'محدد';
+
+  @override
+  String get s13SwitcherLabel => 'الرياضة';
 }

@@ -144,3 +144,92 @@ abstract class _$ChannelDetailSource
     return element.handleCreate(ref, () => build(_$args));
   }
 }
+
+/// The channel from the table, or null when the table does not hold it (a platform row, a
+/// channel synced before it existed, or no sync yet).
+
+@ProviderFor(offlineChannel)
+final offlineChannelProvider = OfflineChannelFamily._();
+
+/// The channel from the table, or null when the table does not hold it (a platform row, a
+/// channel synced before it existed, or no sync yet).
+
+final class OfflineChannelProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<OfflineChannel?>,
+          OfflineChannel?,
+          FutureOr<OfflineChannel?>
+        >
+    with $FutureModifier<OfflineChannel?>, $FutureProvider<OfflineChannel?> {
+  /// The channel from the table, or null when the table does not hold it (a platform row, a
+  /// channel synced before it existed, or no sync yet).
+  OfflineChannelProvider._({
+    required OfflineChannelFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'offlineChannelProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$offlineChannelHash();
+
+  @override
+  String toString() {
+    return r'offlineChannelProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<OfflineChannel?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<OfflineChannel?> create(Ref ref) {
+    final argument = this.argument as int;
+    return offlineChannel(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is OfflineChannelProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$offlineChannelHash() => r'64d0c43194d513bac107af2ba7dcc66597ef676f';
+
+/// The channel from the table, or null when the table does not hold it (a platform row, a
+/// channel synced before it existed, or no sync yet).
+
+final class OfflineChannelFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<OfflineChannel?>, int> {
+  OfflineChannelFamily._()
+    : super(
+        retry: null,
+        name: r'offlineChannelProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The channel from the table, or null when the table does not hold it (a platform row, a
+  /// channel synced before it existed, or no sync yet).
+
+  OfflineChannelProvider call(int channelId) =>
+      OfflineChannelProvider._(argument: channelId, from: this);
+
+  @override
+  String toString() => r'offlineChannelProvider';
+}

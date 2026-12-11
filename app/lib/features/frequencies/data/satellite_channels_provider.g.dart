@@ -8,18 +8,28 @@ part of 'satellite_channels_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// `/v1/satellites/{id}/channels`, stale-while-revalidate (24 h freshness).
+/// One satellite's channels for S5.2 (24 h freshness).
 ///
-/// The whole list is fetched once, and the screen filters it by category and search
+/// Once a full channel sync has filled the drift table (D7, FR-063) the list comes from it:
+/// every satellite is there, so a satellite added to «أقماري» offline lists its channels
+/// with no request, and the age is the table's. Before that it is
+/// `/v1/satellites/{id}/channels`, stale-while-revalidate, as in D2.
+///
+/// Either way the whole list is read once, and the screen filters it by category and search
 /// locally, so switching tabs or typing never costs a request (S5.2, R25). No automatic
 /// retry: the error copy and «إعادة المحاولة» show at once.
 
 @ProviderFor(SatelliteChannels)
 final satelliteChannelsProvider = SatelliteChannelsFamily._();
 
-/// `/v1/satellites/{id}/channels`, stale-while-revalidate (24 h freshness).
+/// One satellite's channels for S5.2 (24 h freshness).
 ///
-/// The whole list is fetched once, and the screen filters it by category and search
+/// Once a full channel sync has filled the drift table (D7, FR-063) the list comes from it:
+/// every satellite is there, so a satellite added to «أقماري» offline lists its channels
+/// with no request, and the age is the table's. Before that it is
+/// `/v1/satellites/{id}/channels`, stale-while-revalidate, as in D2.
+///
+/// Either way the whole list is read once, and the screen filters it by category and search
 /// locally, so switching tabs or typing never costs a request (S5.2, R25). No automatic
 /// retry: the error copy and «إعادة المحاولة» show at once.
 final class SatelliteChannelsProvider
@@ -28,9 +38,14 @@ final class SatelliteChannelsProvider
           SatelliteChannels,
           SwrSnapshot<List<ChannelCarriage>>
         > {
-  /// `/v1/satellites/{id}/channels`, stale-while-revalidate (24 h freshness).
+  /// One satellite's channels for S5.2 (24 h freshness).
   ///
-  /// The whole list is fetched once, and the screen filters it by category and search
+  /// Once a full channel sync has filled the drift table (D7, FR-063) the list comes from it:
+  /// every satellite is there, so a satellite added to «أقماري» offline lists its channels
+  /// with no request, and the age is the table's. Before that it is
+  /// `/v1/satellites/{id}/channels`, stale-while-revalidate, as in D2.
+  ///
+  /// Either way the whole list is read once, and the screen filters it by category and search
   /// locally, so switching tabs or typing never costs a request (S5.2, R25). No automatic
   /// retry: the error copy and «إعادة المحاولة» show at once.
   SatelliteChannelsProvider._({
@@ -69,11 +84,16 @@ final class SatelliteChannelsProvider
   }
 }
 
-String _$satelliteChannelsHash() => r'890983cc9faf460dc423dd57e3a4408f302fbf85';
+String _$satelliteChannelsHash() => r'01a8021dfd234db7eedc4f98dd4c3e27ce46eb39';
 
-/// `/v1/satellites/{id}/channels`, stale-while-revalidate (24 h freshness).
+/// One satellite's channels for S5.2 (24 h freshness).
 ///
-/// The whole list is fetched once, and the screen filters it by category and search
+/// Once a full channel sync has filled the drift table (D7, FR-063) the list comes from it:
+/// every satellite is there, so a satellite added to «أقماري» offline lists its channels
+/// with no request, and the age is the table's. Before that it is
+/// `/v1/satellites/{id}/channels`, stale-while-revalidate, as in D2.
+///
+/// Either way the whole list is read once, and the screen filters it by category and search
 /// locally, so switching tabs or typing never costs a request (S5.2, R25). No automatic
 /// retry: the error copy and «إعادة المحاولة» show at once.
 
@@ -95,9 +115,14 @@ final class SatelliteChannelsFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// `/v1/satellites/{id}/channels`, stale-while-revalidate (24 h freshness).
+  /// One satellite's channels for S5.2 (24 h freshness).
   ///
-  /// The whole list is fetched once, and the screen filters it by category and search
+  /// Once a full channel sync has filled the drift table (D7, FR-063) the list comes from it:
+  /// every satellite is there, so a satellite added to «أقماري» offline lists its channels
+  /// with no request, and the age is the table's. Before that it is
+  /// `/v1/satellites/{id}/channels`, stale-while-revalidate, as in D2.
+  ///
+  /// Either way the whole list is read once, and the screen filters it by category and search
   /// locally, so switching tabs or typing never costs a request (S5.2, R25). No automatic
   /// retry: the error copy and «إعادة المحاولة» show at once.
 
@@ -108,9 +133,14 @@ final class SatelliteChannelsFamily extends $Family
   String toString() => r'satelliteChannelsProvider';
 }
 
-/// `/v1/satellites/{id}/channels`, stale-while-revalidate (24 h freshness).
+/// One satellite's channels for S5.2 (24 h freshness).
 ///
-/// The whole list is fetched once, and the screen filters it by category and search
+/// Once a full channel sync has filled the drift table (D7, FR-063) the list comes from it:
+/// every satellite is there, so a satellite added to «أقماري» offline lists its channels
+/// with no request, and the age is the table's. Before that it is
+/// `/v1/satellites/{id}/channels`, stale-while-revalidate, as in D2.
+///
+/// Either way the whole list is read once, and the screen filters it by category and search
 /// locally, so switching tabs or typing never costs a request (S5.2, R25). No automatic
 /// retry: the error copy and «إعادة المحاولة» show at once.
 
