@@ -13,9 +13,12 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Computed,
     Date,
     DateTime,
+    Dialect,
+    FetchedValue,
     ForeignKey,
     Integer,
     MetaData,
@@ -23,6 +26,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    TypeDecorator,
     UniqueConstraint,
     func,
 )
@@ -43,6 +47,20 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
+class Xid8(TypeDecorator[int]):
+    """PostgreSQL ``xid8`` read as an ``int``: asyncpg already decodes it so, psycopg returns text.
+
+    Only ever written by the database (``channels_set_sync_xid``); comparisons cast their bound value
+    explicitly (``app/services/channel_sync.py``).
+    """
+
+    impl = BigInteger
+    cache_ok = True
+
+    def process_result_value(self, value: Any, dialect: Dialect) -> int | None:
+        return None if value is None else int(value)
+
+
 # --- Reference data -----------------------------------------------------------
 
 
@@ -58,6 +76,8 @@ class Source(Base):
     breaker_opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_zero_alert_on: Mapped[date | None] = mapped_column(Date)
+    # 0010: a retired source no longer runs, on the beat or by hand (research R8).
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -97,6 +117,10 @@ class Satellite(Base):
     worst_symbol_rate: Mapped[int | None] = mapped_column(Integer)
     reception_url: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[int | None] = mapped_column(Integer)
+    # 0010: both names, normalized, for /v1/search (research R3).
+    name_norm: Mapped[str] = mapped_column(
+        Text, Computed("ar_normalize(coalesce(name_ar, '') || ' ' || coalesce(name_en, ''))", persisted=True)
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -152,6 +176,8 @@ class Channel(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     locked_fields: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     frequency_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 0010: the transaction that last changed a served column, set only by the trigger (research R1).
+    sync_xid: Mapped[int] = mapped_column(Xid8, server_default=FetchedValue(), server_onupdate=FetchedValue())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -708,6 +734,37 @@ class MatchChannelChange(Base):
     announced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (UniqueConstraint("match_id", "channel_id", "action"),)
+
+
+# --- 0010: merges and the bridge's shadow run (D7) ----------------------------------------------------
+
+
+class MergedEntity(Base):
+    """What a merged duplicate team or channel became; public reads follow the chain (research R6)."""
+
+    __tablename__ = "merged_entities"
+
+    entity: Mapped[str] = mapped_column(Text, primary_key=True)
+    old_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    # No foreign key: a survivor may be merged, and so deleted, later.
+    survivor_id: Mapped[int] = mapped_column(BigInteger)
+    merged_by: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    merged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (CheckConstraint("entity IN ('team', 'channel')", name="entity"),)
+
+
+class BridgeDiffReport(Base):
+    """One Cairo day of the bridge's shadow run, written by Lane B2's ``ops.bridge_diff`` (research R8)."""
+
+    __tablename__ = "bridge_diff_reports"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    clean: Mapped[bool] = mapped_column(Boolean)
+    counts: Mapped[Any] = mapped_column(JSONB)
+    gaps: Mapped[Any] = mapped_column(JSONB)
+    explained: Mapped[Any] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 DATASET_NAMES = (
