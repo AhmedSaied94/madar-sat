@@ -64,3 +64,20 @@ From `madar-design/README.md`; read it before building any screen. Each client's
 - `madar-design/**/SCREENS.md` and `madar-design/README.md` refer to `new_app/docs/...`; in this repo that is `docs/`.
 - `madar-design/design-system/README.md` mentions `components/bundle.css`; the actual file is `madar-design/design-system/components.css`.
 - Docs that mention `old_app/` mean the sibling `../old_app/`, which is not in this repo.
+
+## Status file
+
+Only the session in `madar_sat/` (the one that plans the day and merges the lanes) writes `docs/status.md`. Lane sessions never edit it; they report their state to that session.
+
+That session updates the file before it stops, every time, and after each lane merge. It commits the file on the active spec branch and pushes, even if the day isn't finished.
+
+Keep it short, overwriting the old state:
+
+- **Updated:** date and time (Cairo), and the session's title.
+- **Day:** the active spec (`0NN-dNN-<name>`) and its branch.
+- **Lanes:** one line each for B1, B2, A and M: tasks ticked out of total in that lane's section of tasks.md, its branch and whether it's pushed, and what it's doing now.
+- **Merged:** what reached the spec branch or `master`.
+- **Waiting on the owner:** reviews, decisions and accounts, each with where to look.
+- **Next step:** the one thing the next session should start with.
+
+Lane sessions push their branch whenever they stop, even mid-task.
