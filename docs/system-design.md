@@ -498,7 +498,7 @@ Importers never touch fields listed in `locked_fields`. They remove only the `ma
 
 - **Requests:** poll a list page every 60 s for every linked match, and open a match's page only while it's live or when it has changed, for at most N matches per cycle per host, chosen by competition priority (a setting; the capture sets N). A FilGoal coverage page is about 450 KB. A match without a page takes status and score from the list pages under the same cross-check, and has no events or lineups.
 - **Off limits:** paths in each site's `robots.txt`, such as YallaKora's `*/Match/EuroMatchStats2` and `*MatchMinByMinPaging*`. Requests aren't disguised, and blocks aren't evaded with proxies. Store structured facts only, never FilGoal's written commentary.
-- **Score and status rules (decided 2026-11-05, built by spec 031):** a higher score or later status goes out as soon as any source shows it. A lower score or earlier status needs 5 minutes in which no source shows the current one or higher. On the capture's data, waiting for both sources delayed goals by a median of 112 s and up to 428 s; the new rule took under 60 s and never went backward. The cost is that a source's false goal can show for minutes, which the owner accepted. Goal pushes (D6) use a stricter bar: a second source has it, or it has held for 3 minutes with no other source covering the match.
+- **Score and status rules (decided 2026-11-05, built by spec 031):** a higher score or later status goes out as soon as any source shows it. A lower score or earlier status needs 5 minutes in which no source shows the current one or higher. On the capture's data, waiting for both sources delayed goals by a median of 112 s and up to 428 s; the new rule took under 60 s and never went backward. The cost is that a source's false goal can show for minutes, which the owner accepted. Goal pushes (D6) use a stricter bar, judged per goal for each side: a value at least two sources now show, or, when only one source covers the match, a value that source has shown without a break for 3 minutes. With three sources, two agreeing is enough. Each push carries the score that met the bar, which can be behind the score shown while a false goal is held. The bar is judged from saved state on every poll, so a restart loses no goal (spec 006, R1).
 
 | Situation | What happens |
 |---|---|
@@ -519,9 +519,9 @@ Importers never touch fields listed in `locked_fields`. They remove only the `ma
 
 ### 6.8 Notifications
 
-- **Producers** (importers, the live poller, admin saves, the reminder scheduler) only insert `notification_outbox` rows. `dedupe_key` is unique, for example `goal:48213:23:home`, so retries and overlapping triggers never double-send.
+- **Producers** (importers, the live poller, admin saves, the reminder scheduler) only insert `notification_outbox` rows. `dedupe_key` is unique, so retries and overlapping triggers never double-send. The keys (spec 006, R4): `kickoff_reminder:<match>`, `match_started:<match>`, `final_score:<match>`, `goal:<match>:<generation>:<side>:<value>`, a correction's `goal_correction:<match>:<generation>`, `channels_updated:<match>:<first change id>`, `frequency_changed:<channel>:<first save's audit id>`, `announcement:<uuid>` and a test send's `test:<uuid>`. No key holds the minute, because sources disagree on it. The generation rises with each correction, so a goal scored again after a reversal pushes again.
 - **Dispatcher** (`notifications` queue): claims due rows with `FOR UPDATE SKIP LOCKED` and resolves the audience with one `SELECT DISTINCT device` over `device_follows` joined to preferences. That `DISTINCT` is how P1 avoids duplicates. It then sends through `firebase-admin` `send_each_for_multicast` in batches of 500. Tokens reported as `UNREGISTERED` are deleted.
-- **Collapsing:** the notification `tag` is `match_<id>`, so a goal update replaces the kickoff notice instead of stacking.
+- **Collapsing:** the notification `tag` is `match_<id>` for every match type, a correction and `channels_updated` included, so a goal update replaces the kickoff notice instead of stacking. `frequency_changed` uses `channel_<id>`, and `announcement` uses `announcement_<id>`.
 - **Deep links:** `‹scheme›://match/<id>` and `/match/<id>` on web.
 
 | Type | Trigger | Who receives it | Default |
@@ -529,8 +529,8 @@ Importers never touch fields listed in `locked_fields`. They remove only the `ma
 | `kickoff_reminder` | `kickoff_at` − lead time (5/15/30/60 min; default 15) | Follows the team, competition or match | On |
 | `match_started` | Status → live (feed only) | Follows the match or team | Off |
 | `goal` | New goal event | Follows the match or team | On |
-| `final_score` | Status → finished | Follows the match or team | On |
-| `channels_updated` | A channel added or removed within 6 h of kickoff | Follows the match, team or competition | On |
+| `final_score` | Status → finished with a real score, from the feed or an editor's save. A finish at the limit in §6.7 sends nothing; an editor's finish over it does | Follows the match or team | On |
+| `channels_updated` | A channel added or removed within 6 h of kickoff. Exception: a match's first visible channel pushes at any time earlier | Follows the match, team or competition; for a first channel, the match only | On |
 | `frequency_changed` | A carriage's frequency, polarization or symbol rate changed | Follows the channel | On |
 | `announcement` | Admin composer (admin role) | All devices or a segment | On, can be switched off |
 
