@@ -37,7 +37,6 @@ import {
   healthEndpointResponse,
   ignoreNameResponse,
   listAuditEntriesResponse,
-  listBroadcastPresetsResponse,
   listChannelsResponse,
   listCommentatorsResponse,
   listCompetitionsResponse,
@@ -47,7 +46,6 @@ import {
   listNotificationsResponse,
   listRightsHoldersResponse,
   listSatellitesResponse,
-  listSourcesResponse,
   listSourceRunsResponse,
   listTeamsResponse,
   listUsersResponse,
@@ -74,6 +72,17 @@ import {
   resumeSourceResponse,
   uploadMediaResponse,
 } from './generated/admin.zod';
+// D7's responses, hand-written under Orval's names until B1's T026; T056 imports them from admin.zod.
+import {
+  commitChannelMergeResponse,
+  commitTeamMergeResponse,
+  deleteBroadcastPresetResponse,
+  listBroadcastPresetsResponse,
+  listSourcesResponse,
+  patchBroadcastPresetResponse,
+  previewChannelMergeResponse,
+  previewTeamMergeResponse,
+} from './pendingSchemas';
 
 export const NETWORK_ERROR = 'network_error';
 export const INVALID_RESPONSE = 'invalid_response';
@@ -139,7 +148,17 @@ const responseSchemas: Readonly<Record<string, z.ZodTypeAny>> = {
   'GET /admin/api/auth/me': meResponse,
   'GET /admin/api/healthz': healthEndpointResponse,
   'GET /admin/api/dashboard': getDashboardResponse,
+  // D7 (contract admin-api "Broadcaster presets"): items carry `version`, and the three writes. A create
+  // answers `201` with the `Envelope<BroadcastPreset>` body PATCH returns, so Orval emits no schema for it.
   'GET /admin/api/broadcast-presets': listBroadcastPresetsResponse,
+  'POST /admin/api/broadcast-presets': patchBroadcastPresetResponse,
+  'PATCH /admin/api/broadcast-presets/{}': patchBroadcastPresetResponse,
+  'DELETE /admin/api/broadcast-presets/{}': deleteBroadcastPresetResponse,
+  // D7's merges (contract admin-api "Merges").
+  'POST /admin/api/teams/merge/preview': previewTeamMergeResponse,
+  'POST /admin/api/teams/merge': commitTeamMergeResponse,
+  'POST /admin/api/channels/merge/preview': previewChannelMergeResponse,
+  'POST /admin/api/channels/merge': commitChannelMergeResponse,
   'GET /admin/api/channels': listChannelsResponse,
   // Orval emits no response schema for a 201-only operation; a create answers with the same
   // `Envelope_Admin<Entity>_` body as the entity's PATCH (checked against the spec).
@@ -173,6 +192,7 @@ const responseSchemas: Readonly<Record<string, z.ZodTypeAny>> = {
   'GET /admin/api/satellites/{}': getSatelliteResponse,
   'PATCH /admin/api/satellites/{}': patchSatelliteResponse,
   'DELETE /admin/api/satellites/{}': deleteSatelliteResponse,
+  // D7: each source carries `retired_at` (contract admin-api "Sources").
   'GET /admin/api/sources': listSourcesResponse,
   'POST /admin/api/sources/{}/run': sourceRunQueuedResponse,
   'POST /admin/api/sources/{}/pause': pauseSourceResponse,

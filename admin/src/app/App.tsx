@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
-import { createBrowserRouter, Navigate, RouterProvider, useLocation, type RouteObject } from 'react-router-dom';
+import { createBrowserRouter, Link, Navigate, RouterProvider, useLocation, type RouteObject } from 'react-router-dom';
 
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { ToastProvider } from '../components/Toast/Toast';
+import { focusRing } from '../components/focus';
 import { ChangePasswordPage } from '../features/auth/ChangePasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { SessionProvider, useSession } from '../features/auth/session';
@@ -12,6 +13,7 @@ import { ChannelsPage } from '../features/channels/ChannelsPage';
 import { CommentatorsPage } from '../features/commentators/CommentatorsPage';
 import { CompetitionsPage } from '../features/competitions/CompetitionsPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { ListsPage } from '../features/lists/ListsPage';
 import { MatchEditor } from '../features/matches/MatchEditor';
 import { MatchesPage } from '../features/matches/MatchesPage';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
@@ -52,9 +54,24 @@ function SignedInShell(): ReactElement {
   return <Shell user={session.admin} onLogout={signOut} />;
 }
 
-/** Sections that arrive on a later day show the same placeholder inside the shell. */
+/** A section planned for V2 (the sidebar marks it) shows a placeholder inside the shell. */
 function ComingSoon(): ReactElement {
   return <EmptyState kind="empty" title={shell.comingSoonTitle} body={shell.comingSoonBody} />;
+}
+
+/**
+ * Any other address. Every section the sidebar links to has a route, so this is a typo or a section
+ * that will never exist, such as A12 Feeds (O8): it says so instead of promising a screen.
+ */
+function NotFound(): ReactElement {
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <EmptyState kind="empty" title={shell.notFoundTitle} body={shell.notFoundBody} />
+      <Link to="/" className={`text-label font-semibold text-accent-text ${focusRing}`}>
+        {shell.notFoundBack}
+      </Link>
+    </div>
+  );
 }
 
 // A data router (`createBrowserRouter`) rather than `<BrowserRouter>`: A4's unsaved-changes guard
@@ -80,7 +97,9 @@ export const appRoutes: RouteObject[] = [
       { path: 'notifications', element: <NotificationsPage /> },
       { path: 'users', element: <UsersPage /> },
       { path: 'audit', element: <AuditPage /> },
-      { path: '*', element: <ComingSoon /> },
+      { path: 'lists', element: <ListsPage /> },
+      { path: 'reports', element: <ComingSoon /> },
+      { path: '*', element: <NotFound /> },
     ],
   },
 ];

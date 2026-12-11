@@ -6,16 +6,48 @@ import { DataTable, type DataTableColumn } from '../../components/DataTable/Data
 import { FrequencyReadout } from '../../components/FrequencyReadout/FrequencyReadout';
 import { Icon } from '../../components/Icon/Icon';
 import { focusRing } from '../../components/focus';
-import { channels as copy, copyForErrorCode } from '../../i18n/ar';
+import { channels as copy, copyForErrorCode, merge as mergeCopy } from '../../i18n/ar';
+import { MergeBulkAction, mergeBlocker } from '../merge/MergeBulkAction';
+import { MergeDialog, type MergeCandidate } from '../merge/MergeDialog';
 import { ChannelEditor, draftOnAnotherSatellite, type ChannelDraft } from './ChannelEditor';
 import { useChannels, useSatelliteOptions } from './queries';
 
-// A8 (admin board "Channels", light): the channel list with its filters, the record drawer, and the
-// placeholder an importer leaves behind until an editor completes it.
+// A8 (admin board "Channels", light): the channel list with its filters, the record drawer, the
+// placeholder an importer leaves behind until an editor completes it, and the merge tool for duplicate
+// carriages on one satellite (D7, contract admin-screens "Merge tool").
 
 const ALL = '';
 
 type EditorState = { mode: 'create'; seed: ChannelDraft | null } | { mode: 'edit'; id: number };
+
+/**
+ * Carriages merge only within one kind and one satellite, the rule the server enforces with
+ * `merge_not_duplicates`: the same channel on another satellite is its other carriage, not a duplicate.
+ */
+export function channelsMergeable(rows: readonly ChannelItem[]): boolean {
+  return new Set(rows.map((row) => `${row.kind}|${row.satellite_id ?? ''}`)).size <= 1;
+}
+
+/** A carriage as the merge tool's survivor card shows it: the name, its satellite, and its frequency. */
+function channelCandidate(row: ChannelItem, satelliteName: string | null): MergeCandidate {
+  return {
+    id: row.id,
+    name: row.name,
+    logo: row.logo,
+    context: satelliteName,
+    detail: (
+      <>
+        {row.logo ? mergeCopy.hasLogo : mergeCopy.noLogo}
+        {' · '}
+        {row.frequency ? (
+          <bdi dir="ltr" className="font-mono">{`${row.frequency.mhz} ${row.frequency.pol} ${row.frequency.sr}`}</bdi>
+        ) : (
+          copy.noFrequency
+        )}
+      </>
+    ),
+  };
+}
 
 export function ChannelsPage(): ReactElement {
   const [query, setQuery] = useState('');
@@ -27,6 +59,10 @@ export function ChannelsPage(): ReactElement {
   const [shownInMatch, setShownInMatch] = useState(false);
   const [placeholders, setPlaceholders] = useState(false);
   const [editor, setEditor] = useState<EditorState | null>(null);
+  // The selection in the order it was made: the first selected row is the default survivor.
+  const [selection, setSelection] = useState<readonly string[]>([]);
+  const [selectionResetKey, setSelectionResetKey] = useState(0);
+  const [merging, setMerging] = useState<readonly MergeCandidate[] | null>(null);
 
   const params: ListChannelsParams = {
     q: query.trim() === '' ? null : query.trim(),
@@ -44,6 +80,27 @@ export function ChannelsPage(): ReactElement {
   const rows = data?.data ?? [];
 
   const onPlatforms = rows.filter((row) => row.kind === 'platform').length;
+
+  const rowsByKey = new Map(rows.map((row) => [String(row.id), row]));
+  const rowsFor = (keys: readonly string[]): ChannelItem[] =>
+    keys.flatMap((key) => {
+      const row = rowsByKey.get(key);
+      return row ? [row] : [];
+    });
+  const satelliteName = (id: number | null): string | null =>
+    id === null ? null : (satellites.find((satellite) => satellite.id === id)?.name_ar ?? null);
+
+  const openMerge = (): void => {
+    const chosen = rowsFor(selection);
+    if (chosen.length >= 2 && channelsMergeable(chosen)) {
+      setMerging(chosen.map((row) => channelCandidate(row, satelliteName(row.satellite_id))));
+    }
+  };
+
+  const clearSelection = (): void => {
+    setSelection([]);
+    setSelectionResetKey((key) => key + 1);
+  };
 
   const columns: readonly DataTableColumn<ChannelItem>[] = [
     {
@@ -223,37 +280,60 @@ export function ChannelsPage(): ReactElement {
         ))}
       </div>
 
-      <div className="min-w-0 overflow-x-auto rounded-xl bg-surface-1 ring-1 ring-inset ring-divider">
-        <DataTable
-          label={copy.title}
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => String(row.id)}
-          rowState={(row) => (row.placeholder_source ? { warning: copy.needsCompletion } : {})}
-          rowActions={(row) => (
-            <>
-              <button
-                type="button"
-                aria-label={copy.editNamed(row.name)}
-                onClick={() => setEditor({ mode: 'edit', id: row.id })}
-                className={`inline-flex size-8 items-center justify-center rounded-sm text-text-secondary hover:bg-surface-3 ${focusRing}`}
-              >
-                <Icon name="edit" size="sm" />
-              </button>
-              <button
-                type="button"
-                aria-label={copy.addOnAnotherNamed(row.name)}
-                onClick={() => setEditor({ mode: 'create', seed: draftOnAnotherSatellite(row) })}
-                className={`inline-flex size-8 items-center justify-center rounded-sm text-text-secondary hover:bg-surface-3 ${focusRing}`}
-              >
-                <Icon name="upload" size="sm" />
-              </button>
-            </>
-          )}
-          onEdit={(row) => setEditor({ mode: 'edit', id: row.id })}
-          loading={isPending}
-          emptyMessage={isError ? copyForErrorCode(error?.code ?? '') : copy.editor.empty}
-        />
+      <div className="flex min-w-0 items-start gap-4">
+        <div className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-surface-1 ring-1 ring-inset ring-divider">
+          <DataTable
+            label={copy.title}
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => String(row.id)}
+            rowLabel={(row) => row.name}
+            selectable
+            onSelectionChange={setSelection}
+            selectionResetKey={selectionResetKey}
+            bulkActions={(keys) => (
+              <MergeBulkAction
+                count={keys.length}
+                blocker={mergeBlocker(keys.length, channelsMergeable(rowsFor(keys)) ? null : mergeCopy.channelsDiffer)}
+                onMerge={openMerge}
+              />
+            )}
+            rowState={(row) => (row.placeholder_source ? { warning: copy.needsCompletion } : {})}
+            rowActions={(row) => (
+              <>
+                <button
+                  type="button"
+                  aria-label={copy.editNamed(row.name)}
+                  onClick={() => setEditor({ mode: 'edit', id: row.id })}
+                  className={`inline-flex size-8 items-center justify-center rounded-sm text-text-secondary hover:bg-surface-3 ${focusRing}`}
+                >
+                  <Icon name="edit" size="sm" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={copy.addOnAnotherNamed(row.name)}
+                  onClick={() => setEditor({ mode: 'create', seed: draftOnAnotherSatellite(row) })}
+                  className={`inline-flex size-8 items-center justify-center rounded-sm text-text-secondary hover:bg-surface-3 ${focusRing}`}
+                >
+                  <Icon name="upload" size="sm" />
+                </button>
+              </>
+            )}
+            onEdit={(row) => setEditor({ mode: 'edit', id: row.id })}
+            loading={isPending}
+            emptyMessage={isError ? copyForErrorCode(error?.code ?? '') : copy.editor.empty}
+          />
+        </div>
+
+        {merging !== null ? (
+          <MergeDialog
+            key={merging.map((candidate) => candidate.id).join('-')}
+            entity="channels"
+            candidates={merging}
+            onClose={() => setMerging(null)}
+            onMerged={clearSelection}
+          />
+        ) : null}
       </div>
 
       <ChannelEditor

@@ -2,7 +2,7 @@ import type { AdminRoleName } from '../../components/StatusChip/StatusChip';
 import type { SidebarNavGroup } from '../../components/SidebarNav/SidebarNav';
 import { navGroups, navLabels } from '../../i18n/ar';
 
-// The A0 sidebar, in product doc §10 A0 order. Counts arrive with the dashboard data (D2+); D1 shows none.
+// The A0 sidebar, in product doc §10 A0 order. A12 Feeds is not built (O8, 2026-11-10), so it has no entry. Counts arrive with the dashboard data (D2+); D1 shows none.
 // A16 and A17 are admin only (contract admin-screens "Routes and roles"): the shell drops them rather
 // than disabling them, because the server refuses them to an editor anyway.
 export const navigation: readonly SidebarNavGroup[] = [
@@ -21,7 +21,6 @@ export const navigation: readonly SidebarNavGroup[] = [
       { id: 'satellites', label: navLabels.satellites, icon: 'satellite', to: '/satellites' },
       { id: 'rightsHolders', label: navLabels.rightsHolders, icon: 'certificate', to: '/rights-holders' },
       { id: 'commentators', label: navLabels.commentators, icon: 'mic', to: '/commentators' },
-      { id: 'feeds', label: navLabels.feeds, icon: 'tower', to: '/feeds' },
       { id: 'lists', label: navLabels.lists, icon: 'layers', to: '/lists' },
     ],
   },
