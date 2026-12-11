@@ -1,6 +1,6 @@
 # Status
 
-- **Updated:** 2026-12-12 01:46 Cairo, by the session "Madar Sat status documentation", which now runs the four lanes (the "Madar Sat D7 implementation" session's lane agents stopped on a network error on 2026-12-11).
+- **Updated:** 2026-12-12 01:50 Cairo, by the session "Madar Sat status documentation", which now runs the four lanes (the "Madar Sat D7 implementation" session's lane agents stopped on a network error on 2026-12-11).
 - **Day:** D7, spec [`007-d07-sync-search-sources`](../specs/007-d07-sync-search-sources/tasks.md), branch `007-d07-sync-search-sources`.
 
 ## Lanes
@@ -24,6 +24,7 @@ Lane branches stay unpushed until the owner says lanes may push.
 - **Review `0010` and the contract** before the spec branch goes to `master` (B1's T026 went in without a PR): `backend/alembic/versions/0010_sync_search_merge.py`, [contracts](../specs/007-d07-sync-search-sources/contracts/).
 - **Decide `source` or `sources`** as `retire-source`'s audit entity: the code says `source` (as A13 and A17 do); T014 and [bridge-and-alerts](../specs/007-d07-sync-search-sources/contracts/bridge-and-alerts.md) step 2 say `sources`. See tasks.md "Lane B1 facts".
 - **Approve the sync cursor's floor** taken before a pass's first page, not its last ([R1](../specs/007-d07-sync-search-sources/research.md#r1-the-sync-cursor), tasks.md "Lane B1 facts").
+- **The bridge diff's `fewer_channels` rule** (before B2 deploys): one `match_channels` row per channel keeps whoever linked first, and LiveSoccerTV never takes over a bridge link (`backend/app/adapters/livesoccertv_links.py` `_reconcile_links`), so nearly every bridge match counts as having fewer channels and `report diff --days 3` may never exit `0`. B2 builds the contract's rule as written; the other option is LST logging the bridge links it also listed, with no migration. B2 also counts a day with no successful bridge run as not clean, unlike the contract. See tasks.md under Lane B2.
 - **T002, the spec PR to `master`**, so lane branches can rebase on it.
 - **T034, the API-Football account** and its five checks; the merge order of B2's alerts PR and B1's T030; T003's load-test window. See [owner-actions D7](owner-actions.md#007-d7-sync-search-and-sources).
 
