@@ -15,6 +15,7 @@ import '../../features/my_satellites/presentation/my_satellites_page.dart';
 import '../../features/onboarding/domain/onboarding_step.dart';
 import '../../features/onboarding/presentation/install_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
+import '../../features/search/presentation/search_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/stub_page.dart';
 import '../../features/system/presentation/system_views.dart';
@@ -124,10 +125,10 @@ GoRouter createAppRouter({
         builder: (context, state) => StubPage(title: '/rights/${state.pathParameters['id']}'),
       ),
       GoRoute(path: '/feeds', builder: (context, state) => const StubPage(title: '/feeds')),
+      // S14: `?q=` fills the field and searches at once (contracts/app-screens.md).
       GoRoute(
         path: '/search',
-        builder: (context, state) =>
-            StubPage(title: '/search?q=${state.uri.queryParameters['q'] ?? ''}'),
+        builder: (context, state) => SearchPage(initialQuery: state.uri.queryParameters['q']),
       ),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
       GoRoute(

@@ -199,6 +199,69 @@ class SwrRepository {
         encode: _encodeList,
       );
 
+  /// `GET /v1/commentators/{id}`, cached under `commentator:<id>`: S14's commentator sheet
+  /// (research R12).
+  Stream<SwrSnapshot<CommentatorDetail>> watchCommentatorDetail(int commentatorId) =>
+      _document<CommentatorDetail>(
+        key: DocumentKeys.commentator(commentatorId),
+        fetch: (etag) => _conditional<CommentatorDetail, EnvelopeCommentatorDetail>(
+          etag: etag,
+          send: (client) => client.getCommentatorV1CommentatorsCommentatorIdGet(
+            commentatorId: commentatorId,
+          ),
+          unwrap: (envelope) => _dataOf(envelope.success, envelope.error, envelope.data),
+        ),
+        decode: (json) => CommentatorDetail.fromJson((json! as Map).cast<String, Object?>()),
+        encode: (value) => value.toJson(),
+      );
+
+  /// `GET /v1/rights-holders?satellite_id|competition_id`, cached under
+  /// [DocumentKeys.rightsList]: S11.2 and S11.3's holders.
+  Stream<SwrSnapshot<List<RightsHolder>>> watchRightsHolders({
+    int? satelliteId,
+    int? competitionId,
+  }) =>
+      _document<List<RightsHolder>>(
+        key: DocumentKeys.rightsList(satelliteId: satelliteId, competitionId: competitionId),
+        fetch: (etag) => _conditional<List<RightsHolder>, EnvelopeListRightsHolder>(
+          etag: etag,
+          send: (client) => client.listRightsHoldersV1RightsHoldersGet(
+            satelliteId: satelliteId,
+            competitionId: competitionId,
+          ),
+          unwrap: (envelope) => _dataOf(envelope.success, envelope.error, envelope.data),
+        ),
+        decode: _decodeList(RightsHolder.fromJson),
+        encode: _encodeList,
+      );
+
+  /// `GET /v1/rights-holders/{id}`, cached under `rights:<id>`: S11.4.
+  Stream<SwrSnapshot<RightsHolderDetail>> watchRightsHolder(int rightsHolderId) =>
+      _document<RightsHolderDetail>(
+        key: DocumentKeys.rightsHolder(rightsHolderId),
+        fetch: (etag) => _conditional<RightsHolderDetail, EnvelopeRightsHolderDetail>(
+          etag: etag,
+          send: (client) => client.getRightsHolderV1RightsHoldersRightsHolderIdGet(
+            rightsHolderId: rightsHolderId,
+          ),
+          unwrap: (envelope) => _dataOf(envelope.success, envelope.error, envelope.data),
+        ),
+        decode: (json) => RightsHolderDetail.fromJson((json! as Map).cast<String, Object?>()),
+        encode: (value) => value.toJson(),
+      );
+
+  /// `GET /v1/competitions`, cached under [DocumentKeys.competitions]: S11.3's list.
+  Stream<SwrSnapshot<List<Competition>>> watchCompetitions() => _document<List<Competition>>(
+        key: DocumentKeys.competitions,
+        fetch: (etag) => _conditional<List<Competition>, EnvelopeListCompetition>(
+          etag: etag,
+          send: (client) => client.listCompetitionsV1CompetitionsGet(),
+          unwrap: (envelope) => _dataOf(envelope.success, envelope.error, envelope.data),
+        ),
+        decode: _decodeList(Competition.fromJson),
+        encode: _encodeList,
+      );
+
   /// S4's day: `GET /v1/matches?from&to&satellite_ids=…`, cached under
   /// [DocumentKeys.matchesBySatellites]. Never written to the `matches` table: it is a
   /// filtered answer, and S2's day must keep its own rows (R25).

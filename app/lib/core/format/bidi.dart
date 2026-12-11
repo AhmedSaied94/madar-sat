@@ -6,6 +6,11 @@ import '../theme/madar_tokens.dart';
 /// reorders inside Arabic text (constitution III).
 String isolateLtr(String text) => '\u2066$text\u2069';
 
+/// Wraps a first-strong isolate (FSI … PDI): text the person typed, which may be Arabic or
+/// Latin, keeps its own direction inside an Arabic sentence and never pulls the quotes or
+/// the words around it out of place («لا توجد نتائج لـ «…»», S14).
+String isolateText(String text) => '\u2068$text\u2069';
+
 /// Renders [text] as an isolated left-to-right island.
 ///
 /// Frequencies, Latin channel and satellite names, orbital positions and source codes

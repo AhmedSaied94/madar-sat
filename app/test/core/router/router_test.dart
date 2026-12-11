@@ -26,6 +26,7 @@ import 'package:madar_sat/features/match_detail/presentation/match_detail_page.d
 import 'package:madar_sat/features/more/presentation/more_page.dart';
 import 'package:madar_sat/features/onboarding/presentation/install_page.dart';
 import 'package:madar_sat/features/onboarding/presentation/onboarding_page.dart';
+import 'package:madar_sat/features/search/presentation/search_page.dart';
 import 'package:madar_sat/features/settings/presentation/settings_page.dart';
 import 'package:madar_sat/features/matches/presentation/matches_page.dart';
 import 'package:madar_sat/features/my_satellites/presentation/my_satellites_page.dart';
@@ -88,7 +89,6 @@ void main() {
     '/rights',
     '/rights/1',
     '/feeds',
-    '/search?q=الأهلي',
   ];
 
   for (final route in routes) {
@@ -139,6 +139,10 @@ void main() {
             3,
           ),
       '/favorites': (tester) => expect(find.byType(FavoritesPage), findsOneWidget),
+      '/search?q=الأهلي': (tester) => expect(
+            tester.widget<SearchPage>(find.byType(SearchPage)).initialQuery,
+            'الأهلي',
+          ),
       '/more': (tester) => expect(find.byType(MorePage), findsOneWidget),
       '/settings': (tester) => expect(find.byType(SettingsPage), findsOneWidget),
       '/settings/theme': (tester) => expect(

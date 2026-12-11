@@ -2259,6 +2259,12 @@ abstract class AppLocalizations {
   /// **'إزالة {name} من أقماري'**
   String s14RemoveFromMineAction(String name);
 
+  /// No description provided for @s14SearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن فريق أو بطولة أو قناة...'**
+  String get s14SearchHint;
+
   /// No description provided for @s14RecentTitle.
   ///
   /// In ar, this message translates to:

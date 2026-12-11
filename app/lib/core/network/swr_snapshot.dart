@@ -26,6 +26,19 @@ abstract final class DocumentKeys {
 
   static String satelliteChannels(int satelliteId) => 'satellite:$satelliteId:channels';
 
+  /// S14's commentator sheet: the profile and the upcoming matches (D7, research R12).
+  static String commentator(int id) => 'commentator:$id';
+
+  /// S11.2 and S11.3: the rights holders on one satellite or of one competition (D7).
+  static String rightsList({int? satelliteId, int? competitionId}) => 'rights:list:'
+      '${satelliteId != null ? 'sat=$satelliteId' : competitionId != null ? 'comp=$competitionId' : 'all'}';
+
+  /// S11.4: one rights holder, its competitions and its carriages (D7).
+  static String rightsHolder(int id) => 'rights:$id';
+
+  /// `/v1/competitions`, which S11.3 lists and filters on the device (D7).
+  static const String competitions = 'competitions';
+
   /// S4's day, filtered by satellite. It is a different query from S2's day, so it never
   /// goes through `matches` or `match_windows` (R25).
   static String matchesBySatellites(DateTime day, Set<int> satelliteIds) =>

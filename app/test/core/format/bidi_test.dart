@@ -24,6 +24,11 @@ void main() {
     expect(isolated.endsWith('\u2069'), isTrue);
   });
 
+  test('isolateText wraps typed text in FSI … PDI, whatever its direction', () {
+    expect(isolateText('xyz'), '\u2068xyz\u2069');
+    expect(isolateText('الأهلي'), '\u2068الأهلي\u2069');
+  });
+
   testWidgets('a frequency and a Latin name are LTR islands in an RTL tree', (tester) async {
     await tester.pumpWidget(
       _host(

@@ -151,6 +151,11 @@ class MadarButton extends StatelessWidget {
 
 /// FollowButton: «تابع» with an outline star, «تتابعه» with the star filled and the
 /// `accent-container` pill (Button README). Used on teams, competitions and matches.
+///
+/// [compact] is the icon-only `.fb` of a list row (S14's shortcuts): the same pill and
+/// states with no words in it, so [label] and [followingLabel] are only what a screen
+/// reader says («متابعة الأهلي» / «إلغاء متابعة الأهلي»). [icon] and [followingIcon] swap the
+/// star for another toggle of the same shape (S14's «أقماري»).
 class FollowButton extends StatelessWidget {
   const FollowButton({
     super.key,
@@ -159,6 +164,9 @@ class FollowButton extends StatelessWidget {
     required this.label,
     required this.followingLabel,
     this.busy = false,
+    this.compact = false,
+    this.icon = Icons.star_border,
+    this.followingIcon = Icons.star,
   });
 
   final bool following;
@@ -166,6 +174,9 @@ class FollowButton extends StatelessWidget {
   final String label;
   final String followingLabel;
   final bool busy;
+  final bool compact;
+  final IconData icon;
+  final IconData followingIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -207,18 +218,20 @@ class FollowButton extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      following ? Icons.star : Icons.star_border,
+                      following ? followingIcon : icon,
                       size: (MadarText.textLabel.fontSize ?? 0) + 3,
                       color: foreground,
                     ),
-                    const SizedBox(width: MadarSpace.s1),
-                    Text(
-                      following ? followingLabel : label,
-                      style: MadarText.textLabel.copyWith(
-                        color: foreground,
-                        fontWeight: FontWeight.w600,
+                    if (!compact) ...[
+                      const SizedBox(width: MadarSpace.s1),
+                      Text(
+                        following ? followingLabel : label,
+                        style: MadarText.textLabel.copyWith(
+                          color: foreground,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

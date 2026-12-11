@@ -396,6 +396,7 @@
   "@s14AddToMineAction": {"placeholders": {"name": {"type": "String"}}},
   "s14RemoveFromMineAction": "إزالة {name} من أقماري",
   "@s14RemoveFromMineAction": {"placeholders": {"name": {"type": "String"}}},
+  "s14SearchHint": "ابحث عن فريق أو بطولة أو قناة...",
   "s14RecentTitle": "عمليات البحث الأخيرة",
   "s14ClearRecent": "مسح الكل",
   "s14RemoveRecent": "إزالة «{query}» من عمليات البحث الأخيرة",

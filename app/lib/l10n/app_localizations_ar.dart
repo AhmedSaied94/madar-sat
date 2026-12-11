@@ -1284,6 +1284,9 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get s14SearchHint => 'ابحث عن فريق أو بطولة أو قناة...';
+
+  @override
   String get s14RecentTitle => 'عمليات البحث الأخيرة';
 
   @override
