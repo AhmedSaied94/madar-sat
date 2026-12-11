@@ -23,8 +23,9 @@ router = APIRouter(prefix="/v1/commentators", tags=["commentators"])
     response_model=Envelope[s.CommentatorDetail],
     dependencies=[
         Depends(
+            # `commentator_detail` is the id `cache.TTL_S` knows, so the response is stored (R10).
             ETag(
-                "commentator",
+                "commentator_detail",
                 ("commentators", "matches", "channels", "satellites", "competitions", "teams"),
                 bucket_s=60,
             )
