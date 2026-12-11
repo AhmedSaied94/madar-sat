@@ -69,7 +69,7 @@ final class DeviceSyncProvider
   DeviceSync create() => DeviceSync();
 }
 
-String _$deviceSyncHash() => r'c06ceab62550ce42d764e34c050089cad9463bf7';
+String _$deviceSyncHash() => r'11f111ce3264c9446f5aecd148691ea671ebfb0c';
 
 /// Brings the server's copy of this device up to date (US2 scenarios 4, 6, 7; FR-041).
 ///
