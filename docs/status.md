@@ -8,7 +8,7 @@
 Lane branches stay unpushed until the owner says lanes may push.
 
 - **B1:** 22/31 · `d07-b1`, not pushed · T005–T026 done (revision `0010`, sync, search, merges, presets, the contract); now finishing T027–T032 (cache review, severities at the call sites, runbooks, owner actions). T003, T004 and T033 need the owner or a deploy.
-- **B2:** 5/21 · `d07-b2`, not pushed · severities and the digest merged; now finishing the bridge diff, `report diff` and the retired skip (T043, T044, T047–T049) and their runbooks (T051). T035–T040 wait on T034; T050 waits on B1's T030.
+- **B2:** 5/21 · `d07-b2`, not pushed (nothing new committed) · **stopped, waiting on the owner**: an edit to the intro of `docs/runbooks/imports-and-sources.md` was refused at a permission prompt. Uncommitted in `../madar-b2`: the bridge diff, `report diff` and the retired skip (T043, T044, T047–T049), whose own tests pass, with `ruff` and `mypy --strict` clean; the whole suite hasn't run. Left: the ticks, the rest of T051 (on-call, secrets, source-alerts, the runbook index), its owner actions, the gate, the commits. T050 waits on B1's T030; T035–T040 on T034.
 - **A:** 11/15 · `d07-a`, not pushed (3 commits not merged) · merge tool, A11 lists and the retired card done; now committing the switch to the generated client (T056) and the board screenshots (T067).
 - **M:** 0/22 · `d07-m`, not pushed (6 commits not merged, nothing new committed) · **stopped, waiting on the owner**: writing S11's widget test (`app/test/features/rights/rights_page_test.dart`) was refused at a permission prompt. Uncommitted in `../madar-m`: S11's domain, providers, holder row and view tests, S8's holder list on `MadarListGroup`. Sync, offline S5.2 and S6, S14, S13 and the follow write-back are committed but have never run, because the test box is down. Left: S11's pages and widget tests (T075, T086), a review of T072–T089, T091.
 
@@ -19,6 +19,7 @@ Lane branches stay unpushed until the owner says lanes may push.
 
 ## Waiting on the owner
 
+- **Say whether Lane B2 goes on**, and whether to skip or change the refused intro edit in `docs/runbooks/imports-and-sources.md`. Also: the contract runs `retire-source` on VPS-2 (`dc exec worker-imports`), B1's runbook on VPS-1 (`dc run --rm cli`).
 - **Say whether Lane M goes on with S11**, starting with the widget test it was refused (`app/test/features/rights/rights_page_test.dart`), or how else.
 - **Start the `flutter-tests` box** (51.20.99.205, ssh timed out at 01:42). Lane M can't tick anything until its tests run there.
 - **Say whether lane branches may be pushed** (the status file rule says yes; the owner's 2026-12-12 instruction said ask first).
