@@ -1,22 +1,26 @@
 # Status
 
-- **Updated:** 2026-12-12 01:41 Cairo, by the session "Madar Sat status documentation".
+- **Updated:** 2026-12-12 01:46 Cairo, by the session "Madar Sat status documentation", which now runs the four lanes (the "Madar Sat D7 implementation" session's lane agents stopped on a network error on 2026-12-11).
 - **Day:** D7, spec [`007-d07-sync-search-sources`](../specs/007-d07-sync-search-sources/tasks.md), branch `007-d07-sync-search-sources`.
 
 ## Lanes
 
-- **B1:** 22/31 · `d07-b1`, not pushed · T005–T026 done (revision `0010`, sync, search, merges, presets, the contract); 2 commits not yet merged (runbook drafts); T027–T031 (cache review, severities at the call sites, runbooks) uncommitted in `../madar-b1`. T003, T004 and T033 need the owner or a deploy.
-- **B2:** 5/21 · `d07-b2`, not pushed (no commits past the spec branch) · severities and the digest merged; the bridge diff, `report diff` and the retired skip (T043, T044, T047–T049) uncommitted in `../madar-b2`; then runbooks (T051). T035–T040 wait on T034; T050 waits on B1's T030.
-- **A:** 11/15 · `d07-a`, not pushed (3 commits not merged) · merge tool, A11 lists and the retired card done; switching from the hand-written client to the generated one (T056) and taking screenshots (T067), uncommitted in `../madar-a`.
-- **M:** 0/22 · `d07-m`, not pushed (6 commits not merged) · nothing ticked yet, but the commits hold the generated client, channel sync with offline S5.2 and S6, S14 search with the commentator sheet, S13's sport switcher and the follow write-back. S11 rights (T075, T086) uncommitted in `../madar-m`.
+Lane branches stay unpushed until the owner says lanes may push.
+
+- **B1:** 22/31 · `d07-b1`, not pushed · T005–T026 done (revision `0010`, sync, search, merges, presets, the contract); now finishing T027–T032 (cache review, severities at the call sites, runbooks, owner actions). T003, T004 and T033 need the owner or a deploy.
+- **B2:** 5/21 · `d07-b2`, not pushed · severities and the digest merged; now finishing the bridge diff, `report diff` and the retired skip (T043, T044, T047–T049) and their runbooks (T051). T035–T040 wait on T034; T050 waits on B1's T030.
+- **A:** 11/15 · `d07-a`, not pushed (3 commits not merged) · merge tool, A11 lists and the retired card done; now committing the switch to the generated client (T056) and the board screenshots (T067).
+- **M:** 0/22 · `d07-m`, not pushed (6 commits not merged) · sync, offline S5.2 and S6, S14 search, S13's switcher and the follow write-back are committed, but none of it has run, because the test box is down; now building S11 rights (T075, T086) and its owner actions (T091).
 
 ## Merged
 
-- **Spec branch:** the spec, plan and tasks (`3217548`); B2's alert severities, morning digest and source-health severities (`d7fc7bb`); B1's `0010`, endpoints, contract and regenerated clients (`6aaa2b5`).
+- **Spec branch:** the spec, plan and tasks (`3217548`); B2's alert severities, morning digest and source-health severities (`d7fc7bb`); B1's `0010`, endpoints, contract and regenerated clients (`6aaa2b5`); the status file rule (`fe9129e`).
 - **`master`:** nothing from D7. It is at D6 ([#50](https://github.com/AhmedSaied94/madar-sat/pull/50)).
 
 ## Waiting on the owner
 
+- **Start the `flutter-tests` box** (51.20.99.205, ssh timed out at 01:42). Lane M can't tick anything until its tests run there.
+- **Say whether lane branches may be pushed** (the status file rule says yes; the owner's 2026-12-12 instruction said ask first).
 - **Review `0010` and the contract** before the spec branch goes to `master` (B1's T026 went in without a PR): `backend/alembic/versions/0010_sync_search_merge.py`, [contracts](../specs/007-d07-sync-search-sources/contracts/).
 - **Decide `source` or `sources`** as `retire-source`'s audit entity: the code says `source` (as A13 and A17 do); T014 and [bridge-and-alerts](../specs/007-d07-sync-search-sources/contracts/bridge-and-alerts.md) step 2 say `sources`. See tasks.md "Lane B1 facts".
 - **Approve the sync cursor's floor** taken before a pass's first page, not its last ([R1](../specs/007-d07-sync-search-sources/research.md#r1-the-sync-cursor), tasks.md "Lane B1 facts").
@@ -25,4 +29,4 @@
 
 ## Next step
 
-Finish B1's T027–T031 and merge `d07-b1`, since B2's T050 waits on T030; then the other three lanes' work in progress.
+Merge `d07-b1` into the spec branch once T027–T032 are committed, then send B2 to T050.
