@@ -43,8 +43,9 @@ def homebox(admin_client: redis.Redis) -> redis.Redis:
     assert rule.startswith("user homebox ")
     # Apply the file's own rule, so the test fails if the file stops matching the contract.
     admin_client.execute_command("ACL", "SETUSER", *rule[len("user ") :].split())
-    url = os.environ["REDIS_URL"]
-    client = redis.Redis.from_url(url, username="homebox", password=PASSWORD, decode_responses=True)
+    # The URL's own credentials win over keyword arguments in redis-py, so a test Redis with a
+    # password (local-dev.md) would sign in as `default`: build the home box's URL instead.
+    client = redis.Redis.from_url(_homebox_url(), decode_responses=True)
     yield client
     client.close()
 
