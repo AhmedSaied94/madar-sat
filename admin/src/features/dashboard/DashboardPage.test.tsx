@@ -132,4 +132,47 @@ describe('DashboardPage (A2)', () => {
     expect(await screen.findByText('سارة حسن عدّل مباراة')).toBeInTheDocument();
     expect(screen.getByText('مصدر livesoccertv أضاف قناة')).toBeInTheDocument();
   });
+
+  // D7: a merge writes `action = 'merge'` (contract admin-api "Merges"); it reads as Arabic, not the code.
+  it('writes a merge as «دمج»', async () => {
+    server.use(
+      mswHttp.get('*/admin/api/dashboard', () =>
+        HttpResponse.json(
+          envelope({
+            ...board,
+            recent_changes: [
+              { at: '2026-11-19T09:30:00Z', by: { kind: 'admin', name: 'سارة حسن' }, entity: 'team', entity_id: 101, action: 'merge' },
+            ],
+          }),
+        ),
+      ),
+    );
+    renderRtl(<DashboardPage />, { wrapper: Providers });
+
+    expect(await screen.findByText('سارة حسن دمج فريق')).toBeInTheDocument();
+  });
+
+  // The server writes the audit entity as each service's `ENTITY` (`teams`, `channels`), not the
+  // example's singular, so both read in Arabic.
+  it('reads the entity names the server writes', async () => {
+    server.use(
+      mswHttp.get('*/admin/api/dashboard', () =>
+        HttpResponse.json(
+          envelope({
+            ...board,
+            recent_changes: [
+              { at: '2026-11-19T09:30:00Z', by: { kind: 'admin', name: 'سارة حسن' }, entity: 'teams', entity_id: 101, action: 'merge' },
+              { at: '2026-11-19T09:20:00Z', by: { kind: 'admin', name: 'سارة حسن' }, entity: 'channels', entity_id: 501, action: 'merge' },
+              { at: '2026-11-19T09:10:00Z', by: { kind: 'admin', name: 'سارة حسن' }, entity: 'broadcast_presets', entity_id: 3, action: 'create' },
+            ],
+          }),
+        ),
+      ),
+    );
+    renderRtl(<DashboardPage />, { wrapper: Providers });
+
+    expect(await screen.findByText('سارة حسن دمج فريق')).toBeInTheDocument();
+    expect(screen.getByText('سارة حسن دمج قناة')).toBeInTheDocument();
+    expect(screen.getByText('سارة حسن أضاف جهة بث')).toBeInTheDocument();
+  });
 });

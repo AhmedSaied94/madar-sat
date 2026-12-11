@@ -95,6 +95,7 @@ const sourceHealth = (name: string): Record<string, unknown> => ({
   error_rate_24h: null,
   running: false,
   live: null,
+  retired_at: null,
 });
 
 function serve(options: { rows?: Entry[]; diff?: unknown; notification?: unknown } = {}): Served {

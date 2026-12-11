@@ -62,7 +62,7 @@ async function fillPasswords(current: string, next: string): Promise<void> {
 describe('the forced password change', () => {
   it('stops at the form after a login that carries the flag, with nothing else rendered', async () => {
     serveLogin({ must_change_password: true });
-    renderApp('/feeds');
+    renderApp('/reports');
 
     await userEvent.type(await screen.findByLabelText('البريد الإلكتروني'), 'admin@example.com');
     await userEvent.type(screen.getByLabelText('كلمة المرور'), 'correct-horse');
@@ -85,7 +85,7 @@ describe('the forced password change', () => {
   it('returns to the app after the change, in place of the form', async () => {
     serveRefresh({ must_change_password: true });
     serveChangePassword();
-    renderApp('/feeds');
+    renderApp('/reports');
 
     await fillPasswords('correct-horse', 'another-horse-battery');
 
@@ -102,7 +102,7 @@ describe('the forced password change', () => {
         return HttpResponse.json(session({}));
       }),
     );
-    renderApp('/feeds');
+    renderApp('/reports');
 
     await fillPasswords('correct-horse', 'short');
 
@@ -112,7 +112,7 @@ describe('the forced password change', () => {
 
   it('refuses a confirmation that differs', async () => {
     serveRefresh({ must_change_password: true });
-    renderApp('/feeds');
+    renderApp('/reports');
 
     await userEvent.type(await screen.findByLabelText('كلمة المرور الحالية'), 'correct-horse');
     await userEvent.type(screen.getByLabelText('كلمة المرور الجديدة'), 'another-horse-battery');
@@ -129,7 +129,7 @@ describe('the forced password change', () => {
         HttpResponse.json(refusal('password_unchanged'), { status: 422 }),
       ),
     );
-    renderApp('/feeds');
+    renderApp('/reports');
 
     await fillPasswords('correct-horse', 'correct-horse');
 
@@ -141,7 +141,7 @@ describe('the forced password change', () => {
     server.use(
       http.post('*/admin/api/auth/change-password', () => HttpResponse.json(refusal('invalid_credentials'), { status: 401 })),
     );
-    renderApp('/feeds');
+    renderApp('/reports');
 
     await fillPasswords('wrong-horse', 'another-horse-battery');
 
@@ -156,7 +156,7 @@ describe('the forced password change', () => {
         return HttpResponse.json(session({ must_change_password: true }));
       }),
     );
-    renderApp('/feeds');
+    renderApp('/reports');
 
     await screen.findByRole('heading', { name: 'تغيير كلمة المرور' });
 

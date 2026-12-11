@@ -74,6 +74,7 @@ describe('adminHttp', () => {
             error_rate_24h: null,
             running: false,
             live: null,
+            retired_at: null,
           }]));
       }),
     );
@@ -182,6 +183,7 @@ describe('adminHttp', () => {
             error_rate_24h: null,
             running: false,
             live: null,
+            retired_at: null,
           }]), {
           headers: { ETag: '"v7"' },
         }),
