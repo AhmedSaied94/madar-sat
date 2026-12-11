@@ -100,6 +100,14 @@ def build_beat_schedule() -> dict[str, dict[str, Any]]:
             "args": ("live",),
             "options": {"queue": "live"},
         },
+        # D7 R9: yesterday's info lines (recoveries, the bridge diff) as one silent message, 07:30 or
+        # 08:30 in Cairo depending on daylight saving.
+        "alert-digest": {
+            "task": "ops.alert_digest",
+            "schedule": crontab(minute=30, hour=5),
+            "args": (),
+            "options": {"queue": "maintenance"},
+        },
         # The home box cannot reach Kuma; VPS-2 reports how many fetches wait for it.
         "scrape-home-backlog": {
             "task": "ops.scrape_home_backlog",
