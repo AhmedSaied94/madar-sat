@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$RightsHolderCarriage {
 
- Access get access; Beam? get beam; List<RightsHolderFrequency> get frequencies; int get id; List<SatelliteRef> get satellites;
+ Access get access; Beam? get beam; List<RightsHolderFrequency> get frequencies; int get id; String? get package; List<SatelliteRef> get satellites;
 /// Create a copy of RightsHolderCarriage
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $RightsHolderCarriageCopyWith<RightsHolderCarriage> get copyWith => _$RightsHold
 @override
 bool operator ==(Object other) {
   final _this = this as RightsHolderCarriage;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RightsHolderCarriage&&(identical(other.access, _this.access) || other.access == _this.access)&&(identical(other.beam, _this.beam) || other.beam == _this.beam)&&const DeepCollectionEquality().equals(other.frequencies, _this.frequencies)&&(identical(other.id, _this.id) || other.id == _this.id)&&const DeepCollectionEquality().equals(other.satellites, _this.satellites));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RightsHolderCarriage&&(identical(other.access, _this.access) || other.access == _this.access)&&(identical(other.beam, _this.beam) || other.beam == _this.beam)&&const DeepCollectionEquality().equals(other.frequencies, _this.frequencies)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.package, _this.package) || other.package == _this.package)&&const DeepCollectionEquality().equals(other.satellites, _this.satellites));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as RightsHolderCarriage;
-  return Object.hash(runtimeType,_this.access,_this.beam,const DeepCollectionEquality().hash(_this.frequencies),_this.id,const DeepCollectionEquality().hash(_this.satellites));
+  return Object.hash(runtimeType,_this.access,_this.beam,const DeepCollectionEquality().hash(_this.frequencies),_this.id,_this.package,const DeepCollectionEquality().hash(_this.satellites));
 }
 
 @override
 String toString() {
   final _this = this as RightsHolderCarriage;
-  return 'RightsHolderCarriage(access: ${_this.access}, beam: ${_this.beam}, frequencies: ${_this.frequencies}, id: ${_this.id}, satellites: ${_this.satellites})';
+  return 'RightsHolderCarriage(access: ${_this.access}, beam: ${_this.beam}, frequencies: ${_this.frequencies}, id: ${_this.id}, package: ${_this.package}, satellites: ${_this.satellites})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $RightsHolderCarriageCopyWith<$Res>  {
   factory $RightsHolderCarriageCopyWith(RightsHolderCarriage value, $Res Function(RightsHolderCarriage) _then) = _$RightsHolderCarriageCopyWithImpl;
 @useResult
 $Res call({
- Access access, Beam? beam, List<RightsHolderFrequency> frequencies, int id, List<SatelliteRef> satellites
+ Access access, Beam? beam, List<RightsHolderFrequency> frequencies, int id, String? package, List<SatelliteRef> satellites
 });
 
 
@@ -71,13 +71,14 @@ class _$RightsHolderCarriageCopyWithImpl<$Res>
 
 /// Create a copy of RightsHolderCarriage
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? access = null,Object? beam = freezed,Object? frequencies = null,Object? id = null,Object? satellites = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? access = null,Object? beam = freezed,Object? frequencies = null,Object? id = null,Object? package = freezed,Object? satellites = null,}) {
   return _then(RightsHolderCarriage(
 access: null == access ? _self.access : access // ignore: cast_nullable_to_non_nullable
 as Access,beam: freezed == beam ? _self.beam : beam // ignore: cast_nullable_to_non_nullable
 as Beam?,frequencies: null == frequencies ? _self.frequencies : frequencies // ignore: cast_nullable_to_non_nullable
 as List<RightsHolderFrequency>,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,satellites: null == satellites ? _self.satellites : satellites // ignore: cast_nullable_to_non_nullable
+as int,package: freezed == package ? _self.package : package // ignore: cast_nullable_to_non_nullable
+as String?,satellites: null == satellites ? _self.satellites : satellites // ignore: cast_nullable_to_non_nullable
 as List<SatelliteRef>,
   ));
 }
@@ -163,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Access access,  Beam? beam,  List<RightsHolderFrequency> frequencies,  int id,  List<SatelliteRef> satellites)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Access access,  Beam? beam,  List<RightsHolderFrequency> frequencies,  int id,  String? package,  List<SatelliteRef> satellites)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RightsHolderCarriage() when $default != null:
-return $default(_that.access,_that.beam,_that.frequencies,_that.id,_that.satellites);case _:
+return $default(_that.access,_that.beam,_that.frequencies,_that.id,_that.package,_that.satellites);case _:
   return orElse();
 
 }
@@ -184,10 +185,10 @@ return $default(_that.access,_that.beam,_that.frequencies,_that.id,_that.satelli
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Access access,  Beam? beam,  List<RightsHolderFrequency> frequencies,  int id,  List<SatelliteRef> satellites)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Access access,  Beam? beam,  List<RightsHolderFrequency> frequencies,  int id,  String? package,  List<SatelliteRef> satellites)  $default,) {final _that = this;
 switch (_that) {
 case _RightsHolderCarriage():
-return $default(_that.access,_that.beam,_that.frequencies,_that.id,_that.satellites);case _:
+return $default(_that.access,_that.beam,_that.frequencies,_that.id,_that.package,_that.satellites);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +205,10 @@ return $default(_that.access,_that.beam,_that.frequencies,_that.id,_that.satelli
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Access access,  Beam? beam,  List<RightsHolderFrequency> frequencies,  int id,  List<SatelliteRef> satellites)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Access access,  Beam? beam,  List<RightsHolderFrequency> frequencies,  int id,  String? package,  List<SatelliteRef> satellites)?  $default,) {final _that = this;
 switch (_that) {
 case _RightsHolderCarriage() when $default != null:
-return $default(_that.access,_that.beam,_that.frequencies,_that.id,_that.satellites);case _:
+return $default(_that.access,_that.beam,_that.frequencies,_that.id,_that.package,_that.satellites);case _:
   return null;
 
 }
@@ -219,7 +220,7 @@ return $default(_that.access,_that.beam,_that.frequencies,_that.id,_that.satelli
 @JsonSerializable()
 
 class _RightsHolderCarriage implements RightsHolderCarriage {
-  const _RightsHolderCarriage({required this.access, required this.beam, required  List<RightsHolderFrequency> frequencies, required this.id, required  List<SatelliteRef> satellites}): _frequencies = frequencies,_satellites = satellites;
+  const _RightsHolderCarriage({required this.access, required this.beam, required  List<RightsHolderFrequency> frequencies, required this.id, required this.package, required  List<SatelliteRef> satellites}): _frequencies = frequencies,_satellites = satellites;
   factory _RightsHolderCarriage.fromJson(Map<String, dynamic> json) => _$RightsHolderCarriageFromJson(json);
 
 @override final  Access access;
@@ -232,6 +233,7 @@ class _RightsHolderCarriage implements RightsHolderCarriage {
 }
 
 @override final  int id;
+@override final  String? package;
  final  List<SatelliteRef> _satellites;
 @override List<SatelliteRef> get satellites {
   if (_satellites is EqualUnmodifiableListView) return _satellites;
@@ -253,18 +255,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RightsHolderCarriage&&(identical(other.access, access) || other.access == access)&&(identical(other.beam, beam) || other.beam == beam)&&const DeepCollectionEquality().equals(other.frequencies, _frequencies)&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other.satellites, _satellites));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RightsHolderCarriage&&(identical(other.access, access) || other.access == access)&&(identical(other.beam, beam) || other.beam == beam)&&const DeepCollectionEquality().equals(other.frequencies, _frequencies)&&(identical(other.id, id) || other.id == id)&&(identical(other.package, package) || other.package == package)&&const DeepCollectionEquality().equals(other.satellites, _satellites));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,access,beam,const DeepCollectionEquality().hash(_frequencies),id,const DeepCollectionEquality().hash(_satellites));
+    return Object.hash(runtimeType,access,beam,const DeepCollectionEquality().hash(_frequencies),id,package,const DeepCollectionEquality().hash(_satellites));
 }
 
 @override
 String toString() {
-    return 'RightsHolderCarriage(access: $access, beam: $beam, frequencies: $frequencies, id: $id, satellites: $satellites)';
+    return 'RightsHolderCarriage(access: $access, beam: $beam, frequencies: $frequencies, id: $id, package: $package, satellites: $satellites)';
 }
 
 
@@ -275,7 +277,7 @@ abstract mixin class _$RightsHolderCarriageCopyWith<$Res> implements $RightsHold
   factory _$RightsHolderCarriageCopyWith(_RightsHolderCarriage value, $Res Function(_RightsHolderCarriage) _then) = __$RightsHolderCarriageCopyWithImpl;
 @override @useResult
 $Res call({
- Access access, Beam? beam, List<RightsHolderFrequency> frequencies, int id, List<SatelliteRef> satellites
+ Access access, Beam? beam, List<RightsHolderFrequency> frequencies, int id, String? package, List<SatelliteRef> satellites
 });
 
 
@@ -292,13 +294,14 @@ class __$RightsHolderCarriageCopyWithImpl<$Res>
 
 /// Create a copy of RightsHolderCarriage
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? access = null,Object? beam = freezed,Object? frequencies = null,Object? id = null,Object? satellites = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? access = null,Object? beam = freezed,Object? frequencies = null,Object? id = null,Object? package = freezed,Object? satellites = null,}) {
   return _then(_RightsHolderCarriage(
 access: null == access ? _self.access : access // ignore: cast_nullable_to_non_nullable
 as Access,beam: freezed == beam ? _self.beam : beam // ignore: cast_nullable_to_non_nullable
 as Beam?,frequencies: null == frequencies ? _self._frequencies : frequencies // ignore: cast_nullable_to_non_nullable
 as List<RightsHolderFrequency>,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,satellites: null == satellites ? _self._satellites : satellites // ignore: cast_nullable_to_non_nullable
+as int,package: freezed == package ? _self.package : package // ignore: cast_nullable_to_non_nullable
+as String?,satellites: null == satellites ? _self._satellites : satellites // ignore: cast_nullable_to_non_nullable
 as List<SatelliteRef>,
   ));
 }

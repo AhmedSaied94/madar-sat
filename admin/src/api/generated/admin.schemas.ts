@@ -631,6 +631,30 @@ export interface BroadcastPreset {
   logo: BroadcastPresetLogo;
   logo_asset_id: BroadcastPresetLogoAssetId;
   name: string;
+  version: string;
+}
+
+export type BroadcastPresetCreateLogoAssetId = number | null;
+
+export interface BroadcastPresetCreate {
+  logo_asset_id?: BroadcastPresetCreateLogoAssetId;
+  /**
+   * @minLength 1
+   * @maxLength 120
+   */
+  name: string;
+}
+
+export type BroadcastPresetPatchLogoAssetId = number | null;
+
+export type BroadcastPresetPatchName = string | null;
+
+/**
+ * An omitted field is unchanged; a ``null`` logo clears it. The name can't be cleared.
+ */
+export interface BroadcastPresetPatch {
+  logo_asset_id?: BroadcastPresetPatchLogoAssetId;
+  name?: BroadcastPresetPatchName;
 }
 
 export type BroadcastSlotInputCommentatorId = number | null;
@@ -1024,6 +1048,11 @@ export interface DashboardMatch {
   kickoff_at: DashboardMatchKickoffAt;
 }
 
+export interface DroppedExternalId {
+  external_id: string;
+  source: string;
+}
+
 export type EnvelopeAdminChannelData = AdminChannel | null;
 
 export type EnvelopeAdminChannelError = ErrorBody | null;
@@ -1154,6 +1183,19 @@ export interface EnvelopeAuditDetail {
   success: boolean;
 }
 
+export type EnvelopeBroadcastPresetData = BroadcastPreset | null;
+
+export type EnvelopeBroadcastPresetError = ErrorBody | null;
+
+export type EnvelopeBroadcastPresetMeta = { [key: string]: unknown };
+
+export interface EnvelopeBroadcastPreset {
+  data: EnvelopeBroadcastPresetData;
+  error: EnvelopeBroadcastPresetError;
+  meta: EnvelopeBroadcastPresetMeta;
+  success: boolean;
+}
+
 export type EnvelopeBulkResultData = BulkResult | null;
 
 export type EnvelopeBulkResultError = ErrorBody | null;
@@ -1229,6 +1271,32 @@ export interface EnvelopeMediaAsset {
   data: EnvelopeMediaAssetData;
   error: EnvelopeMediaAssetError;
   meta: EnvelopeMediaAssetMeta;
+  success: boolean;
+}
+
+export type EnvelopeMergePreviewData = MergePreview | null;
+
+export type EnvelopeMergePreviewError = ErrorBody | null;
+
+export type EnvelopeMergePreviewMeta = { [key: string]: unknown };
+
+export interface EnvelopeMergePreview {
+  data: EnvelopeMergePreviewData;
+  error: EnvelopeMergePreviewError;
+  meta: EnvelopeMergePreviewMeta;
+  success: boolean;
+}
+
+export type EnvelopeMergeResultData = MergeResult | null;
+
+export type EnvelopeMergeResultError = ErrorBody | null;
+
+export type EnvelopeMergeResultMeta = { [key: string]: unknown };
+
+export interface EnvelopeMergeResult {
+  data: EnvelopeMergeResultData;
+  error: EnvelopeMergeResultError;
+  meta: EnvelopeMergeResultMeta;
   success: boolean;
 }
 
@@ -1921,6 +1989,113 @@ export interface MediaAsset {
   width: MediaAssetWidth;
 }
 
+/**
+ * A reason the commit will refuse. ``merge_self_match``: the match would face the survivor against itself.
+ */
+export interface MergeConflict {
+  code: 'merge_self_match';
+  match_id: number;
+}
+
+/**
+ * What moves. A team merge leaves ``links`` and ``frequency_changes`` at 0; a channel merge, the external ids.
+ */
+export interface MergeCounts {
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  aliases_added: number;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  external_ids_dropped: number;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  external_ids_moved: number;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  follows: number;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  frequency_changes: number;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  links: number;
+  /**
+   * @minimum 0
+   * @maximum 2147483647
+   */
+  matches: number;
+}
+
+export type MergeEntityLogo = string | null;
+
+export interface MergeEntity {
+  id: number;
+  logo: MergeEntityLogo;
+  name: string;
+}
+
+export type MergeMatchKickoffAt = string | null;
+
+export type MergeMatchSide = 'home' | 'away' | null;
+
+/**
+ * A match whose reference moves. ``side`` is the survivor's side after a team merge; null for channels.
+ */
+export interface MergeMatch {
+  away: string;
+  home: string;
+  id: number;
+  kickoff_at: MergeMatchKickoffAt;
+  side: MergeMatchSide;
+}
+
+/**
+ * Read-only. The response's ``ETag`` is the merge's version: send it as ``If-Match`` with the commit.
+ */
+export interface MergePreview {
+  conflicts: MergeConflict[];
+  counts: MergeCounts;
+  dropped_external_ids: DroppedExternalId[];
+  duplicates: MergeEntity[];
+  /** @maxItems 200 */
+  matches: MergeMatch[];
+  survivor: MergeEntity;
+}
+
+/**
+ * The survivor keeps its id and fields; each duplicate's references move to it.
+ */
+export interface MergeRequest {
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  duplicate_ids: number[];
+  /**
+   * @minimum 1
+   * @maximum 9223372036854776000
+   */
+  survivor_id: number;
+}
+
+export interface MergeResult {
+  counts: MergeCounts;
+  merged_ids: number[];
+  survivor_id: number;
+}
+
 export interface NotificationReach {
   /**
    * @minimum 0
@@ -2321,6 +2496,8 @@ export type SourceHealthLastSuccessAt = string | null;
 
 export type SourceHealthLive = LiveCard | null;
 
+export type SourceHealthRetiredAt = string | null;
+
 /**
  * D2's ``SourceItem`` with the health fields added (A13).
  */
@@ -2341,6 +2518,7 @@ export interface SourceHealth {
   live: SourceHealthLive;
   name: string;
   paused: boolean;
+  retired_at: SourceHealthRetiredAt;
   running: boolean;
 }
 

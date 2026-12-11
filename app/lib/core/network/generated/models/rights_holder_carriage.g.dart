@@ -15,6 +15,7 @@ _RightsHolderCarriage _$RightsHolderCarriageFromJson(
       .map((e) => RightsHolderFrequency.fromJson(e as Map<String, dynamic>))
       .toList(),
   id: (json['id'] as num).toInt(),
+  package: json['package'] as String?,
   satellites: (json['satellites'] as List<dynamic>)
       .map((e) => SatelliteRef.fromJson(e as Map<String, dynamic>))
       .toList(),
@@ -27,6 +28,7 @@ Map<String, dynamic> _$RightsHolderCarriageToJson(
   'beam': ?_$BeamEnumMap[instance.beam],
   'frequencies': instance.frequencies,
   'id': instance.id,
+  'package': ?instance.package,
   'satellites': instance.satellites,
 };
 

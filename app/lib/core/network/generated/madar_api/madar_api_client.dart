@@ -9,6 +9,7 @@ import '../models/category.dart';
 import '../models/device_register.dart';
 import '../models/device_update.dart';
 import '../models/envelope_channel_detail.dart';
+import '../models/envelope_channel_sync_page.dart';
 import '../models/envelope_commentator_detail.dart';
 import '../models/envelope_competition_detail.dart';
 import '../models/envelope_device.dart';
@@ -24,6 +25,7 @@ import '../models/envelope_list_satellite.dart';
 import '../models/envelope_list_team_search_item.dart';
 import '../models/envelope_match_detail.dart';
 import '../models/envelope_rights_holder_detail.dart';
+import '../models/envelope_search_results.dart';
 import '../models/envelope_team_detail.dart';
 import '../models/follow_set.dart';
 import '../models/sport.dart';
@@ -39,7 +41,19 @@ abstract class MadarApiClient {
   @GET('/healthz')
   Future<HttpResponse<EnvelopeHealthStatus>> healthEndpointHealthzGet();
 
-  /// Get Channel
+  /// Dish carriages by delta, for the app's offline table.
+  ///
+  /// Without `cursor`, every live satellite carriage, over pages of at most 500. With one, the carriages changed since it (`upserts`) and those gone (`deleted_ids`: soft-deleted, a placeholder, or no longer on a satellite). `meta.more: true` means call again now with `meta.next_cursor`; `false` means up to date: store `next_cursor`. An up-to-date cursor with nothing new comes back unchanged, so the next call with it and its `ETag` can be a `304`. A row may repeat across syncs; none is skipped.
+  ///
+  /// [cursor] - Opaque, from the last page's `meta.next_cursor`; ≤ 200 chars.
+  @GET('/v1/channels/sync')
+  Future<HttpResponse<EnvelopeChannelSyncPage>> syncChannelsV1ChannelsSyncGet({
+    @Query('cursor') String? cursor,
+  });
+
+  /// Get Channel.
+  ///
+  /// A merged duplicate's id answers `200` with its survivor's body and `meta.merged_from`: the id asked for (a chain of up to 5 merges is followed). Any other missing or deleted id is `404 channel_not_found`.
   @GET('/v1/channels/{channel_id}')
   Future<HttpResponse<EnvelopeChannelDetail>> getChannelV1ChannelsChannelIdGet({
     @Path('channel_id') required int channelId,
@@ -87,7 +101,9 @@ abstract class MadarApiClient {
   @GET('/v1/live')
   Future<HttpResponse<EnvelopeListLiveState>> getLiveV1LiveGet();
 
-  /// List Matches
+  /// List Matches.
+  ///
+  /// Matches in `from…to`, football unless `sport` says otherwise. `meta.count` is the number returned; `meta.sports` is `[{sport, count}]` for every sport with matches in the window, whatever `sport` asks, football first and listed even at 0 (S2's sport switcher shows when another sport is above 0).
   @GET('/v1/matches')
   Future<HttpResponse<EnvelopeListMatchSummary>> listMatchesV1MatchesGet({
     @Query('from') required DateTime from,
@@ -131,6 +147,20 @@ abstract class MadarApiClient {
     @Query('q') String? q,
   });
 
+  /// S14: search every kind of entity, Arabic letter variants included.
+  ///
+  /// [q] - 2–64 characters once normalized (tashkeel and tatweel don't count).
+  ///
+  /// [types] - Comma list of `team, competition, channel, commentator, satellite`; all when absent.
+  ///
+  /// [limit] - Hits per type: 5 by default, at most 5 without `types`, at most 20 with it.
+  @GET('/v1/search')
+  Future<HttpResponse<EnvelopeSearchResults>> searchV1SearchGet({
+    @Query('q') required String q,
+    @Query('limit') int? limit = 5,
+    @Query('types') String? types,
+  });
+
   /// Search Teams
   @GET('/v1/teams')
   Future<HttpResponse<EnvelopeListTeamSearchItem>> searchTeamsV1TeamsGet({
@@ -139,7 +169,9 @@ abstract class MadarApiClient {
     @Query('limit') int? limit = 20,
   });
 
-  /// Get Team
+  /// Get Team.
+  ///
+  /// A merged duplicate's id answers `200` with its survivor's body and `meta.merged_from`: the id asked for (a chain of up to 5 merges is followed). Any other missing id is `404 team_not_found`.
   @GET('/v1/teams/{team_id}')
   Future<HttpResponse<EnvelopeTeamDetail>> getTeamV1TeamsTeamIdGet({
     @Path('team_id') required int teamId,

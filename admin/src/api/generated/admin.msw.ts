@@ -30,6 +30,7 @@ import type {
   EnvelopeAdminUser,
   EnvelopeAdminUserRow,
   EnvelopeAuditDetail,
+  EnvelopeBroadcastPreset,
   EnvelopeBulkResult,
   EnvelopeDashboard,
   EnvelopeHealthStatus,
@@ -52,6 +53,8 @@ import type {
   EnvelopeListTeamItem,
   EnvelopeListUnresolvedNameRow,
   EnvelopeMediaAsset,
+  EnvelopeMergePreview,
+  EnvelopeMergeResult,
   EnvelopeNoneType,
   EnvelopeNotificationReach,
   EnvelopeNotificationRow,
@@ -66,10 +69,10 @@ import type {
 } from './admin.schemas';
 
 
-export const getListAuditEntriesAdminApiAuditGetResponseMock = (): EnvelopeListAuditRow => ({"data":[{"action":"update","actor":{"id":3,"kind":"admin","name":"محرر"},"created_at":"2026-11-06T17:00:00Z","entity":"channel","entity_id":412,"has_notification":true,"id":7711,"summary_fields":["frequency_mhz"]}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z","next_cursor":null},"success":true})
+export const getListAuditEntriesAdminApiAuditGetResponseMock = (): EnvelopeListAuditRow => ({"data":[{"action":"update","actor":{"id":3,"kind":"admin","name":"محرر"},"created_at":"2026-11-06T17:00:00Z","entity":"channels","entity_id":412,"has_notification":true,"id":7711,"summary_fields":["frequency_mhz"]}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z","next_cursor":null},"success":true})
 
 
-export const getListAuditEntriesAdminApiAuditGetResponseMock200 = (): EnvelopeListAuditRow => ({"data":[{"action":"update","actor":{"id":3,"kind":"admin","name":"محرر"},"created_at":"2026-11-06T17:00:00Z","entity":"channel","entity_id":412,"has_notification":true,"id":7711,"summary_fields":["frequency_mhz"]}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z","next_cursor":null},"success":true})
+export const getListAuditEntriesAdminApiAuditGetResponseMock200 = (): EnvelopeListAuditRow => ({"data":[{"action":"update","actor":{"id":3,"kind":"admin","name":"محرر"},"created_at":"2026-11-06T17:00:00Z","entity":"channels","entity_id":412,"has_notification":true,"id":7711,"summary_fields":["frequency_mhz"]}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z","next_cursor":null},"success":true})
 
 
 
@@ -81,10 +84,10 @@ export const getListAuditEntriesAdminApiAuditGetResponseMock403 = (): ErrorEnvel
 
 export const getListAuditEntriesAdminApiAuditGetResponseMock422 = (): ErrorEnvelope => ({"data":null,"error":{"code":"validation_error","message":"validation error"},"meta":{"errors":[{"loc":["body","stadium"],"type":"string_too_long"}]},"success":false})
 
-export const getGetAuditEntryAdminApiAuditAuditIdGetResponseMock = (): EnvelopeAuditDetail => ({"data":{"action":"update","actor":{"id":3,"kind":"admin","name":"محرر"},"created_at":"2026-11-06T17:00:00Z","diff":{"frequency_mhz":[11766,11843]},"entity":"channel","entity_id":412,"has_notification":true,"id":7711,"notification":{"failed":0,"id":9012,"sent":118,"status":"sent","type":"frequency_changed"},"summary_fields":["frequency_mhz"]},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getGetAuditEntryAdminApiAuditAuditIdGetResponseMock = (): EnvelopeAuditDetail => ({"data":{"action":"update","actor":{"id":3,"kind":"admin","name":"محرر"},"created_at":"2026-11-06T17:00:00Z","diff":{"frequency_mhz":[11766,11843]},"entity":"channels","entity_id":412,"has_notification":true,"id":7711,"notification":{"failed":0,"id":9012,"sent":118,"status":"sent","type":"frequency_changed"},"summary_fields":["frequency_mhz"]},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
-export const getGetAuditEntryAdminApiAuditAuditIdGetResponseMock200 = (): EnvelopeAuditDetail => ({"data":{"action":"update","actor":{"id":3,"kind":"admin","name":"محرر"},"created_at":"2026-11-06T17:00:00Z","diff":{"frequency_mhz":[11766,11843]},"entity":"channel","entity_id":412,"has_notification":true,"id":7711,"notification":{"failed":0,"id":9012,"sent":118,"status":"sent","type":"frequency_changed"},"summary_fields":["frequency_mhz"]},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getGetAuditEntryAdminApiAuditAuditIdGetResponseMock200 = (): EnvelopeAuditDetail => ({"data":{"action":"update","actor":{"id":3,"kind":"admin","name":"محرر"},"created_at":"2026-11-06T17:00:00Z","diff":{"frequency_mhz":[11766,11843]},"entity":"channels","entity_id":412,"has_notification":true,"id":7711,"notification":{"failed":0,"id":9012,"sent":118,"status":"sent","type":"frequency_changed"},"summary_fields":["frequency_mhz"]},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
 export const getGetAuditEntryAdminApiAuditAuditIdGetResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
@@ -159,10 +162,10 @@ export const getRefreshAdminApiAuthRefreshPostResponseMock403 = (): ErrorEnvelop
 
 export const getRefreshAdminApiAuthRefreshPostResponseMock422 = (overrideResponse: Partial< ErrorEnvelope > = {}): ErrorEnvelope => ({data: null, error: {code: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}})}, meta: {}, success: false, ...overrideResponse})
 
-export const getListBroadcastPresetsAdminApiBroadcastPresetsGetResponseMock = (): EnvelopeListBroadcastPreset => ({"data":[{"id":1,"logo":"https://media.example/logo/ab/ab12cd.webp","logo_asset_id":88,"name":"ON Sport 1"}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getListBroadcastPresetsAdminApiBroadcastPresetsGetResponseMock = (): EnvelopeListBroadcastPreset => ({"data":[{"id":1,"logo":"https://media.example/logo/ab/ab12cd.webp","logo_asset_id":88,"name":"ON Sport 1","version":"\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
-export const getListBroadcastPresetsAdminApiBroadcastPresetsGetResponseMock200 = (): EnvelopeListBroadcastPreset => ({"data":[{"id":1,"logo":"https://media.example/logo/ab/ab12cd.webp","logo_asset_id":88,"name":"ON Sport 1"}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getListBroadcastPresetsAdminApiBroadcastPresetsGetResponseMock200 = (): EnvelopeListBroadcastPreset => ({"data":[{"id":1,"logo":"https://media.example/logo/ab/ab12cd.webp","logo_asset_id":88,"name":"ON Sport 1","version":"\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
 
@@ -170,6 +173,69 @@ export const getListBroadcastPresetsAdminApiBroadcastPresetsGetResponseMock401 =
 
 
 export const getListBroadcastPresetsAdminApiBroadcastPresetsGetResponseMock403 = (): ErrorEnvelope => ({"data":null,"error":{"code":"forbidden","message":"forbidden"},"meta":{"required_role":"admin"},"success":false})
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock = (): EnvelopeBroadcastPreset => ({"data":{"id":1,"logo":"https://media.example/logo/ab/ab12cd.webp","logo_asset_id":88,"name":"ON Sport 1","version":"\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock201 = (): EnvelopeBroadcastPreset => ({"data":{"id":1,"logo":"https://media.example/logo/ab/ab12cd.webp","logo_asset_id":88,"name":"ON Sport 1","version":"\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock403 = (): ErrorEnvelope => ({"data":null,"error":{"code":"forbidden","message":"forbidden"},"meta":{"required_role":"admin"},"success":false})
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock409 = (): ErrorEnvelope => ({"data":null,"error":{"code":"already_exists","message":"already exists"},"meta":{"field":"name"},"success":false})
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock422 = (): ErrorEnvelope => ({"data":null,"error":{"code":"validation_error","message":"validation error"},"meta":{"errors":[{"loc":["body","logo_asset_id"],"type":"not_found"}]},"success":false})
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock = (): EnvelopeNoneType => ({"data":null,"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock200 = (): EnvelopeNoneType => ({"data":null,"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock403 = (): ErrorEnvelope => ({"data":null,"error":{"code":"forbidden","message":"forbidden"},"meta":{"required_role":"admin"},"success":false})
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock404 = (): ErrorEnvelope => ({"data":null,"error":{"code":"broadcast_preset_not_found","message":"broadcast preset not found"},"meta":{},"success":false})
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock409 = (): ErrorEnvelope => ({"data":null,"error":{"code":"edit_conflict","message":"edit conflict"},"meta":{"changed_at":"2026-10-30T13:58:41Z","changed_by":{"kind":"admin","name":"سارة"},"current_etag":"\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""},"success":false})
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock422 = (overrideResponse: Partial< ErrorEnvelope > = {}): ErrorEnvelope => ({data: null, error: {code: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}})}, meta: {}, success: false, ...overrideResponse})
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock428 = (): ErrorEnvelope => ({"data":null,"error":{"code":"precondition_required","message":"precondition required"},"meta":{},"success":false})
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock = (): EnvelopeBroadcastPreset => ({"data":{"id":1,"logo":"https://media.example/logo/ab/ab12cd.webp","logo_asset_id":88,"name":"ON Sport 1","version":"\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock200 = (): EnvelopeBroadcastPreset => ({"data":{"id":1,"logo":"https://media.example/logo/ab/ab12cd.webp","logo_asset_id":88,"name":"ON Sport 1","version":"\"3f9a0c1d5b7e2a64c8d01f93be5a7d20\""},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock403 = (): ErrorEnvelope => ({"data":null,"error":{"code":"forbidden","message":"forbidden"},"meta":{"required_role":"admin"},"success":false})
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock404 = (): ErrorEnvelope => ({"data":null,"error":{"code":"broadcast_preset_not_found","message":"broadcast preset not found"},"meta":{},"success":false})
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock409 = (): ErrorEnvelope => ({"data":null,"error":{"code":"already_exists","message":"already exists"},"meta":{"field":"name"},"success":false})
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock422 = (): ErrorEnvelope => ({"data":null,"error":{"code":"validation_error","message":"validation error"},"meta":{"errors":[{"loc":["body","logo_asset_id"],"type":"not_found"}]},"success":false})
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock428 = (): ErrorEnvelope => ({"data":null,"error":{"code":"precondition_required","message":"precondition required"},"meta":{},"success":false})
 
 export const getListChannelsAdminApiChannelsGetResponseMock = (): EnvelopeListChannelItem => ({"data":[{"access":"encrypted","beam":"wide","category":"sports","country":"قطر","display_name":"beIN SPORTS 1","frequency":{"mhz":11843,"pol":"H","sr":27500},"frequency_note":"تردد احتياطي","hidden_by_name":false,"id":5512,"kind":"satellite","logo":"https://media.example/logo/ab/ab12cd.webp","logo_asset_id":9,"name":"beIN SPORTS 1 HD","package":"باقة الرياضة","placeholder_source":null,"provider":"beIN","satellite_id":2,"show_in_match":false,"sort_order":14}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z","next_cursor":null},"success":true})
 
@@ -202,6 +268,49 @@ export const getCreateChannelAdminApiChannelsPostResponseMock409 = (): ErrorEnve
 
 
 export const getCreateChannelAdminApiChannelsPostResponseMock422 = (): ErrorEnvelope => ({"data":null,"error":{"code":"validation_error","message":"validation error"},"meta":{"errors":[{"loc":["body","stadium"],"type":"string_too_long"}]},"success":false})
+
+export const getCommitChannelMergeAdminApiChannelsMergePostResponseMock = (): EnvelopeMergeResult => ({"data":{"counts":{"aliases_added":2,"external_ids_dropped":1,"external_ids_moved":3,"follows":37,"frequency_changes":0,"links":0,"matches":14},"merged_ids":[933],"survivor_id":101},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostResponseMock200 = (): EnvelopeMergeResult => ({"data":{"counts":{"aliases_added":2,"external_ids_dropped":1,"external_ids_moved":3,"follows":37,"frequency_changes":0,"links":0,"matches":14},"merged_ids":[933],"survivor_id":101},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostResponseMock403 = (): ErrorEnvelope => ({"data":null,"error":{"code":"forbidden","message":"forbidden"},"meta":{"required_role":"admin"},"success":false})
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostResponseMock404 = (): ErrorEnvelope => ({"data":null,"error":{"code":"merge_entity_not_found","message":"merge entity not found"},"meta":{"ids":[933]},"success":false})
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostResponseMock409 = (): ErrorEnvelope => ({"data":null,"error":{"code":"edit_conflict","message":"edit conflict"},"meta":{"changed_at":"2026-10-30T13:58:41Z","changed_by":{"kind":"admin","name":"سارة"},"current_etag":"\"m1;101:3f9a0c1d5b7e2a64;933:8c2e5d7a90b1f346\"","stale_ids":[933]},"success":false})
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostResponseMock422 = (): ErrorEnvelope => ({"data":null,"error":{"code":"validation_error","message":"validation error"},"meta":{"errors":[{"loc":["body","stadium"],"type":"string_too_long"}]},"success":false})
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostResponseMock428 = (): ErrorEnvelope => ({"data":null,"error":{"code":"precondition_required","message":"precondition required"},"meta":{},"success":false})
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock = (): EnvelopeMergePreview => ({"data":{"conflicts":[{"code":"merge_self_match","match_id":50110}],"counts":{"aliases_added":2,"external_ids_dropped":1,"external_ids_moved":3,"follows":37,"frequency_changes":0,"links":0,"matches":14},"dropped_external_ids":[{"external_id":"77120","source":"ysscores"}],"duplicates":[{"id":933,"logo":"https://media.example/logo/ab/ab12cd.webp","name":"الاهلي المصري"}],"matches":[{"away":"الزمالك","home":"الاهلي المصري","id":48213,"kickoff_at":"2026-11-21T17:00:00Z","side":"home"}],"survivor":{"id":101,"logo":"https://media.example/logo/ab/ab12cd.webp","name":"الأهلي"}},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock200 = (): EnvelopeMergePreview => ({"data":{"conflicts":[{"code":"merge_self_match","match_id":50110}],"counts":{"aliases_added":2,"external_ids_dropped":1,"external_ids_moved":3,"follows":37,"frequency_changes":0,"links":0,"matches":14},"dropped_external_ids":[{"external_id":"77120","source":"ysscores"}],"duplicates":[{"id":933,"logo":"https://media.example/logo/ab/ab12cd.webp","name":"الاهلي المصري"}],"matches":[{"away":"الزمالك","home":"الاهلي المصري","id":48213,"kickoff_at":"2026-11-21T17:00:00Z","side":"home"}],"survivor":{"id":101,"logo":"https://media.example/logo/ab/ab12cd.webp","name":"الأهلي"}},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock403 = (): ErrorEnvelope => ({"data":null,"error":{"code":"forbidden","message":"forbidden"},"meta":{"required_role":"admin"},"success":false})
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock404 = (): ErrorEnvelope => ({"data":null,"error":{"code":"merge_entity_not_found","message":"merge entity not found"},"meta":{"ids":[933]},"success":false})
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock409 = (): ErrorEnvelope => ({"data":null,"error":{"code":"merge_not_duplicates","message":"merge not duplicates"},"meta":{},"success":false})
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock422 = (): ErrorEnvelope => ({"data":null,"error":{"code":"validation_error","message":"validation error"},"meta":{"errors":[{"loc":["body","stadium"],"type":"string_too_long"}]},"success":false})
 
 export const getDeleteChannelAdminApiChannelsChannelIdDeleteResponseMock = (overrideResponse: Partial< EnvelopeNoneType > = {}): EnvelopeNoneType => ({data: null, error: faker.helpers.arrayElement([{code: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}})},null,]), meta: {}, success: faker.datatype.boolean(), ...overrideResponse})
 
@@ -491,10 +600,10 @@ export const getPatchCompetitionAdminApiCompetitionsCompetitionIdPatchResponseMo
 
 export const getPatchCompetitionAdminApiCompetitionsCompetitionIdPatchResponseMock428 = (): ErrorEnvelope => ({"data":null,"error":{"code":"precondition_required","message":"precondition required"},"meta":{},"success":false})
 
-export const getGetDashboardAdminApiDashboardGetResponseMock = (): EnvelopeDashboard => ({"data":{"missing_channels":[{"competition":{"id":12,"name":"الدوري المصري الممتاز","priority":3},"matches":[{"away":"الزمالك","home":"الأهلي","id":48213,"kickoff_at":"2026-11-01T18:00:00Z"}]}],"missing_channels_count":9,"placeholders_to_complete":14,"recent_changes":[{"action":"update","at":"2026-11-01T08:00:41Z","by":{"kind":"admin","name":"محرر"},"entity":"match","entity_id":48213}],"sources":[{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"running":false}]},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getGetDashboardAdminApiDashboardGetResponseMock = (): EnvelopeDashboard => ({"data":{"missing_channels":[{"competition":{"id":12,"name":"الدوري المصري الممتاز","priority":3},"matches":[{"away":"الزمالك","home":"الأهلي","id":48213,"kickoff_at":"2026-11-01T18:00:00Z"}]}],"missing_channels_count":9,"placeholders_to_complete":14,"recent_changes":[{"action":"update","at":"2026-11-01T08:00:41Z","by":{"kind":"admin","name":"محرر"},"entity":"matches","entity_id":48213}],"sources":[{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"retired_at":null,"running":false}]},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
-export const getGetDashboardAdminApiDashboardGetResponseMock200 = (): EnvelopeDashboard => ({"data":{"missing_channels":[{"competition":{"id":12,"name":"الدوري المصري الممتاز","priority":3},"matches":[{"away":"الزمالك","home":"الأهلي","id":48213,"kickoff_at":"2026-11-01T18:00:00Z"}]}],"missing_channels_count":9,"placeholders_to_complete":14,"recent_changes":[{"action":"update","at":"2026-11-01T08:00:41Z","by":{"kind":"admin","name":"محرر"},"entity":"match","entity_id":48213}],"sources":[{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"running":false}]},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getGetDashboardAdminApiDashboardGetResponseMock200 = (): EnvelopeDashboard => ({"data":{"missing_channels":[{"competition":{"id":12,"name":"الدوري المصري الممتاز","priority":3},"matches":[{"away":"الزمالك","home":"الأهلي","id":48213,"kickoff_at":"2026-11-01T18:00:00Z"}]}],"missing_channels_count":9,"placeholders_to_complete":14,"recent_changes":[{"action":"update","at":"2026-11-01T08:00:41Z","by":{"kind":"admin","name":"محرر"},"entity":"matches","entity_id":48213}],"sources":[{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"retired_at":null,"running":false}]},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
 
@@ -1044,10 +1153,10 @@ export const getPatchSatelliteAdminApiSatellitesSatelliteIdPatchResponseMock422 
 
 export const getPatchSatelliteAdminApiSatellitesSatelliteIdPatchResponseMock428 = (): ErrorEnvelope => ({"data":null,"error":{"code":"precondition_required","message":"precondition required"},"meta":{},"success":false})
 
-export const getListSourcesAdminApiSourcesGetResponseMock = (): EnvelopeListSourceHealth => ({"data":[{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"running":false}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getListSourcesAdminApiSourcesGetResponseMock = (): EnvelopeListSourceHealth => ({"data":[{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"retired_at":null,"running":false}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
-export const getListSourcesAdminApiSourcesGetResponseMock200 = (): EnvelopeListSourceHealth => ({"data":[{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"running":false}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getListSourcesAdminApiSourcesGetResponseMock200 = (): EnvelopeListSourceHealth => ({"data":[{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"retired_at":null,"running":false}],"error":null,"meta":{"count":1,"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
 
@@ -1056,10 +1165,10 @@ export const getListSourcesAdminApiSourcesGetResponseMock401 = (): ErrorEnvelope
 
 export const getListSourcesAdminApiSourcesGetResponseMock403 = (): ErrorEnvelope => ({"data":null,"error":{"code":"forbidden","message":"forbidden"},"meta":{"required_role":"admin"},"success":false})
 
-export const getPauseSourceAdminApiSourcesNamePausePostResponseMock = (): EnvelopeSourceHealth => ({"data":{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"running":false},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getPauseSourceAdminApiSourcesNamePausePostResponseMock = (): EnvelopeSourceHealth => ({"data":{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"retired_at":null,"running":false},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
-export const getPauseSourceAdminApiSourcesNamePausePostResponseMock200 = (): EnvelopeSourceHealth => ({"data":{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"running":false},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getPauseSourceAdminApiSourcesNamePausePostResponseMock200 = (): EnvelopeSourceHealth => ({"data":{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"retired_at":null,"running":false},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
 export const getPauseSourceAdminApiSourcesNamePausePostResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
@@ -1073,10 +1182,10 @@ export const getPauseSourceAdminApiSourcesNamePausePostResponseMock404 = (): Err
 
 export const getPauseSourceAdminApiSourcesNamePausePostResponseMock422 = (overrideResponse: Partial< ErrorEnvelope > = {}): ErrorEnvelope => ({data: null, error: {code: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}})}, meta: {}, success: false, ...overrideResponse})
 
-export const getResumeSourceAdminApiSourcesNameResumePostResponseMock = (): EnvelopeSourceHealth => ({"data":{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"running":false},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getResumeSourceAdminApiSourcesNameResumePostResponseMock = (): EnvelopeSourceHealth => ({"data":{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"retired_at":null,"running":false},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
-export const getResumeSourceAdminApiSourcesNameResumePostResponseMock200 = (): EnvelopeSourceHealth => ({"data":{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"running":false},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+export const getResumeSourceAdminApiSourcesNameResumePostResponseMock200 = (): EnvelopeSourceHealth => ({"data":{"breaker":"closed","breaker_opened_at":null,"consecutive_failures":0,"error_rate_24h":0.25,"is_enabled":true,"items_24h":[41,64,58],"kind":"scraper","last_run":{"error":null,"finished_at":"2026-11-01T08:00:41Z","http_errors":0,"id":9123,"items_found":64,"items_upserted":12,"started_at":"2026-11-01T07:58:00Z","status":"succeeded"},"last_success_at":"2026-11-01T08:00:41Z","live":{"error_share":0.01,"matches_live":6,"sources":[{"name":"filgoal","state":"ok"}]},"name":"ysscores","paused":false,"retired_at":null,"running":false},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
 
 
 export const getResumeSourceAdminApiSourcesNameResumePostResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
@@ -1086,6 +1195,9 @@ export const getResumeSourceAdminApiSourcesNameResumePostResponseMock403 = (): E
 
 
 export const getResumeSourceAdminApiSourcesNameResumePostResponseMock404 = (): ErrorEnvelope => ({"data":null,"error":{"code":"source_not_found","message":"source not found"},"meta":{},"success":false})
+
+
+export const getResumeSourceAdminApiSourcesNameResumePostResponseMock409 = (): ErrorEnvelope => ({"data":null,"error":{"code":"source_retired","message":"source retired"},"meta":{},"success":false})
 
 
 export const getResumeSourceAdminApiSourcesNameResumePostResponseMock422 = (overrideResponse: Partial< ErrorEnvelope > = {}): ErrorEnvelope => ({data: null, error: {code: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}})}, meta: {}, success: false, ...overrideResponse})
@@ -1104,6 +1216,8 @@ export const getRunSourceAdminApiSourcesNameRunPostResponseMock403 = (): ErrorEn
 
 export const getRunSourceAdminApiSourcesNameRunPostResponseMock404 = (): ErrorEnvelope => ({"data":null,"error":{"code":"source_not_found","message":"source not found"},"meta":{},"success":false})
 
+
+export const getRunSourceAdminApiSourcesNameRunPostResponseMock409 = (): ErrorEnvelope => ({"data":null,"error":{"code":"run_in_progress","message":"run in progress"},"meta":{},"success":false})
 
 
 export const getRunSourceAdminApiSourcesNameRunPostResponseMock422 = (overrideResponse: Partial< ErrorEnvelope > = {}): ErrorEnvelope => ({data: null, error: {code: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}})}, meta: {}, success: false, ...overrideResponse})
@@ -1154,6 +1268,49 @@ export const getCreateTeamAdminApiTeamsPostResponseMock403 = (): ErrorEnvelope =
 
 
 export const getCreateTeamAdminApiTeamsPostResponseMock422 = (): ErrorEnvelope => ({"data":null,"error":{"code":"validation_error","message":"validation error"},"meta":{"errors":[{"loc":["body","stadium"],"type":"string_too_long"}]},"success":false})
+
+export const getCommitTeamMergeAdminApiTeamsMergePostResponseMock = (): EnvelopeMergeResult => ({"data":{"counts":{"aliases_added":2,"external_ids_dropped":1,"external_ids_moved":3,"follows":37,"frequency_changes":0,"links":0,"matches":14},"merged_ids":[933],"survivor_id":101},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostResponseMock200 = (): EnvelopeMergeResult => ({"data":{"counts":{"aliases_added":2,"external_ids_dropped":1,"external_ids_moved":3,"follows":37,"frequency_changes":0,"links":0,"matches":14},"merged_ids":[933],"survivor_id":101},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostResponseMock403 = (): ErrorEnvelope => ({"data":null,"error":{"code":"forbidden","message":"forbidden"},"meta":{"required_role":"admin"},"success":false})
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostResponseMock404 = (): ErrorEnvelope => ({"data":null,"error":{"code":"merge_entity_not_found","message":"merge entity not found"},"meta":{"ids":[933]},"success":false})
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostResponseMock409 = (): ErrorEnvelope => ({"data":null,"error":{"code":"edit_conflict","message":"edit conflict"},"meta":{"changed_at":"2026-10-30T13:58:41Z","changed_by":{"kind":"admin","name":"سارة"},"current_etag":"\"m1;101:3f9a0c1d5b7e2a64;933:8c2e5d7a90b1f346\"","stale_ids":[933]},"success":false})
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostResponseMock422 = (): ErrorEnvelope => ({"data":null,"error":{"code":"validation_error","message":"validation error"},"meta":{"errors":[{"loc":["body","stadium"],"type":"string_too_long"}]},"success":false})
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostResponseMock428 = (): ErrorEnvelope => ({"data":null,"error":{"code":"precondition_required","message":"precondition required"},"meta":{},"success":false})
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock = (): EnvelopeMergePreview => ({"data":{"conflicts":[{"code":"merge_self_match","match_id":50110}],"counts":{"aliases_added":2,"external_ids_dropped":1,"external_ids_moved":3,"follows":37,"frequency_changes":0,"links":0,"matches":14},"dropped_external_ids":[{"external_id":"77120","source":"ysscores"}],"duplicates":[{"id":933,"logo":"https://media.example/logo/ab/ab12cd.webp","name":"الاهلي المصري"}],"matches":[{"away":"الزمالك","home":"الاهلي المصري","id":48213,"kickoff_at":"2026-11-21T17:00:00Z","side":"home"}],"survivor":{"id":101,"logo":"https://media.example/logo/ab/ab12cd.webp","name":"الأهلي"}},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock200 = (): EnvelopeMergePreview => ({"data":{"conflicts":[{"code":"merge_self_match","match_id":50110}],"counts":{"aliases_added":2,"external_ids_dropped":1,"external_ids_moved":3,"follows":37,"frequency_changes":0,"links":0,"matches":14},"dropped_external_ids":[{"external_id":"77120","source":"ysscores"}],"duplicates":[{"id":933,"logo":"https://media.example/logo/ab/ab12cd.webp","name":"الاهلي المصري"}],"matches":[{"away":"الزمالك","home":"الاهلي المصري","id":48213,"kickoff_at":"2026-11-21T17:00:00Z","side":"home"}],"survivor":{"id":101,"logo":"https://media.example/logo/ab/ab12cd.webp","name":"الأهلي"}},"error":null,"meta":{"generated_at":"2026-10-30T14:00:00Z"},"success":true})
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock401 = (): ErrorEnvelope => ({"data":null,"error":{"code":"token_expired","message":"token expired"},"meta":{},"success":false})
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock403 = (): ErrorEnvelope => ({"data":null,"error":{"code":"forbidden","message":"forbidden"},"meta":{"required_role":"admin"},"success":false})
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock404 = (): ErrorEnvelope => ({"data":null,"error":{"code":"merge_entity_not_found","message":"merge entity not found"},"meta":{"ids":[933]},"success":false})
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock409 = (): ErrorEnvelope => ({"data":null,"error":{"code":"merge_not_duplicates","message":"merge not duplicates"},"meta":{},"success":false})
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock422 = (): ErrorEnvelope => ({"data":null,"error":{"code":"validation_error","message":"validation error"},"meta":{"errors":[{"loc":["body","stadium"],"type":"string_too_long"}]},"success":false})
 
 export const getDeleteTeamAdminApiTeamsTeamIdDeleteResponseMock = (overrideResponse: Partial< EnvelopeNoneType > = {}): EnvelopeNoneType => ({data: null, error: faker.helpers.arrayElement([{code: faker.string.alpha({length: {min: 10, max: 20}}), message: faker.string.alpha({length: {min: 10, max: 20}})},null,]), meta: {}, success: faker.datatype.boolean(), ...overrideResponse})
 
@@ -1850,6 +2007,289 @@ export const getListBroadcastPresetsAdminApiBroadcastPresetsGetMockHandler403 = 
   }, options)
 }
 
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostMockHandler = (overrideResponse?: EnvelopeBroadcastPreset | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeBroadcastPreset> | EnvelopeBroadcastPreset), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/broadcast-presets', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock()),
+      { status: 201,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostMockHandler201 = (overrideResponse?: EnvelopeBroadcastPreset | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeBroadcastPreset> | EnvelopeBroadcastPreset), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/broadcast-presets', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock201()),
+      { status: 201,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostMockHandler401 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/broadcast-presets', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock401()),
+      { status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostMockHandler403 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/broadcast-presets', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock403()),
+      { status: 403,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostMockHandler409 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/broadcast-presets', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock409()),
+      { status: 409,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCreateBroadcastPresetAdminApiBroadcastPresetsPostMockHandler422 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/broadcast-presets', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateBroadcastPresetAdminApiBroadcastPresetsPostResponseMock422()),
+      { status: 422,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteMockHandler = (overrideResponse?: EnvelopeNoneType | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EnvelopeNoneType> | EnvelopeNoneType), options?: RequestHandlerOptions) => {
+  return http.delete('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteMockHandler200 = (overrideResponse?: EnvelopeNoneType | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<EnvelopeNoneType> | EnvelopeNoneType), options?: RequestHandlerOptions) => {
+  return http.delete('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock200()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteMockHandler401 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.delete('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock401()),
+      { status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteMockHandler403 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.delete('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock403()),
+      { status: 403,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteMockHandler404 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.delete('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock404()),
+      { status: 404,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteMockHandler409 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.delete('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock409()),
+      { status: 409,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteMockHandler422 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.delete('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock422()),
+      { status: 422,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteMockHandler428 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.delete('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteResponseMock428()),
+      { status: 428,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchMockHandler = (overrideResponse?: EnvelopeBroadcastPreset | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<EnvelopeBroadcastPreset> | EnvelopeBroadcastPreset), options?: RequestHandlerOptions) => {
+  return http.patch('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchMockHandler200 = (overrideResponse?: EnvelopeBroadcastPreset | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<EnvelopeBroadcastPreset> | EnvelopeBroadcastPreset), options?: RequestHandlerOptions) => {
+  return http.patch('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock200()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchMockHandler401 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.patch('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock401()),
+      { status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchMockHandler403 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.patch('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock403()),
+      { status: 403,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchMockHandler404 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.patch('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock404()),
+      { status: 404,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchMockHandler409 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.patch('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock409()),
+      { status: 409,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchMockHandler422 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.patch('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock422()),
+      { status: 422,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchMockHandler428 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.patch('*/admin/api/broadcast-presets/:presetId', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchResponseMock428()),
+      { status: 428,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
 export const getListChannelsAdminApiChannelsGetMockHandler = (overrideResponse?: EnvelopeListChannelItem | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<EnvelopeListChannelItem> | EnvelopeListChannelItem), options?: RequestHandlerOptions) => {
   return http.get('*/admin/api/channels', async (info) => {
   
@@ -1996,6 +2436,199 @@ export const getCreateChannelAdminApiChannelsPostMockHandler422 = (overrideRespo
     return new HttpResponse(JSON.stringify(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateChannelAdminApiChannelsPostResponseMock422()),
+      { status: 422,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+export const getCommitChannelMergeAdminApiChannelsMergePostMockHandler = (overrideResponse?: EnvelopeMergeResult | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeMergeResult> | EnvelopeMergeResult), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitChannelMergeAdminApiChannelsMergePostResponseMock()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostMockHandler200 = (overrideResponse?: EnvelopeMergeResult | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeMergeResult> | EnvelopeMergeResult), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitChannelMergeAdminApiChannelsMergePostResponseMock200()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostMockHandler401 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitChannelMergeAdminApiChannelsMergePostResponseMock401()),
+      { status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostMockHandler403 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitChannelMergeAdminApiChannelsMergePostResponseMock403()),
+      { status: 403,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostMockHandler404 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitChannelMergeAdminApiChannelsMergePostResponseMock404()),
+      { status: 404,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostMockHandler409 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitChannelMergeAdminApiChannelsMergePostResponseMock409()),
+      { status: 409,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostMockHandler422 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitChannelMergeAdminApiChannelsMergePostResponseMock422()),
+      { status: 422,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitChannelMergeAdminApiChannelsMergePostMockHandler428 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitChannelMergeAdminApiChannelsMergePostResponseMock428()),
+      { status: 428,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostMockHandler = (overrideResponse?: EnvelopeMergePreview | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeMergePreview> | EnvelopeMergePreview), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostMockHandler200 = (overrideResponse?: EnvelopeMergePreview | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeMergePreview> | EnvelopeMergePreview), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock200()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostMockHandler401 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock401()),
+      { status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostMockHandler403 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock403()),
+      { status: 403,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostMockHandler404 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock404()),
+      { status: 404,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostMockHandler409 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock409()),
+      { status: 409,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewChannelMergeAdminApiChannelsMergePreviewPostMockHandler422 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/channels/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewChannelMergeAdminApiChannelsMergePreviewPostResponseMock422()),
       { status: 422,
         headers: { 'Content-Type': 'application/json' }
       })
@@ -6087,6 +6720,19 @@ export const getResumeSourceAdminApiSourcesNameResumePostMockHandler404 = (overr
 }
 
 
+export const getResumeSourceAdminApiSourcesNameResumePostMockHandler409 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/sources/:name/resume', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getResumeSourceAdminApiSourcesNameResumePostResponseMock409()),
+      { status: 409,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
 export const getResumeSourceAdminApiSourcesNameResumePostMockHandler422 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
   return http.post('*/admin/api/sources/:name/resume', async (info) => {
   
@@ -6164,12 +6810,14 @@ export const getRunSourceAdminApiSourcesNameRunPostMockHandler404 = (overrideRes
 }
 
 
-export const getRunSourceAdminApiSourcesNameRunPostMockHandler409 = (overrideResponse?: void | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+export const getRunSourceAdminApiSourcesNameRunPostMockHandler409 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
   return http.post('*/admin/api/sources/:name/run', async (info) => {
-  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
-    return new HttpResponse(null,
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRunSourceAdminApiSourcesNameRunPostResponseMock409()),
       { status: 409,
-        
+        headers: { 'Content-Type': 'application/json' }
       })
   }, options)
 }
@@ -6408,6 +7056,199 @@ export const getCreateTeamAdminApiTeamsPostMockHandler422 = (overrideResponse?: 
     return new HttpResponse(JSON.stringify(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateTeamAdminApiTeamsPostResponseMock422()),
+      { status: 422,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+export const getCommitTeamMergeAdminApiTeamsMergePostMockHandler = (overrideResponse?: EnvelopeMergeResult | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeMergeResult> | EnvelopeMergeResult), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitTeamMergeAdminApiTeamsMergePostResponseMock()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostMockHandler200 = (overrideResponse?: EnvelopeMergeResult | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeMergeResult> | EnvelopeMergeResult), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitTeamMergeAdminApiTeamsMergePostResponseMock200()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostMockHandler401 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitTeamMergeAdminApiTeamsMergePostResponseMock401()),
+      { status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostMockHandler403 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitTeamMergeAdminApiTeamsMergePostResponseMock403()),
+      { status: 403,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostMockHandler404 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitTeamMergeAdminApiTeamsMergePostResponseMock404()),
+      { status: 404,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostMockHandler409 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitTeamMergeAdminApiTeamsMergePostResponseMock409()),
+      { status: 409,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostMockHandler422 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitTeamMergeAdminApiTeamsMergePostResponseMock422()),
+      { status: 422,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getCommitTeamMergeAdminApiTeamsMergePostMockHandler428 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCommitTeamMergeAdminApiTeamsMergePostResponseMock428()),
+      { status: 428,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostMockHandler = (overrideResponse?: EnvelopeMergePreview | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeMergePreview> | EnvelopeMergePreview), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostMockHandler200 = (overrideResponse?: EnvelopeMergePreview | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<EnvelopeMergePreview> | EnvelopeMergePreview), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock200()),
+      { status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostMockHandler401 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock401()),
+      { status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostMockHandler403 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock403()),
+      { status: 403,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostMockHandler404 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock404()),
+      { status: 404,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostMockHandler409 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock409()),
+      { status: 409,
+        headers: { 'Content-Type': 'application/json' }
+      })
+  }, options)
+}
+
+
+export const getPreviewTeamMergeAdminApiTeamsMergePreviewPostMockHandler422 = (overrideResponse?: ErrorEnvelope | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ErrorEnvelope> | ErrorEnvelope), options?: RequestHandlerOptions) => {
+  return http.post('*/admin/api/teams/merge/preview', async (info) => {
+  
+    return new HttpResponse(JSON.stringify(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPreviewTeamMergeAdminApiTeamsMergePreviewPostResponseMock422()),
       { status: 422,
         headers: { 'Content-Type': 'application/json' }
       })
@@ -7331,8 +8172,13 @@ export const getMadarSatAdminAPIMock = () => [
   getMeAdminApiAuthMeGetMockHandler(),
   getRefreshAdminApiAuthRefreshPostMockHandler(),
   getListBroadcastPresetsAdminApiBroadcastPresetsGetMockHandler(),
+  getCreateBroadcastPresetAdminApiBroadcastPresetsPostMockHandler(),
+  getDeleteBroadcastPresetAdminApiBroadcastPresetsPresetIdDeleteMockHandler(),
+  getPatchBroadcastPresetAdminApiBroadcastPresetsPresetIdPatchMockHandler(),
   getListChannelsAdminApiChannelsGetMockHandler(),
   getCreateChannelAdminApiChannelsPostMockHandler(),
+  getCommitChannelMergeAdminApiChannelsMergePostMockHandler(),
+  getPreviewChannelMergeAdminApiChannelsMergePreviewPostMockHandler(),
   getDeleteChannelAdminApiChannelsChannelIdDeleteMockHandler(),
   getGetChannelAdminApiChannelsChannelIdGetMockHandler(),
   getPatchChannelAdminApiChannelsChannelIdPatchMockHandler(),
@@ -7387,6 +8233,8 @@ export const getMadarSatAdminAPIMock = () => [
   getListSourceRunsAdminApiSourcesNameRunsGetMockHandler(),
   getListTeamsAdminApiTeamsGetMockHandler(),
   getCreateTeamAdminApiTeamsPostMockHandler(),
+  getCommitTeamMergeAdminApiTeamsMergePostMockHandler(),
+  getPreviewTeamMergeAdminApiTeamsMergePreviewPostMockHandler(),
   getDeleteTeamAdminApiTeamsTeamIdDeleteMockHandler(),
   getGetTeamAdminApiTeamsTeamIdGetMockHandler(),
   getPatchTeamAdminApiTeamsTeamIdPatchMockHandler(),

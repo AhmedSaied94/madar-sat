@@ -19,6 +19,7 @@ abstract class RightsHolderCarriage with _$RightsHolderCarriage {
     required Beam? beam,
     required List<RightsHolderFrequency> frequencies,
     required int id,
+    required String? package,
     required List<SatelliteRef> satellites,
   }) = _RightsHolderCarriage;
   

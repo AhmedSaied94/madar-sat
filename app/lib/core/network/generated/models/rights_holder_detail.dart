@@ -15,9 +15,15 @@ abstract class RightsHolderDetail with _$RightsHolderDetail {
   const factory RightsHolderDetail({
     required List<RightsHolderCarriage> carriages,
     required List<NamedRef> competitions,
+    @JsonKey(name: 'competitions_count')
+    required int competitionsCount,
+    @JsonKey(name: 'competitions_preview')
+    required List<NamedRef> competitionsPreview,
     required int id,
     required String? logo,
     required String name,
+    @JsonKey(name: 'package_count')
+    required int packageCount,
     @JsonKey(name: 'sort_order')
     required int? sortOrder,
   }) = _RightsHolderDetail;

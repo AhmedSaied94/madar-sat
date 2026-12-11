@@ -4,15 +4,23 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'named_ref.dart';
+
 part 'rights_holder.freezed.dart';
 part 'rights_holder.g.dart';
 
 @Freezed()
 abstract class RightsHolder with _$RightsHolder {
   const factory RightsHolder({
+    @JsonKey(name: 'competitions_count')
+    required int competitionsCount,
+    @JsonKey(name: 'competitions_preview')
+    required List<NamedRef> competitionsPreview,
     required int id,
     required String? logo,
     required String name,
+    @JsonKey(name: 'package_count')
+    required int packageCount,
     @JsonKey(name: 'sort_order')
     required int? sortOrder,
   }) = _RightsHolder;
