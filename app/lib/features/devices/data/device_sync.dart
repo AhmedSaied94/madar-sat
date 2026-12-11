@@ -11,6 +11,7 @@ import '../../../core/network/generated/export.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../follows/data/follows_repository.dart';
+import '../../follows/domain/follow_set.dart' as local;
 import '../../system/data/connectivity.dart';
 import 'device_identity_provider.dart';
 import 'device_repository.dart';
@@ -235,21 +236,38 @@ class DeviceSync extends _$DeviceSync {
 
   /// `PUT /v1/devices/me/follows`: the whole set, every kind, so the server's copy is
   /// exactly this device's. An empty set clears the server's follows.
+  ///
+  /// The answer is the set the server stored, with merged IDs mapped to their survivors
+  /// (D7, FR-035); it is written back to drift so the survivor shows as followed. Only when
+  /// nothing changed here while the request was out: a newer local change wins, and its own
+  /// send brings the mapped set back.
   Future<void> _sendFollows(DeviceRepository repository, AppDatabase database) async {
     final revision = database.syncRevision('follows');
     if (!await _isDirty(database, 'follows')) return;
-    final follows = await ref.read(followsRepositoryProvider).read();
-    await repository.replaceFollows(
+    final follows = ref.read(followsRepositoryProvider);
+    final sent = await follows.read();
+    final stored = await repository.replaceFollows(
       FollowSet(
-        teams: _sorted(follows.teams),
-        competitions: _sorted(follows.competitions),
-        channels: _sorted(follows.channels),
-        commentators: _sorted(follows.commentators),
-        matches: _sorted(follows.matches),
+        teams: _sorted(sent.teams),
+        competitions: _sorted(sent.competitions),
+        channels: _sorted(sent.channels),
+        commentators: _sorted(sent.commentators),
+        matches: _sorted(sent.matches),
       ),
     );
+    if (stored != null && database.syncRevision('follows') == revision) {
+      await follows.adopt(_storedSet(stored));
+    }
     await _clear(database, 'follows', revision);
   }
+
+  /// The server's answer as the device's own set.
+  static local.FollowSet _storedSet(FollowSet stored) => const local.FollowSet()
+      .withKind(local.FollowKind.team, {...?stored.teams})
+      .withKind(local.FollowKind.competition, {...?stored.competitions})
+      .withKind(local.FollowKind.channel, {...?stored.channels})
+      .withKind(local.FollowKind.commentator, {...?stored.commentators})
+      .withKind(local.FollowKind.match, {...?stored.matches});
 
   static Future<bool> _isDirty(AppDatabase database, String key) async =>
       (await database.readSyncState(key))?.dirty ?? false;

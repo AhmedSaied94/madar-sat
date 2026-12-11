@@ -41,6 +41,23 @@ class FollowsRepository {
     _reload();
   }
 
+  /// The set the server stored after `PUT /v1/devices/me/follows` (D7, FR-035): merged IDs
+  /// are mapped to their survivors there, so a follow made on a duplicate shows on the
+  /// survivor here. It is what the server already holds, so nothing is flagged; an
+  /// unchanged set writes nothing.
+  Future<void> adopt(FollowSet stored) async {
+    final current = await read();
+    if (_same(current, stored)) return;
+    await _db.replaceAllFollows({
+      for (final kind in FollowKind.values) kind.name: stored.of(kind),
+    });
+    _reload();
+  }
+
+  static bool _same(FollowSet a, FollowSet b) => FollowKind.values.every(
+        (kind) => a.of(kind).length == b.of(kind).length && a.of(kind).containsAll(b.of(kind)),
+      );
+
   /// Drops the follows a `422 unknown_follow_target` named (`meta.unknown`, keyed by the
   /// wire's plural kind): the server no longer has them and never will, so they leave the
   /// local set too, in one transaction. Says how many this device held.

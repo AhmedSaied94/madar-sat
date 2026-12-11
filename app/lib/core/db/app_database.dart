@@ -572,6 +572,34 @@ class AppDatabase extends _$AppDatabase {
         });
       });
 
+  /// The whole follow set as the server stored it, in one transaction (D7, FR-035): a
+  /// follow of a merged duplicate becomes a follow of its survivor. [idsByKind] holds every
+  /// kind the device knows; a kind left out is emptied. Rows that stay keep their
+  /// `created_at`, so S9's order does not move.
+  Future<void> replaceAllFollows(Map<String, Set<int>> idsByKind) => transaction(() async {
+        final rows = await select(follows).get();
+        for (final row in rows) {
+          if (!(idsByKind[row.kind]?.contains(row.targetId) ?? false)) {
+            await (delete(follows)
+                  ..where((t) => t.kind.equals(row.kind) & t.targetId.equals(row.targetId)))
+                .go();
+          }
+        }
+        final held = {for (final row in rows) '${row.kind}:${row.targetId}'};
+        await batch((batch) {
+          batch.insertAll(follows, [
+            for (final entry in idsByKind.entries)
+              for (final id in entry.value)
+                if (!held.contains('${entry.key}:$id'))
+                  FollowsCompanion.insert(
+                    kind: entry.key,
+                    targetId: id,
+                    createdAt: now().toUtc(),
+                  ),
+          ]);
+        });
+      });
+
   // D7: the channel table (research R11). Rows are written only by the channel sync.
 
   /// Every carriage, by id.

@@ -67,9 +67,13 @@ class DeviceRepository {
   }
 
   /// `PUT /v1/devices/me/follows`: the whole set, atomically.
-  Future<void> replaceFollows(FollowSet body) async {
+  ///
+  /// Answers the set the server stored (D7): merged IDs mapped to their survivors, or null
+  /// when the answer carries none.
+  Future<FollowSet?> replaceFollows(FollowSet body) async {
     final response = await _call(() => client.replaceFollowsV1DevicesMeFollowsPut(body: body));
     _requireSuccess(response.data.success, response.data.error);
+    return response.data.data;
   }
 
   /// `DELETE /v1/devices/me`: the device row and its follows go; the token stops working.
