@@ -8,6 +8,7 @@ import 'package:madar_sat/core/db/app_database.dart';
 import 'package:madar_sat/core/db/database_provider.dart';
 import 'package:madar_sat/core/format/clock.dart';
 import 'package:madar_sat/core/network/generated/models/match_summary.dart';
+import 'package:madar_sat/core/network/generated/models/sport.dart';
 import 'package:madar_sat/core/settings/app_settings.dart';
 import 'package:madar_sat/core/settings/settings_providers.dart';
 import 'package:madar_sat/core/network/swr_providers.dart';
@@ -28,9 +29,10 @@ class _CountingRepository extends SwrRepository {
   Stream<SwrSnapshot<List<MatchSummary>>> watchDay(
     DateTime day, {
     Set<int> mySatelliteIds = const {},
+    Sport sport = Sport.football,
   }) {
     dayReads += 1;
-    return super.watchDay(day, mySatelliteIds: mySatelliteIds);
+    return super.watchDay(day, mySatelliteIds: mySatelliteIds, sport: sport);
   }
 }
 

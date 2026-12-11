@@ -9,12 +9,14 @@ import '../../../design/components/banner.dart';
 import '../../../design/components/bottom_nav.dart';
 import '../../../design/components/date_strip.dart';
 import '../../../design/components/filter_chip_row.dart';
+import '../../../design/components/sport_switcher.dart';
 import '../../../design/components/top_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../live/live_merge.dart';
 import '../../system/data/connectivity.dart';
 import '../../live/live_poller.dart';
 import '../data/matches_providers.dart';
+import '../domain/day_sports.dart';
 import '../domain/matches_day.dart';
 import 'day_page.dart';
 import 'matches_selection.dart';
@@ -90,7 +92,12 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
 
     final selection = ref.watch(matchesSelectionProvider);
     final selected = days[selection.dayIndex.clamp(0, days.length - 1)];
-    final state = ref.watch(matchesDayStateProvider(selected));
+    // S13 (D7): the switcher shows only when the day has another sport than football, and
+    // a day that does not offer the chosen sport is listed in football.
+    final sports = ref.watch(daySportsProvider(selected)).value ?? const <SportCount>[];
+    final sportChips = DaySports.chips(sports);
+    final sport = DaySports.effective(selection.sport, sports);
+    final state = ref.watch(matchesDayStateProvider(selected, sport: sport));
     final view = state is DayLoaded ? state.view : null;
     // The cached rows, before the live merge: a day whose copy says "in play" is exactly
     // the day to ask `/v1/live` about (FR-047).
@@ -103,7 +110,8 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
         child: LivePollingScope(
           hasLiveOrImminent:
               cachedRows != null && hasLiveOrImminent(cachedRows, now: now),
-          onRevalidate: () => ref.read(matchesDayProvider(selected).notifier).revalidate(),
+          onRevalidate: () =>
+              ref.read(matchesDayProvider(selected, sport: sport).notifier).revalidate(),
           // Stretch: a horizontal scroller (the chips) otherwise shrinks to its content and
           // centres itself.
           child: Column(
@@ -148,6 +156,13 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                   ),
                 ),
               ),
+              // Between the date line and the filter chips, as on the board (S13).
+              if (sportChips.isNotEmpty)
+                SportSwitcher(
+                  sports: sportChips,
+                  selected: sport,
+                  onSelected: ref.read(matchesSelectionProvider.notifier).selectSport,
+                ),
               FilterChipRow<MatchesFilter>(
                 items: [
                   FilterChipItem(value: MatchesFilter.all, label: l.filterAll),
@@ -172,6 +187,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                     key: ValueKey(days[index]),
                     day: days[index],
                     filter: selection.filter,
+                    sport: selection.sport,
                   ),
                 ),
               ),

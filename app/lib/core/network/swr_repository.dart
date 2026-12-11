@@ -8,6 +8,7 @@ import 'package:retrofit/retrofit.dart';
 import '../db/app_database.dart';
 import '../format/local_day.dart';
 import 'api_failure.dart';
+import 'day_sports.dart';
 import 'dio_failure.dart';
 import 'etag_interceptor.dart';
 import 'generated/export.dart';
@@ -48,18 +49,24 @@ class SwrRepository {
   /// carries nothing else that could change the answer; the ranking D3 sends
   /// (`my_satellite_ids`) does change the channel line, so its ETag is kept under the day
   /// with the selection (M-R1-5) and changing satellites never reuses the old one.
+  ///
+  /// [sport] is S13's choice (D7): another sport is asked for with `sport=<s>` and kept
+  /// under `<day>|sport=<s>`; football sends no `sport`, exactly as before. Every `200`
+  /// also stores the day's `meta.sports` under [DocumentKeys.daySports], which S2 reads to
+  /// decide whether to show the switcher.
   Stream<SwrSnapshot<List<MatchSummary>>> watchDay(
     DateTime day, {
     Set<int> mySatelliteIds = const {},
+    Sport sport = Sport.football,
   }) async* {
     final dayKey = LocalDays.key(day);
     final selection = _sortedIds(mySatelliteIds);
-    final windowKey = selection.isEmpty ? dayKey : '$dayKey|$selection';
+    final windowKey = MatchWindowKeys.of(day, sport: sport, ranking: selection);
     final window = await _db.windowFor(windowKey);
     List<MatchSummary>? cached;
     if (window != null) {
       try {
-        cached = await _db.readDay(day);
+        cached = await _db.readDay(day, sport: sport);
       } catch (error, stackTrace) {
         // Rows the current models cannot read (the contract moved on): treat the day as
         // uncached, so no ETag confirms them and the answer replaces them. Left to throw,
@@ -72,14 +79,20 @@ class SwrRepository {
 
     try {
       final bounds = _db.dayWindow(day);
+      List<SportCount>? sports;
       final fetched = await _conditional<List<MatchSummary>, EnvelopeListMatchSummary>(
         etag: cached == null ? null : window?.etag,
         send: (client) => client.listMatchesV1MatchesGet(
           from: bounds.from.toUtc(),
           to: bounds.to.toUtc(),
+          sport: sport == Sport.football ? null : sport,
           mySatelliteIds: selection.isEmpty ? null : selection,
         ),
-        unwrap: (envelope) => _dataOf(envelope.success, envelope.error, envelope.data),
+        unwrap: (envelope) {
+          final rows = _dataOf(envelope.success, envelope.error, envelope.data);
+          sports = DaySportsCodec.fromMeta(envelope.meta);
+          return rows;
+        },
       );
       final now = _db.now().toUtc();
       if (fetched.notModified) {
@@ -98,12 +111,20 @@ class SwrRepository {
           etag: fetched.etag,
           fetchedAt: now,
           windowKey: windowKey,
+          sport: sport,
+        );
+        // A server from before D7 sends no `meta.sports`: the day is then football only.
+        await _db.putDocument(
+          key: DocumentKeys.daySports(day),
+          etag: null,
+          body: DaySportsCodec.encode(sports ?? const []),
+          fetchedAt: now,
         );
       } catch (error, stackTrace) {
         written = false;
         _log('writing the day $dayKey failed', error, stackTrace);
       }
-      final rows = written ? await _readDayOr(day, fetched.value!) : fetched.value!;
+      final rows = written ? await _readDayOr(day, fetched.value!, sport) : fetched.value!;
       yield SwrSnapshot(data: rows, fetchedAt: now);
     } on ApiFailure catch (failure) {
       if (cached == null) rethrow;
@@ -334,9 +355,13 @@ class SwrRepository {
   }
 
   /// The day as drift now holds it, or [fallback] when it cannot be read back.
-  Future<List<MatchSummary>> _readDayOr(DateTime day, List<MatchSummary> fallback) async {
+  Future<List<MatchSummary>> _readDayOr(
+    DateTime day,
+    List<MatchSummary> fallback,
+    Sport sport,
+  ) async {
     try {
-      return await _db.readDay(day);
+      return await _db.readDay(day, sport: sport);
     } catch (error, stackTrace) {
       _log('re-reading the day failed', error, stackTrace);
       return fallback;

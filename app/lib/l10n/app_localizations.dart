@@ -2389,19 +2389,19 @@ abstract class AppLocalizations {
   /// No description provided for @sportBasketball.
   ///
   /// In ar, this message translates to:
-  /// **'السلة'**
+  /// **'كرة السلة'**
   String get sportBasketball;
 
   /// No description provided for @sportHandball.
   ///
   /// In ar, this message translates to:
-  /// **'اليد'**
+  /// **'كرة اليد'**
   String get sportHandball;
 
   /// No description provided for @sportVolleyball.
   ///
   /// In ar, this message translates to:
-  /// **'الطائرة'**
+  /// **'الكرة الطائرة'**
   String get sportVolleyball;
 
   /// No description provided for @sportTennis.

@@ -50,7 +50,7 @@ class FilterChipRow<T> extends StatelessWidget {
         children: [
           for (final item in items) ...[
             if (item != items.first) const SizedBox(width: MadarSpace.s2),
-            _Chip(
+            MadarChip(
               label: item.label,
               count: item.count,
               isLive: item.isLive,
@@ -64,38 +64,81 @@ class FilterChipRow<T> extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({
+/// One chip of the Chip family (Chip README): `FilterChipRow`'s and `SportSwitcher`'s.
+///
+/// States: default, hover and pressed (the ink), selected (inverted: `text-primary` fill,
+/// `text-on-inverse` label), focus (the `focus-ring` outline, for a keyboard on the web) and
+/// disabled (no [onTap]: `text-disabled`, no ink). The count is tabular and dimmed, and a
+/// count of zero is not drawn. The chip reads as one label, «label، count», and says
+/// whether it is selected; [semanticLabel] replaces that label when a screen needs more
+/// words (S13's «كرة القدم، 85 مباراة»).
+class MadarChip extends StatefulWidget {
+  const MadarChip({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
-    required this.isLive,
+    this.isLive = false,
     this.count,
+    this.icon,
+    this.semanticLabel,
   });
 
   final String label;
   final int? count;
   final bool isLive;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Null draws the disabled chip.
+  final VoidCallback? onTap;
+
+  /// A glyph before the label (S13's sport icons); never an emoji (constitution IV).
+  final IconData? icon;
+  final String? semanticLabel;
+
+  @override
+  State<MadarChip> createState() => _MadarChipState();
+}
+
+class _MadarChipState extends State<MadarChip> {
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final colors = context.madarColors;
-    final shownCount = (count ?? 0) > 0 ? count : null;
-    final semantic =
-        shownCount == null ? label : '$label${l.listSeparator}${MadarDigits.plain(shownCount)}';
+    final label = widget.label;
+    final selected = widget.selected;
+    final enabled = widget.onTap != null;
+    final shownCount = (widget.count ?? 0) > 0 ? widget.count : null;
+    final semantic = widget.semanticLabel ??
+        (shownCount == null ? label : '$label${l.listSeparator}${MadarDigits.plain(shownCount)}');
+    final foreground = !enabled
+        ? colors.textDisabled
+        : selected
+            ? colors.textOnInverse
+            : colors.textSecondary;
+    final Border? border;
+    if (_focused) {
+      border = Border.all(color: colors.focusRing, width: MadarLine.hairline * 2);
+    } else if (selected) {
+      border = null;
+    } else {
+      border = Border.all(color: colors.dividerStrong, width: MadarLine.hairline);
+    }
     return Semantics(
+      container: true,
       button: true,
+      enabled: enabled,
       selected: selected,
       label: semantic,
-      onTap: onTap,
+      onTap: widget.onTap,
       excludeSemantics: true,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          onTap: onTap,
+          onTap: widget.onTap,
+          onFocusChange: (focused) => setState(() => _focused = focused),
           borderRadius: BorderRadius.circular(MadarRadii.pill),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: MadarLayout.touchMin),
@@ -104,30 +147,32 @@ class _Chip extends StatelessWidget {
                 height: MadarSpace.s8 + MadarSpace.s1,
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: MadarSpace.s3),
                 decoration: BoxDecoration(
-                  color: selected ? colors.textPrimary : null,
+                  color: selected && enabled ? colors.textPrimary : null,
                   borderRadius: BorderRadius.circular(MadarRadii.pill),
-                  border: selected
-                      ? null
-                      : Border.all(color: colors.dividerStrong, width: MadarLine.hairline),
+                  border: border,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (isLive) ...[
+                    if (widget.isLive) ...[
                       const LiveDot(),
+                      const SizedBox(width: MadarSpace.s1),
+                    ],
+                    if (widget.icon != null) ...[
+                      Icon(widget.icon, size: MadarText.textBody.fontSize, color: foreground),
                       const SizedBox(width: MadarSpace.s1),
                     ],
                     Text(
                       label,
                       maxLines: 1,
                       style: MadarText.textLabel.copyWith(
-                        color: selected ? colors.textOnInverse : colors.textSecondary,
+                        color: foreground,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     if (shownCount != null) ...[
                       const SizedBox(width: MadarSpace.s1),
-                      _Count(count: shownCount, selected: selected),
+                      _Count(count: shownCount, selected: selected && enabled),
                     ],
                   ],
                 ),

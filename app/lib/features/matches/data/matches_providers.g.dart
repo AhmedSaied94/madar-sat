@@ -14,6 +14,8 @@ part of 'matches_providers.dart';
 /// There is no automatic retry: Riverpod would keep the state `AsyncLoading` for about
 /// 38 s while it retries, hiding the error copy behind the skeleton (FR-048); the screen
 /// offers «إعادة المحاولة» instead.
+///
+/// [sport] is S13's choice (D7): football unless another sport is picked on the switcher.
 
 @ProviderFor(MatchesDay)
 final matchesDayProvider = MatchesDayFamily._();
@@ -24,6 +26,8 @@ final matchesDayProvider = MatchesDayFamily._();
 /// There is no automatic retry: Riverpod would keep the state `AsyncLoading` for about
 /// 38 s while it retries, hiding the error copy behind the skeleton (FR-048); the screen
 /// offers «إعادة المحاولة» instead.
+///
+/// [sport] is S13's choice (D7): football unless another sport is picked on the switcher.
 final class MatchesDayProvider
     extends
         $StreamNotifierProvider<MatchesDay, SwrSnapshot<List<MatchSummary>>> {
@@ -33,9 +37,11 @@ final class MatchesDayProvider
   /// There is no automatic retry: Riverpod would keep the state `AsyncLoading` for about
   /// 38 s while it retries, hiding the error copy behind the skeleton (FR-048); the screen
   /// offers «إعادة المحاولة» instead.
+  ///
+  /// [sport] is S13's choice (D7): football unless another sport is picked on the switcher.
   MatchesDayProvider._({
     required MatchesDayFamily super.from,
-    required DateTime super.argument,
+    required (DateTime, {Sport sport}) super.argument,
   }) : super(
          retry: _never,
          name: r'matchesDayProvider',
@@ -51,7 +57,7 @@ final class MatchesDayProvider
   String toString() {
     return r'matchesDayProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -69,7 +75,7 @@ final class MatchesDayProvider
   }
 }
 
-String _$matchesDayHash() => r'30bdff99f0313d4ae0da1b9f36a1e35f61595491';
+String _$matchesDayHash() => r'ac1ed2009701c2bd28df67188adaf299a339289e';
 
 /// One local day of matches from drift, revalidated against the server (FR-046).
 ///
@@ -77,6 +83,8 @@ String _$matchesDayHash() => r'30bdff99f0313d4ae0da1b9f36a1e35f61595491';
 /// There is no automatic retry: Riverpod would keep the state `AsyncLoading` for about
 /// 38 s while it retries, hiding the error copy behind the skeleton (FR-048); the screen
 /// offers «إعادة المحاولة» instead.
+///
+/// [sport] is S13's choice (D7): football unless another sport is picked on the switcher.
 
 final class MatchesDayFamily extends $Family
     with
@@ -85,7 +93,7 @@ final class MatchesDayFamily extends $Family
           AsyncValue<SwrSnapshot<List<MatchSummary>>>,
           SwrSnapshot<List<MatchSummary>>,
           Stream<SwrSnapshot<List<MatchSummary>>>,
-          DateTime
+          (DateTime, {Sport sport})
         > {
   MatchesDayFamily._()
     : super(
@@ -102,9 +110,11 @@ final class MatchesDayFamily extends $Family
   /// There is no automatic retry: Riverpod would keep the state `AsyncLoading` for about
   /// 38 s while it retries, hiding the error copy behind the skeleton (FR-048); the screen
   /// offers «إعادة المحاولة» instead.
+  ///
+  /// [sport] is S13's choice (D7): football unless another sport is picked on the switcher.
 
-  MatchesDayProvider call(DateTime day) =>
-      MatchesDayProvider._(argument: day, from: this);
+  MatchesDayProvider call(DateTime day, {Sport sport = Sport.football}) =>
+      MatchesDayProvider._(argument: (day, sport: sport), from: this);
 
   @override
   String toString() => r'matchesDayProvider';
@@ -116,13 +126,19 @@ final class MatchesDayFamily extends $Family
 /// There is no automatic retry: Riverpod would keep the state `AsyncLoading` for about
 /// 38 s while it retries, hiding the error copy behind the skeleton (FR-048); the screen
 /// offers «إعادة المحاولة» instead.
+///
+/// [sport] is S13's choice (D7): football unless another sport is picked on the switcher.
 
 abstract class _$MatchesDay
     extends $StreamNotifier<SwrSnapshot<List<MatchSummary>>> {
-  late final _$args = ref.$arg as DateTime;
-  DateTime get day => _$args;
+  late final _$args = ref.$arg as (DateTime, {Sport sport});
+  DateTime get day => _$args.$1;
+  Sport get sport => _$args.sport;
 
-  Stream<SwrSnapshot<List<MatchSummary>>> build(DateTime day);
+  Stream<SwrSnapshot<List<MatchSummary>>> build(
+    DateTime day, {
+    Sport sport = Sport.football,
+  });
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -143,7 +159,10 @@ abstract class _$MatchesDay
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(
+      ref,
+      () => build(_$args.$1, sport: _$args.sport),
+    );
   }
 }
 
@@ -169,7 +188,7 @@ final class MatchesDayStateProvider
   /// re-reading drift or the network.
   MatchesDayStateProvider._({
     required MatchesDayStateFamily super.from,
-    required DateTime super.argument,
+    required (DateTime, {Sport sport}) super.argument,
   }) : super(
          retry: null,
          name: r'matchesDayStateProvider',
@@ -185,7 +204,7 @@ final class MatchesDayStateProvider
   String toString() {
     return r'matchesDayStateProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -195,8 +214,8 @@ final class MatchesDayStateProvider
 
   @override
   DayState create(Ref ref) {
-    final argument = this.argument as DateTime;
-    return matchesDayState(ref, argument);
+    final argument = this.argument as (DateTime, {Sport sport});
+    return matchesDayState(ref, argument.$1, sport: argument.sport);
   }
 
   /// {@macro riverpod.override_with_value}
@@ -218,7 +237,7 @@ final class MatchesDayStateProvider
   }
 }
 
-String _$matchesDayStateHash() => r'54bba6aec7b62a4962ef9b05f428e62d692320c9';
+String _$matchesDayStateHash() => r'2a58e4b50843eeacfdf46be23fcc978b05500884';
 
 /// A day's matches with the live states merged in (never a cached state as live, SC-008).
 ///
@@ -226,7 +245,7 @@ String _$matchesDayStateHash() => r'54bba6aec7b62a4962ef9b05f428e62d692320c9';
 /// re-reading drift or the network.
 
 final class MatchesDayStateFamily extends $Family
-    with $FunctionalFamilyOverride<DayState, DateTime> {
+    with $FunctionalFamilyOverride<DayState, (DateTime, {Sport sport})> {
   MatchesDayStateFamily._()
     : super(
         retry: null,
@@ -241,11 +260,105 @@ final class MatchesDayStateFamily extends $Family
   /// Merging happens here, on top of the stream, so a live update re-draws the rows without
   /// re-reading drift or the network.
 
-  MatchesDayStateProvider call(DateTime day) =>
-      MatchesDayStateProvider._(argument: day, from: this);
+  MatchesDayStateProvider call(DateTime day, {Sport sport = Sport.football}) =>
+      MatchesDayStateProvider._(argument: (day, sport: sport), from: this);
 
   @override
   String toString() => r'matchesDayStateProvider';
+}
+
+/// A local day's `meta.sports` as the last `200` for that day stored it (D7, research
+/// R5): what S2's sport switcher offers. Empty until a day has been fetched, or from a
+/// server before D7, which means football only.
+
+@ProviderFor(daySports)
+final daySportsProvider = DaySportsFamily._();
+
+/// A local day's `meta.sports` as the last `200` for that day stored it (D7, research
+/// R5): what S2's sport switcher offers. Empty until a day has been fetched, or from a
+/// server before D7, which means football only.
+
+final class DaySportsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<SportCount>>,
+          List<SportCount>,
+          Stream<List<SportCount>>
+        >
+    with $FutureModifier<List<SportCount>>, $StreamProvider<List<SportCount>> {
+  /// A local day's `meta.sports` as the last `200` for that day stored it (D7, research
+  /// R5): what S2's sport switcher offers. Empty until a day has been fetched, or from a
+  /// server before D7, which means football only.
+  DaySportsProvider._({
+    required DaySportsFamily super.from,
+    required DateTime super.argument,
+  }) : super(
+         retry: null,
+         name: r'daySportsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$daySportsHash();
+
+  @override
+  String toString() {
+    return r'daySportsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<SportCount>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<SportCount>> create(Ref ref) {
+    final argument = this.argument as DateTime;
+    return daySports(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is DaySportsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$daySportsHash() => r'f1bbcf3396086a34ae8fbe51e1acc901475e32c4';
+
+/// A local day's `meta.sports` as the last `200` for that day stored it (D7, research
+/// R5): what S2's sport switcher offers. Empty until a day has been fetched, or from a
+/// server before D7, which means football only.
+
+final class DaySportsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<SportCount>>, DateTime> {
+  DaySportsFamily._()
+    : super(
+        retry: null,
+        name: r'daySportsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// A local day's `meta.sports` as the last `200` for that day stored it (D7, research
+  /// R5): what S2's sport switcher offers. Empty until a day has been fetched, or from a
+  /// server before D7, which means football only.
+
+  DaySportsProvider call(DateTime day) =>
+      DaySportsProvider._(argument: day, from: this);
+
+  @override
+  String toString() => r'daySportsProvider';
 }
 
 /// The local days S2 pages through, with the today they hang on.

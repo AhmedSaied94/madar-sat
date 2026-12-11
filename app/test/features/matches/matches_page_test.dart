@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:madar_sat/core/db/app_database.dart';
+import 'package:madar_sat/core/db/database_provider.dart';
 import 'package:madar_sat/core/format/bidi.dart';
 import 'package:madar_sat/core/format/clock.dart';
 import 'package:madar_sat/core/format/local_day.dart';
@@ -243,6 +244,8 @@ class _Harness {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          // S2 reads the day's `meta.sports` from drift (D7, S13): the same database.
+          appDatabaseProvider.overrideWithValue(database),
           swrRepositoryProvider.overrideWithValue(repository),
           clockProvider.overrideWithValue(() => clock),
           liveFetcherProvider.overrideWithValue(() async {

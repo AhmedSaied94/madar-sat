@@ -8,6 +8,7 @@ import 'package:madar_sat/core/db/app_database.dart';
 import 'package:madar_sat/core/network/api_failure.dart';
 import 'package:madar_sat/core/network/etag_interceptor.dart';
 import 'package:madar_sat/core/network/generated/models/match_summary.dart';
+import 'package:madar_sat/core/network/generated/models/sport.dart';
 import 'package:madar_sat/core/network/swr_repository.dart';
 
 import '../../fixtures/fake_http_adapter.dart';
@@ -573,6 +574,7 @@ class _FailingWrites extends AppDatabase {
     List<MatchSummary> rows, {
     required String? etag,
     required DateTime fetchedAt,
+    Sport sport = Sport.football,
     String? windowKey,
   }) async =>
       throw StateError('disk full');

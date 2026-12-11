@@ -26,6 +26,11 @@ abstract final class DocumentKeys {
 
   static String satelliteChannels(int satelliteId) => 'satellite:$satelliteId:channels';
 
+  /// A local day's `meta.sports` from `/v1/matches` (D7, research R5): which sports have
+  /// matches that day, so S2 knows whether to show its sport switcher. Keyed under
+  /// `matches:<day>:` so it is pruned with the day.
+  static String daySports(DateTime day) => 'matches:${LocalDays.key(day)}:sports';
+
   /// S14's commentator sheet: the profile and the upcoming matches (D7, research R12).
   static String commentator(int id) => 'commentator:$id';
 

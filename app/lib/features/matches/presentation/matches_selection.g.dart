@@ -45,7 +45,7 @@ final class MatchesSelectionNotifierProvider
 }
 
 String _$matchesSelectionNotifierHash() =>
-    r'6fe533f9d8e355daa649dfac1343cb8ec279a847';
+    r'dba33723b184f39467bdcff554ef93187b7e2c8d';
 
 /// Lives as long as the screen does: leaving S2 for a root tab starts again on today.
 

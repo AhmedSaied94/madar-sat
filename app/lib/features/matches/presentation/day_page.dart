@@ -6,12 +6,14 @@ import '../../../core/format/clock.dart';
 import '../../../core/l10n/error_copy.dart';
 import '../../../core/network/api_failure.dart';
 import '../../../core/network/generated/models/match_summary.dart';
+import '../../../core/network/generated/models/sport.dart';
 import '../../../core/theme/madar_tokens.dart';
 import '../../../design/components/empty_state.dart';
 import '../../../design/components/skeleton.dart';
 import '../../../design/components/stale_hint.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/matches_providers.dart';
+import '../domain/day_sports.dart';
 import '../domain/matches_day.dart';
 import 'match_group_section.dart';
 import 'matches_selection.dart';
@@ -21,18 +23,30 @@ import 'matches_selection.dart';
 /// It reads its own day, so a swipe builds only the neighbour it reveals. Every state
 /// except the skeleton is a scrollable, so pulling down revalidates in all of them.
 class DayPage extends ConsumerWidget {
-  const DayPage({super.key, required this.day, required this.filter});
+  const DayPage({
+    super.key,
+    required this.day,
+    required this.filter,
+    this.sport = Sport.football,
+  });
 
   final DateTime day;
   final MatchesFilter filter;
 
+  /// The sport chosen on S13's switcher. This day is listed in it only when it offers it
+  /// (`DaySports.effective`), so a neighbour day without it shows football.
+  final Sport sport;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.madarColors;
-    return switch (ref.watch(matchesDayStateProvider(day))) {
+    final sports = ref.watch(daySportsProvider(day)).value ?? const <SportCount>[];
+    final shown = DaySports.effective(sport, sports);
+    final source = matchesDayProvider(day, sport: shown);
+    return switch (ref.watch(matchesDayStateProvider(day, sport: shown))) {
       DayLoading() => const Skeleton(),
       DayFailed(:final failure, :final isRetrying) => _Pullable(
-          onRefresh: () => ref.read(matchesDayProvider(day).notifier).refresh(),
+          onRefresh: () => ref.read(source.notifier).refresh(),
           color: colors.textPrimary,
           background: colors.surface2,
           slivers: [
@@ -40,13 +54,13 @@ class DayPage extends ConsumerWidget {
               hasScrollBody: false,
               child: _FailedState(
                 failure: failure,
-                onRetry: isRetrying ? null : () => ref.invalidate(matchesDayProvider(day)),
+                onRetry: isRetrying ? null : () => ref.invalidate(source),
               ),
             ),
           ],
         ),
       DayLoaded(:final view) => _Pullable(
-          onRefresh: () => ref.read(matchesDayProvider(day).notifier).refresh(),
+          onRefresh: () => ref.read(source.notifier).refresh(),
           color: colors.textPrimary,
           background: colors.surface2,
           slivers: _loadedSlivers(context, ref, view),

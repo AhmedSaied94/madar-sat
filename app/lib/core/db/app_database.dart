@@ -120,6 +120,17 @@ class SyncState extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
+/// The `match_windows` keys (research R25, data-model "Drift"): the local day, then
+/// `|sport=<s>` for a sport other than football (D7), then `|<ids>` for the satellite
+/// ranking the day was fetched with (M-R1-5). Football's keys are what they were before D7.
+abstract final class MatchWindowKeys {
+  static String of(DateTime day, {Sport sport = Sport.football, String ranking = ''}) {
+    final sportPart = sport == Sport.football || sport.json == null ? '' : '|sport=${sport.json}';
+    final rankingPart = ranking.isEmpty ? '' : '|$ranking';
+    return '${LocalDays.key(day)}$sportPart$rankingPart';
+  }
+}
+
 /// Every satellite carriage on every satellite, filled by `/v1/channels/sync` (D7,
 /// data-model "Drift", research R11): what S5.2 lists and what S6 falls back to offline.
 ///
@@ -312,43 +323,60 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// The cached rows of the local [day]: kickoffs inside its UTC window, plus matches with
-  /// no kickoff whose date is that day.
-  Future<List<MatchSummary>> readDay(DateTime day) async {
+  /// no kickoff whose date is that day. Only [sport]'s rows: S2 lists one sport at a time
+  /// (D7, S13), and football is what it shows unless another sport is chosen.
+  Future<List<MatchSummary>> readDay(DateTime day, {Sport sport = Sport.football}) async {
     final window = dayWindow(day);
     final key = LocalDays.key(day);
     final query = select(matches)
-      ..where((t) => _inDay(t, window, key))
+      ..where((t) => _inDay(t, window, key) & t.sport.equals(_sportName(sport)))
       ..orderBy([(t) => OrderingTerm.asc(t.kickoffAt), (t) => OrderingTerm.asc(t.id)]);
     return (await query.get()).map(_fromRow).toList(growable: false);
   }
 
-  /// Replaces the local [day]'s rows and its ETag in one transaction (R25).
+  /// Replaces the local [day]'s rows of [sport] and their ETag in one transaction (R25).
   ///
-  /// Only that day's rows are removed; rows of other days stay. A match that moved to
-  /// another day is simply overwritten by id when that day is fetched.
+  /// Only that day's rows of that sport are removed; rows of other days, and the day's
+  /// other sports (D7, S13), stay. A match that moved to another day is simply overwritten
+  /// by id when that day is fetched.
   Future<void> replaceDay(
     DateTime day,
     List<MatchSummary> rows, {
     required String? etag,
     required DateTime fetchedAt,
     String? windowKey,
+    Sport sport = Sport.football,
   }) {
     final window = dayWindow(day);
     final key = LocalDays.key(day);
+    final sportName = _sportName(sport);
     // Under [windowKey], which is the day alone or the day with the ranking it was fetched
-    // for (M-R1-5). The rows belong to that answer, so no other ETag may confirm them.
-    final etagKey = windowKey ?? key;
+    // for (M-R1-5), plus `|sport=<s>` for another sport. The rows belong to that answer, so
+    // no other ETag may confirm them.
+    final etagKey = windowKey ?? MatchWindowKeys.of(day, sport: sport);
+    final sportPrefix = '$key|sport=';
     return transaction(() async {
-      await (delete(matches)..where((t) => _inDay(t, window, key))).go();
+      await (delete(matches)..where((t) => _inDay(t, window, key) & t.sport.equals(sportName)))
+          .go();
       await batch((batch) {
         batch.insertAllOnConflictUpdate(matches, rows.map(_toRow).toList());
       });
+      // This sport's windows of the day only: football's are the day and the day with a
+      // ranking, another sport's carry `|sport=<s>`.
       await (delete(matchWindows)
-            ..where((t) => t.day.equals(key) | t.day.like('$key|%')))
+            ..where(
+              (t) => sport == Sport.football
+                  ? t.day.equals(key) |
+                      (t.day.like('$key|%') & t.day.like('$sportPrefix%').not())
+                  : t.day.equals('$sportPrefix$sportName') |
+                      t.day.like('$sportPrefix$sportName|%'),
+            ))
           .go();
       await _writeWindow(etagKey, etag, fetchedAt);
     });
   }
+
+  static String _sportName(Sport sport) => sport.json ?? Sport.football.json!;
 
   Future<CachedWindow?> windowFor(String day) async {
     final row = await (select(matchWindows)..where((t) => t.day.equals(day))).getSingleOrNull();

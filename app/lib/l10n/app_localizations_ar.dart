@@ -1382,13 +1382,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sportFootball => 'كرة القدم';
 
   @override
-  String get sportBasketball => 'السلة';
+  String get sportBasketball => 'كرة السلة';
 
   @override
-  String get sportHandball => 'اليد';
+  String get sportHandball => 'كرة اليد';
 
   @override
-  String get sportVolleyball => 'الطائرة';
+  String get sportVolleyball => 'الكرة الطائرة';
 
   @override
   String get sportTennis => 'التنس';

@@ -1,9 +1,12 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/db/database_provider.dart';
 import '../../../core/format/clock.dart';
 import '../../../core/network/api_failure.dart';
 import '../../../core/settings/settings_providers.dart';
+import '../../../core/network/day_sports.dart';
 import '../../../core/network/generated/models/match_summary.dart';
+import '../../../core/network/generated/models/sport.dart';
 import '../../../core/network/swr_providers.dart';
 import '../../../core/network/swr_repository.dart';
 import '../../live/live_merge.dart';
@@ -19,6 +22,8 @@ part 'matches_providers.g.dart';
 /// There is no automatic retry: Riverpod would keep the state `AsyncLoading` for about
 /// 38 s while it retries, hiding the error copy behind the skeleton (FR-048); the screen
 /// offers «إعادة المحاولة» instead.
+///
+/// [sport] is S13's choice (D7): football unless another sport is picked on the switcher.
 @Riverpod(retry: _never)
 class MatchesDay extends _$MatchesDay {
   /// The chosen satellites, which rank S2's channel line the same way S3–S5 do (M-R1-5).
@@ -26,10 +31,14 @@ class MatchesDay extends _$MatchesDay {
   Set<int> get _mySatellites => ref.read(chosenSatelliteIdsProvider) ?? const {};
 
   @override
-  Stream<SwrSnapshot<List<MatchSummary>>> build(DateTime day) =>
+  Stream<SwrSnapshot<List<MatchSummary>>> build(
+    DateTime day, {
+    Sport sport = Sport.football,
+  }) =>
       ref.watch(swrRepositoryProvider).watchDay(
             day,
             mySatelliteIds: ref.watch(chosenSatelliteIdsProvider) ?? const {},
+            sport: sport,
           );
 
   /// The poll: read the day again. The provider's stream revalidates with `If-None-Match`,
@@ -43,7 +52,7 @@ class MatchesDay extends _$MatchesDay {
     try {
       await ref
           .read(swrRepositoryProvider)
-          .watchDay(day, mySatelliteIds: _mySatellites)
+          .watchDay(day, mySatelliteIds: _mySatellites, sport: sport)
           .drain<void>();
     } on ApiFailure {
       // Shown by the day's state below: with a cache it keeps its rows and its age, without
@@ -89,8 +98,8 @@ class DayLoaded extends DayState {
 /// Merging happens here, on top of the stream, so a live update re-draws the rows without
 /// re-reading drift or the network.
 @riverpod
-DayState matchesDayState(Ref ref, DateTime day) {
-  final source = ref.watch(matchesDayProvider(day));
+DayState matchesDayState(Ref ref, DateTime day, {Sport sport = Sport.football}) {
+  final source = ref.watch(matchesDayProvider(day, sport: sport));
   final live = ref.watch(liveStatesProvider);
   // The chosen zone decides which day a kickoff falls in (M-R1-6).
   final zone = ref.watch(appZoneProvider);
@@ -118,6 +127,15 @@ DayState matchesDayState(Ref ref, DateTime day) {
   }
   return const DayLoading();
 }
+
+/// A local day's `meta.sports` as the last `200` for that day stored it (D7, research
+/// R5): what S2's sport switcher offers. Empty until a day has been fetched, or from a
+/// server before D7, which means football only.
+@riverpod
+Stream<List<SportCount>> daySports(Ref ref, DateTime day) => ref
+    .watch(appDatabaseProvider)
+    .watchDocument(DocumentKeys.daySports(day))
+    .map((document) => DaySportsCodec.decode(document?.body));
 
 /// The local days S2 pages through, with the today they hang on.
 ///
