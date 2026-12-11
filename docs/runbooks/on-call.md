@@ -37,15 +37,25 @@ mirror, and imports run unattended. None of the fixes below is destructive; the 
 
 ## 1. Read the alert first
 
-| Message | Comes from | Means |
-| --- | --- | --- |
-| `🔴 <name> is down` (Telegram, from Kuma) | Uptime Kuma | The monitor's own check failed, or a push monitor stopped pushing. The interval is what told it: an HTTP monitor fails on its next poll, a push monitor after 300 s (workers) or 25 h (backups). |
-| `⛔ المصدر ‹name› متوقف بعد ‹N› محاولات فاشلة` | `app.adapters.alerts` | The breaker opened: N consecutive failed runs ([source-alerts.md](source-alerts.md#-المصدر-name-متوقف-بعد-n-محاولات-فاشلة)). |
-| `⚠️ المصدر ‹name› لم يجد أي عناصر` | `app.adapters.alerts` | A run succeeded but found nothing, at most once per source per Cairo day ([source-alerts.md](source-alerts.md#️-المصدر-name-لم-يجد-أي-عناصر)). |
+Every alert has a severity (D7 FR-040): **critical** rings, **warning** arrives silently, **info**
+waits for the next morning's «ملخص التنبيهات» digest. §3 gives each alert's severity, and
+[source-alerts.md](source-alerts.md#severities-and-the-morning-digest) explains the digest.
+
+| Message | Severity | Comes from | Means |
+| --- | --- | --- | --- |
+| `🔴 <name> is down` (Telegram, from Kuma) | critical; warning for `scrape-home` | Uptime Kuma | The monitor's own check failed, or a push monitor stopped pushing. The interval is what told it: an HTTP monitor fails on its next poll, a push monitor after 300 s (workers) or 25 h (backups). Its `🟢 … is UP` follows the same notification, so it rings too ([uptime-kuma.md §2](uptime-kuma.md#2-the-telegram-notification)). |
+| `⛔ كل مصادر المباريات متوقفة (…)` | critical | `app.adapters.health` | All three fixture sources' breakers are open ([source-alerts.md](source-alerts.md#-كل-مصادر-المباريات-متوقفة-ysscores-وlivesoccertv-وyallakora)). |
+| `⛔ المصدر ‹name› متوقف بعد ‹N› محاولات فاشلة` | warning | `app.adapters.health` | The breaker opened: N consecutive failed runs ([source-alerts.md](source-alerts.md#-المصدر-name-متوقف-بعد-n-محاولات-فاشلة)). |
+| `⚠️ المصدر ‹name› لم يجد أي عناصر` | warning | `app.adapters.health` | A run succeeded but found nothing, at most once per source per Cairo day ([source-alerts.md](source-alerts.md#️-المصدر-name-لم-يجد-أي-عناصر)). |
+| `ملخص التنبيهات · <date>` | info (posted silently) | `ops.alert_digest` | Yesterday's recoveries («عاد…», «✅…»), once at 05:30 UTC. |
 
 Kuma is the only thing that fires when a whole host or queue is silent; the Telegram messages only
 cover one source. If both arrive, work the Kuma one first: a dead worker explains the sources it
 served.
+
+**Until Lane B1's D7 T030 is deployed**, the live poller's and the pushes' alerts don't name a
+severity yet, so they arrive as silent warnings, `both_down` and `push` included. Watch the chat
+rather than waiting for a sound in that window.
 
 ## 2. Where the logs are
 
@@ -64,27 +74,29 @@ Every service logs JSON with a `ts`, and the importers add `source` and `run`. `
 
 ## 3. The alerts
 
-| Alert | What it means | First check | Fix |
-| --- | --- | --- | --- |
-| `api-public` | Caddy, the public app or the database connection is down; every app read fails | `curl -fsS https://api.$VPS1_IP/healthz` and `dc ps` on VPS-1; the log line names the failing dependency | [deploy-and-rollback.md](deploy-and-rollback.md#roll-back) if the last deploy did it, [workers.md](workers.md) if PostgreSQL or Redis is unhealthy |
-| `media` | Caddy's `/srv/media` or the disk; channel logos and match images stop loading | `curl -sI https://media.$VPS1_IP.sslip.io/logo/<xx>/<a known file>.webp`; `df -h /srv/media` | [workers.md](workers.md#worker-media) for the rehoster, [backups.md](backups.md) for the disk |
-| `pwa` | Firebase Hosting does not serve the live shell | `curl -sI https://<PWA_HOST>/index.html` | [pwa-release.md](pwa-release.md#roll-back-the-live-channel): the previous release is one Firebase rollback away |
-| `pwa-mirror` | Caddy's `/srv/app-mirror` or `release-check.txt` is missing, so first loads fall back to Firebase (the Spark quota) | `curl -s https://app.$VPS1_IP/release-check.txt` and compare with `release.json` on the live channel | [pwa-release.md](pwa-release.md#check-the-mirror); if the folder is gone, re-run the release job for that tag |
-| `celery-maintenance`, `celery-imports`, `celery-notifications`, `celery-live` | That queue has no worker, so its tasks pile up in Redis | `dc ps` on VPS-2, then `dc logs --tail 100 <the worker>` | [workers.md](workers.md#deploy-vps-2); a stopped `beat` alone shows as `celery-maintenance` and nothing scheduled |
-| `backup-db` | Last night's database backup did not report | `systemctl list-timers 'backup-*'`; `journalctl -u backup-db.service -n 50`; `restic snapshots --tag db --latest 3` | [backups.md](backups.md#run-one-by-hand). A backup with no push URL now refuses to run, so an empty `KUMA_PUSH_URL_BACKUP_DB` is the first thing to check |
-| `backup-media`, `backup-media-weekly` | The media mirror or the weekly snapshot did not report | The same journal check on VPS-1, plus `/srv/media` free space | [backups.md](backups.md#run-one-by-hand) |
-| `⛔ المصدر ‹name›` | The source failed N times in a row and is paused | `import_runs` for that source, then the run's `log` | [source-alerts.md](source-alerts.md) (the breaker section): fix or wait, then resume in A13. If it is a blocked host, [§4](#4-a-source-is-blocked) |
-| `تغيّر شكل صفحة ‹source›` | A live page failed validation, so that source is out and users stay on the others or the clock | `live_problems`, then the saved page in `raw_ref` | [live-poller.md](live-poller.md#updating-a-parser-from-a-saved-page): not urgent; a parser fix from the saved page |
-| `ظهرت حالة غير معروفة في ‹source›` | A live row has a status nobody has seen, likely extra time or penalties. The source stays in use, and that status is left out | `unknown_statuses` in the latest `live_poller` run's `log`, then the saved page in `raw_ref` | [live-poller.md](live-poller.md#updating-a-parser-from-a-saved-page): add the wording within 5 days, before the page is pruned |
-| `المصدر ‹source› متوقف`, `كل المصادر المفعّلة متوقفة` | A live source failed `LIVE_DOWN_AFTER_FAILURES` cycles, or all enabled ones are unusable and matches are on the clock | `live_source_state` and the `live_poller` runs' `error` | [live-poller.md](live-poller.md): closes by itself; blocks are never worked around |
-| `المصادر مختلفة على نتيجة المباراة ‹id›` | Usable scores differed past the wait, or when the match finished; the accepted score stays | `match_source_readings` for that match, against the broadcast | [live-poller.md](live-poller.md#full-time): a manual status in A3 if needed |
-| `المباراة ‹id› بلا قراءة حديثة` | The watchdog moved a `feed` row to the clock. Several at once: `worker-live` stopped. Postponed matches never send this, and neither does a row past kickoff + 150 min that reached its second half | `dc ps worker-live`, `dc logs --tail 200 worker-live` | [live-poller.md](live-poller.md) |
-| `أُنهيت المباراة ‹id› عند الحد الزمني` | No source closed the match, so the watchdog finished it on its last score | The score against another source | [live-poller.md](live-poller.md#stuck-matches): correct it in A3 if needed |
-| `توقف التسجيل قبل نهايته`, `التسجيل: …` | A `capture-live` run stopped, or a source failed or went quiet during it. Only during a capture, and users aren't affected | `docker logs madar-capture`, `df -h /srv/raw` | [live-poller.md](live-poller.md#the-capture) |
-| `تغيّر ملف robots.txt للموقع ‹host›` | A site's rules differ from the committed copy | The diff against `backend/app/live/robots/` | [live-poller.md](live-poller.md): update the deny list |
-| `⚠️ المصدر ‹name›` | A run succeeded and found nothing | The same `report runs` output, and the source's page by hand | [source-alerts.md](source-alerts.md) (the zero-items section): a layout change is a parser fix with a saved-page test |
-| A slot is missing in `report runs` | The schedule fired but no run row exists: the queue had no consumer, or the fetch never reached `ingest` | `dc logs worker-imports beat` for `scheduled`/`skipped`, and whether it names `scrape_home` | [§4](#4-a-source-is-blocked) |
-| A run is `stopped` | It stopped on purpose and sent nothing: `budget_reached` or `not_configured` (D6 FR-035). No alert is sent, and it is not a gap in `report runs` | `import_runs.error` for that source, and `API_FOOTBALL_KEY` on VPS-2 | [source-alerts.md](source-alerts.md#a-stopped-run-is-not-an-alert): set the key or wait for the provider's reset. `budget_unreadable` is a real failure (Redis) |
+| Alert | Severity | What it means | First check | Fix |
+| --- | --- | --- | --- | --- |
+| `api-public` | critical | Caddy, the public app or the database connection is down; every app read fails | `curl -fsS https://api.$VPS1_IP/healthz` and `dc ps` on VPS-1; the log line names the failing dependency | [deploy-and-rollback.md](deploy-and-rollback.md#roll-back) if the last deploy did it, [workers.md](workers.md) if PostgreSQL or Redis is unhealthy |
+| `media` | critical | Caddy's `/srv/media` or the disk; channel logos and match images stop loading | `curl -sI https://media.$VPS1_IP.sslip.io/logo/<xx>/<a known file>.webp`; `df -h /srv/media` | [workers.md](workers.md#worker-media) for the rehoster, [backups.md](backups.md) for the disk |
+| `pwa` | critical | Firebase Hosting does not serve the live shell | `curl -sI https://<PWA_HOST>/index.html` | [pwa-release.md](pwa-release.md#roll-back-the-live-channel): the previous release is one Firebase rollback away |
+| `pwa-mirror` | critical | Caddy's `/srv/app-mirror` or `release-check.txt` is missing, so first loads fall back to Firebase (the Spark quota) | `curl -s https://app.$VPS1_IP/release-check.txt` and compare with `release.json` on the live channel | [pwa-release.md](pwa-release.md#check-the-mirror); if the folder is gone, re-run the release job for that tag |
+| `scrape-home` | warning (Kuma's silent notification) | The home box's `scrape_home` queue isn't draining, so ysscores and LiveSoccerTV fetches wait | `scrape-home`'s `msg` in Kuma (the count), then the box's worker | [home-box.md](home-box.md#when-the-worker-hangs), or move the fetch ([§4](#4-a-source-is-blocked)) |
+| `celery-maintenance`, `celery-imports`, `celery-notifications`, `celery-live` | critical | That queue has no worker, so its tasks pile up in Redis | `dc ps` on VPS-2, then `dc logs --tail 100 <the worker>` | [workers.md](workers.md#deploy-vps-2); a stopped `beat` alone shows as `celery-maintenance` and nothing scheduled |
+| `backup-db` | critical | Last night's database backup did not report | `systemctl list-timers 'backup-*'`; `journalctl -u backup-db.service -n 50`; `restic snapshots --tag db --latest 3` | [backups.md](backups.md#run-one-by-hand). A backup with no push URL now refuses to run, so an empty `KUMA_PUSH_URL_BACKUP_DB` is the first thing to check |
+| `backup-media`, `backup-media-weekly` | critical | The media mirror or the weekly snapshot did not report | The same journal check on VPS-1, plus `/srv/media` free space | [backups.md](backups.md#run-one-by-hand) |
+| `⛔ المصدر ‹name›` | warning | The source failed N times in a row and is paused | `import_runs` for that source, then the run's `log` | [source-alerts.md](source-alerts.md) (the breaker section): fix or wait, then resume in A13. If it is a blocked host, [§4](#4-a-source-is-blocked) |
+| `⛔ كل مصادر المباريات متوقفة` | **critical** | The breakers of `ysscores`, `livesoccertv` and `yallakora` are all open: no new match, kickoff or channel link arrives | `select name, breaker_opened_at from sources where name in ('ysscores', 'livesoccertv', 'yallakora')` | [source-alerts.md](source-alerts.md#-كل-مصادر-المباريات-متوقفة-ysscores-وlivesoccertv-وyallakora): fix and resume the quickest one in A13; its first run with items closes the problem |
+| `تغيّر شكل صفحة ‹source›` | warning | A live page failed validation, so that source is out and users stay on the others or the clock | `live_problems`, then the saved page in `raw_ref` | [live-poller.md](live-poller.md#updating-a-parser-from-a-saved-page): not urgent; a parser fix from the saved page |
+| `ظهرت حالة غير معروفة في ‹source›` | warning | A live row has a status nobody has seen, likely extra time or penalties. The source stays in use, and that status is left out | `unknown_statuses` in the latest `live_poller` run's `log`, then the saved page in `raw_ref` | [live-poller.md](live-poller.md#updating-a-parser-from-a-saved-page): add the wording within 5 days, before the page is pruned |
+| `المصدر ‹source› متوقف`, `كل المصادر المفعّلة متوقفة` | warning; **critical** for `كل المصادر المفعّلة متوقفة` | A live source failed `LIVE_DOWN_AFTER_FAILURES` cycles, or all enabled ones are unusable and matches are on the clock | `live_source_state` and the `live_poller` runs' `error` | [live-poller.md](live-poller.md): closes by itself; blocks are never worked around |
+| `المصادر مختلفة على نتيجة المباراة ‹id›` | warning | Usable scores differed past the wait, or when the match finished; the accepted score stays | `match_source_readings` for that match, against the broadcast | [live-poller.md](live-poller.md#full-time): a manual status in A3 if needed |
+| `المباراة ‹id› بلا قراءة حديثة` | warning | The watchdog moved a `feed` row to the clock. Several at once: `worker-live` stopped. Postponed matches never send this, and neither does a row past kickoff + 150 min that reached its second half | `dc ps worker-live`, `dc logs --tail 200 worker-live` | [live-poller.md](live-poller.md) |
+| `أُنهيت المباراة ‹id› عند الحد الزمني` | warning | No source closed the match, so the watchdog finished it on its last score | The score against another source | [live-poller.md](live-poller.md#stuck-matches): correct it in A3 if needed |
+| `توقف التسجيل قبل نهايته`, `التسجيل: …` | warning; info for the start, the end and a source that returns | A `capture-live` run stopped, or a source failed or went quiet during it. Only during a capture, and users aren't affected | `docker logs madar-capture`, `df -h /srv/raw` | [live-poller.md](live-poller.md#the-capture) |
+| `تغيّر ملف robots.txt للموقع ‹host›` | warning | A site's rules differ from the committed copy | The diff against `backend/app/live/robots/` | [live-poller.md](live-poller.md): update the deny list |
+| `⚠️ المصدر ‹name›` | warning | A run succeeded and found nothing | The same `report runs` output, and the source's page by hand | [source-alerts.md](source-alerts.md) (the zero-items section): a layout change is a parser fix with a saved-page test |
+| A slot is missing in `report runs` | none: not an alert | The schedule fired but no run row exists: the queue had no consumer, or the fetch never reached `ingest` | `dc logs worker-imports beat` for `scheduled`/`skipped`, and whether it names `scrape_home` | [§4](#4-a-source-is-blocked) |
+| A run is `stopped` | none: no alert is sent | It stopped on purpose and sent nothing: `budget_reached` or `not_configured` (D6 FR-035). No alert is sent, and it is not a gap in `report runs` | `import_runs.error` for that source, and `API_FOOTBALL_KEY` on VPS-2 | [source-alerts.md](source-alerts.md#a-stopped-run-is-not-an-alert): set the key or wait for the provider's reset. `budget_unreadable` is a real failure (Redis) |
 
 The report is the evidence for the last two rows:
 
@@ -99,7 +111,8 @@ an audited «تشغيل الآن» or resume queued that run. Both are explained
 ## 3b. A push row failed
 
 A notification delivery problem opens the `push` problem in `live_problems`, so it reaches the same
-alert channel: one alert when it opens, one when it closes. It opens when a row ends `failed`, or when
+alert channel: one **critical** alert when it opens, and one info line in the next digest when it
+closes. It opens when a row ends `failed`, or when
 a finished row with at least 10 devices had more than 20 % failures, and closes on the next finished row
 under that rate. A test send and a cancelled row never alert, and a dead token is not a failure.
 
