@@ -26,7 +26,6 @@ import 'package:madar_sat/design/components/segmented.dart';
 import 'package:madar_sat/design/components/skeleton.dart';
 import 'package:madar_sat/design/components/stale_hint.dart';
 import 'package:madar_sat/features/frequencies/data/channel_sync.dart';
-import 'package:madar_sat/features/frequencies/data/channel_sync_api.dart';
 import 'package:madar_sat/features/frequencies/presentation/frequencies_page.dart';
 import 'package:madar_sat/features/frequencies/presentation/satellite_card.dart';
 import 'package:madar_sat/features/frequencies/presentation/satellite_channels_page.dart';
@@ -876,8 +875,8 @@ void main() {
     /// Badr (5) one sports channel. Nothing comes from `/v1/satellites/{id}/channels`.
     Future<void> seedTable(_Env env, {Duration age = Duration.zero}) {
       final at = env.clock.subtract(age).toUtc();
-      SyncedCarriage row(int id, String name, int satelliteId, int mhz, {Category? category, Access access = Access.encrypted}) =>
-          SyncedCarriage(
+      SyncCarriage row(int id, String name, int satelliteId, int mhz, {Category? category, Access access = Access.encrypted}) =>
+          SyncCarriage(
             id: id,
             name: name,
             displayName: null,

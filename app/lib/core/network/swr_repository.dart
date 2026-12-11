@@ -308,6 +308,54 @@ class SwrRepository {
         encode: _encodeList,
       );
 
+  /// One page of `GET /v1/channels/sync` (D7, research R11), sent with [etag] as
+  /// `If-None-Match`. Not cached here: `ChannelSync` writes each page to `carriages` with its
+  /// cursor and ETag. `meta.next_cursor` and `meta.more` are read from the envelope's meta,
+  /// which the contract leaves untyped.
+  ///
+  /// Null for a `304`. A failure throws `ApiFailure`, `sync_reset` included; a `200`
+  /// without a cursor in its meta is a failure too, since nothing could be stored after it.
+  Future<ChannelSyncAnswer?> fetchChannelSyncPage({String? cursor, String? etag}) async {
+    Object? meta;
+    final fetched = await _conditional<ChannelSyncPage, EnvelopeChannelSyncPage>(
+      etag: etag,
+      send: (client) => client.syncChannelsV1ChannelsSyncGet(cursor: cursor),
+      unwrap: (envelope) {
+        meta = envelope.meta;
+        return _dataOf(envelope.success, envelope.error, envelope.data);
+      },
+    );
+    if (fetched.notModified) return null;
+    final (nextCursor, more) = switch (meta) {
+      {'next_cursor': final String next, 'more': final bool more} => (next, more),
+      _ => throw const ApiFailure(),
+    };
+    return (page: fetched.value!, nextCursor: nextCursor, more: more, etag: fetched.etag);
+  }
+
+  /// `GET /v1/search?q` (D7, S14): every kind at its default 5 hits. Never cached, like
+  /// S1.2's team search, so no ETag is sent. Throws `ApiFailure`
+  /// (`search_query_invalid`, offline, ...).
+  Future<SearchResults> search(String query) async {
+    final _Fetched<SearchResults> fetched;
+    try {
+      fetched = await _conditional<SearchResults, EnvelopeSearchResults>(
+        etag: null,
+        send: (client) => client.searchV1SearchGet(q: query),
+        unwrap: (envelope) => _dataOf(envelope.success, envelope.error, envelope.data),
+      );
+    } on ApiFailure {
+      rethrow;
+    } catch (error, stackTrace) {
+      // A body the models cannot read (the contract moved on) is a failure S14 can show.
+      _log('searching failed', error, stackTrace);
+      throw const ApiFailure();
+    }
+    // Nothing was sent to be confirmed, so a `304` here is not an answer.
+    if (fetched.notModified) throw const ApiFailure();
+    return fetched.value!;
+  }
+
   /// The shared document path: emit the cached body, revalidate it, then emit the answer.
   /// [decode] runs on the cached body and [encode] writes the fresh one, so a body the
   /// current models cannot read is refetched instead of breaking the screen.
@@ -488,6 +536,10 @@ class _ConditionalEtag extends Interceptor {
 }
 
 /// What a conditional GET produced.
+/// One `/v1/channels/sync` page with what its envelope says around it: the cursor to send
+/// next (`meta.next_cursor`), whether to call again now (`meta.more`) and its `ETag`.
+typedef ChannelSyncAnswer = ({ChannelSyncPage page, String nextCursor, bool more, String? etag});
+
 class _Fetched<T> {
   const _Fetched.notModified()
       : notModified = true,

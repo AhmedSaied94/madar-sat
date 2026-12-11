@@ -8,20 +8,17 @@ part of 'search_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// S14's `/v1/search`. Tests override it with a fake; T071 points it at the generated
-/// client.
+/// S14's `/v1/search` through the generated client. Tests override it with a fake.
 
 @ProviderFor(searchApi)
 final searchApiProvider = SearchApiProvider._();
 
-/// S14's `/v1/search`. Tests override it with a fake; T071 points it at the generated
-/// client.
+/// S14's `/v1/search` through the generated client. Tests override it with a fake.
 
 final class SearchApiProvider
     extends $FunctionalProvider<SearchApi, SearchApi, SearchApi>
     with $Provider<SearchApi> {
-  /// S14's `/v1/search`. Tests override it with a fake; T071 points it at the generated
-  /// client.
+  /// S14's `/v1/search` through the generated client. Tests override it with a fake.
   SearchApiProvider._()
     : super(
         from: null,
@@ -55,7 +52,7 @@ final class SearchApiProvider
   }
 }
 
-String _$searchApiHash() => r'4ea1598583f22eb5246201ed7fc345a48dbf7179';
+String _$searchApiHash() => r'05ffe12714f0a9e7f2b2f6923d7fc298a5f994ed';
 
 /// One query's answer. Results are an online feature and never stored in drift
 /// (contracts/app-screens.md "Caching"), like S1.2's team search. No automatic retry: the

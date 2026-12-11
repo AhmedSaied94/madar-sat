@@ -8,29 +8,17 @@ part of 'channel_sync_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// `GET /v1/channels/sync` through the generated client.
-///
-/// Until B1's contract is merged and the client regenerated (tasks T026, T071) the operation
-/// is not in `MadarApiClient`, so this stand-in answers every call with a failure: the table
-/// stays empty and S5.2 and S6 keep their network documents, exactly as before D7.
+/// `GET /v1/channels/sync` through the generated client. Tests override it with a fake.
 
 @ProviderFor(channelSyncApi)
 final channelSyncApiProvider = ChannelSyncApiProvider._();
 
-/// `GET /v1/channels/sync` through the generated client.
-///
-/// Until B1's contract is merged and the client regenerated (tasks T026, T071) the operation
-/// is not in `MadarApiClient`, so this stand-in answers every call with a failure: the table
-/// stays empty and S5.2 and S6 keep their network documents, exactly as before D7.
+/// `GET /v1/channels/sync` through the generated client. Tests override it with a fake.
 
 final class ChannelSyncApiProvider
     extends $FunctionalProvider<ChannelSyncApi, ChannelSyncApi, ChannelSyncApi>
     with $Provider<ChannelSyncApi> {
-  /// `GET /v1/channels/sync` through the generated client.
-  ///
-  /// Until B1's contract is merged and the client regenerated (tasks T026, T071) the operation
-  /// is not in `MadarApiClient`, so this stand-in answers every call with a failure: the table
-  /// stays empty and S5.2 and S6 keep their network documents, exactly as before D7.
+  /// `GET /v1/channels/sync` through the generated client. Tests override it with a fake.
   ChannelSyncApiProvider._()
     : super(
         from: null,
@@ -64,7 +52,7 @@ final class ChannelSyncApiProvider
   }
 }
 
-String _$channelSyncApiHash() => r'31aa1b705bb056c31eff05689adbdd8f9c2116d5';
+String _$channelSyncApiHash() => r'b547cb33e48a744e0dfa3ac782466079c5ef5720';
 
 /// The one channel sync of the app (research R11). `MadarApp` runs it after the first frame
 /// and on every resume; it throttles itself to once per 10 minutes.

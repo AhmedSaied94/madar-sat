@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:madar_sat/app.dart';
+import 'package:madar_sat/core/network/api_failure.dart';
 import 'package:madar_sat/core/db/app_database.dart';
 import 'package:madar_sat/core/db/database_provider.dart';
 import 'package:madar_sat/core/network/dio_provider.dart';
 import 'package:madar_sat/core/platform/push_service.dart';
 import 'package:madar_sat/core/platform/secure_store.dart';
 import 'package:madar_sat/core/settings/app_settings.dart';
+import 'package:madar_sat/features/frequencies/data/channel_sync_api.dart';
+import 'package:madar_sat/features/frequencies/data/channel_sync_providers.dart';
 import 'package:madar_sat/features/follows/data/follows_repository.dart';
 import 'package:madar_sat/features/follows/domain/follow_set.dart' show FollowKind;
 
@@ -61,6 +64,9 @@ void main() {
         secureStoreProvider.overrideWithValue(store),
         dioProvider.overrideWithValue(fakeDio(adapter)),
         pushServiceProvider.overrideWithValue(const NoPushService()),
+        // The channel sync runs after the first frame too (D7); it must not take the device
+        // answers scripted below.
+        channelSyncApiProvider.overrideWithValue(const _NoChannelSync()),
       ],
     );
     addTearDown(() async {
@@ -137,4 +143,12 @@ void main() {
     expect(requestsTo('/v1/devices/me/follows'), hasLength(2));
     expect((await database.readSyncState('follows'))!.dirty, isFalse);
   });
+}
+
+class _NoChannelSync implements ChannelSyncApi {
+  const _NoChannelSync();
+
+  @override
+  Future<CarriageSyncPage?> fetch({String? cursor, String? etag}) async =>
+      throw const ApiFailure();
 }

@@ -8,6 +8,7 @@ import 'package:madar_sat/core/network/generated/models/access.dart';
 import 'package:madar_sat/core/network/generated/models/category.dart';
 import 'package:madar_sat/core/network/generated/models/frequency.dart';
 import 'package:madar_sat/core/network/generated/models/polarization.dart';
+import 'package:madar_sat/core/network/generated/models/sync_carriage.dart';
 import 'package:madar_sat/core/settings/app_settings.dart';
 import 'package:madar_sat/features/frequencies/data/channel_sync.dart';
 import 'package:madar_sat/features/frequencies/data/channel_sync_api.dart';
@@ -262,13 +263,13 @@ void main() {
   });
 }
 
-SyncedCarriage carriage(
+SyncCarriage carriage(
   int id, {
   int satelliteId = 2,
   String? name,
   Access? access = Access.encrypted,
 }) =>
-    SyncedCarriage(
+    SyncCarriage(
       id: id,
       name: name ?? 'beIN SPORTS $id',
       displayName: null,
@@ -293,7 +294,7 @@ class FakeChannelSyncApi implements ChannelSyncApi {
   final List<Future<CarriageSyncPage?> Function()> _script = [];
 
   void page({
-    List<SyncedCarriage> upserts = const [],
+    List<SyncCarriage> upserts = const [],
     List<int> deleted = const [],
     required String next,
     bool more = false,

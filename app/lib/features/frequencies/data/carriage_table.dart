@@ -36,8 +36,10 @@ SatelliteRef satelliteRefOf(Satellite satellite) => SatelliteRef(
 
 /// A table row as the `ChannelCarriage` S5.2's rows and S6's carriage card already draw.
 ///
-/// Every synced row is a satellite carriage (research R2). [satellite] comes from the cached
-/// satellites list; it is null when that list does not hold the satellite.
+/// The sync sends satellite and terrestrial carriages alike, with no `kind`, and nothing
+/// S5.2 or S6 draws reads it: a terrestrial row has no tuning and shows its frequency note.
+/// [satellite] comes from the cached satellites list; it is null when that list does not
+/// hold the satellite.
 ChannelCarriage carriageFromRow(StoredCarriage row, {SatelliteRef? satellite}) {
   final mhz = row.frequencyMhz;
   final polarization = row.polarization;

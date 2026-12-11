@@ -212,7 +212,10 @@ fetches every page and swaps the whole table in one transaction; with one it app
 (upserts, then deletes, then the cursor) in one transaction; `sync_reset` drops the cursor and
 starts over once per launch. The cursor, its ETag and `synced_at` are `app_settings` keys. S5.2
 reads the table once `channels.synced_at` is set, and S6 falls back to it offline with no
-document. The API sits behind `ChannelSyncApi`, so tests use a fake.
+document. The API sits behind `ChannelSyncApi` (`GeneratedChannelSyncApi` in the app, a fake in
+tests); its page goes through `SwrRepository.fetchChannelSyncPage`, so the stored ETag is that
+request's own `If-None-Match`, and `meta.next_cursor`/`meta.more` are read from the untyped meta.
+S14's `/v1/search` sits behind `SearchApi` the same way (`SwrRepository.search`, never cached).
 
 Device and follow sync (D3): a change write calls `markSyncDirty`, which moves the key's
 in-memory `syncRevision` and announces it on `syncChanges`, so every change leads to a send.

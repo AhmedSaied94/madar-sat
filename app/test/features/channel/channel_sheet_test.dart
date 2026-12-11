@@ -24,7 +24,6 @@ import 'package:madar_sat/design/components/stale_hint.dart';
 import 'package:madar_sat/features/channel/presentation/channel_sections.dart';
 import 'package:madar_sat/features/channel/presentation/channel_sheet.dart';
 import 'package:madar_sat/features/frequencies/data/channel_sync.dart';
-import 'package:madar_sat/features/frequencies/data/channel_sync_api.dart';
 import 'package:madar_sat/features/live/live_poller.dart';
 import 'package:madar_sat/features/my_satellites/data/my_satellites_provider.dart';
 import 'package:madar_sat/l10n/app_localizations.dart';
@@ -458,8 +457,8 @@ void main() {
   });
 
   group('offline from the channel table (D7, FR-063)', () {
-    SyncedCarriage row(int id, int satelliteId, int mhz, {String name = 'beIN SPORTS 1 HD'}) =>
-        SyncedCarriage(
+    SyncCarriage row(int id, int satelliteId, int mhz, {String name = 'beIN SPORTS 1 HD'}) =>
+        SyncCarriage(
           id: id,
           name: name,
           displayName: name == 'beIN SPORTS 1 HD' ? 'beIN SPORTS 1' : null,

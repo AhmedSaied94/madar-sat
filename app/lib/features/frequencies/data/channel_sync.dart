@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/network/api_failure.dart';
+import '../../../core/network/generated/models/sync_carriage.dart';
 import '../../../core/settings/app_settings.dart';
 import '../domain/search_normalize.dart';
 import 'channel_sync_api.dart';
@@ -100,7 +101,7 @@ class ChannelSync {
 
   /// Every page from no cursor, then one swap of the whole table.
   Future<ChannelSyncOutcome> _full() async {
-    final rows = <int, SyncedCarriage>{};
+    final rows = <int, SyncCarriage>{};
     String? cursor;
     CarriageSyncPage page;
     var pages = 0;
@@ -166,7 +167,7 @@ class ChannelSync {
 
 /// The drift row of one synced carriage. [StoredCarriage.nameNorm] is written here, with
 /// the same folding S5's search and S6's offline fallback use.
-CarriagesCompanion carriageRow(SyncedCarriage carriage, {required DateTime syncedAt}) =>
+CarriagesCompanion carriageRow(SyncCarriage carriage, {required DateTime syncedAt}) =>
     CarriagesCompanion.insert(
       id: Value(carriage.id),
       satelliteId: carriage.satelliteId,

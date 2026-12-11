@@ -14,10 +14,9 @@ import 'search_api.dart';
 
 part 'search_providers.g.dart';
 
-/// S14's `/v1/search`. Tests override it with a fake; T071 points it at the generated
-/// client.
+/// S14's `/v1/search` through the generated client. Tests override it with a fake.
 @Riverpod(keepAlive: true)
-SearchApi searchApi(Ref ref) => const ContractPendingSearchApi();
+SearchApi searchApi(Ref ref) => GeneratedSearchApi(ref.watch(swrRepositoryProvider));
 
 /// One query's answer. Results are an online feature and never stored in drift
 /// (contracts/app-screens.md "Caching"), like S1.2's team search. No automatic retry: the

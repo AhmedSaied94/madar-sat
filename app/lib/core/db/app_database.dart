@@ -131,8 +131,9 @@ abstract final class MatchWindowKeys {
   }
 }
 
-/// Every satellite carriage on every satellite, filled by `/v1/channels/sync` (D7,
-/// data-model "Drift", research R11): what S5.2 lists and what S6 falls back to offline.
+/// Every carriage on a satellite (satellite and terrestrial rows), filled by
+/// `/v1/channels/sync` (D7, data-model "Drift", research R11): what S5.2 lists and what S6
+/// falls back to offline.
 ///
 /// One row per `SyncCarriage`, with the satellite given by its id: names come from the
 /// cached `/v1/satellites`. [nameNorm] is the app's `normalizeSearch` of the name, written
