@@ -1,6 +1,6 @@
 # Status
 
-- **Updated:** 2026-12-12 01:50 Cairo, by the session "Madar Sat status documentation", which now runs the four lanes (the "Madar Sat D7 implementation" session's lane agents stopped on a network error on 2026-12-11).
+- **Updated:** 2026-12-12 01:55 Cairo, by the session "Madar Sat status documentation", which now runs the four lanes (the "Madar Sat D7 implementation" session's lane agents stopped on a network error on 2026-12-11).
 - **Day:** D7, spec [`007-d07-sync-search-sources`](../specs/007-d07-sync-search-sources/tasks.md), branch `007-d07-sync-search-sources`.
 
 ## Lanes
@@ -10,7 +10,7 @@ Lane branches stay unpushed until the owner says lanes may push.
 - **B1:** 22/31 · `d07-b1`, not pushed · T005–T026 done (revision `0010`, sync, search, merges, presets, the contract); now finishing T027–T032 (cache review, severities at the call sites, runbooks, owner actions). T003, T004 and T033 need the owner or a deploy.
 - **B2:** 5/21 · `d07-b2`, not pushed · severities and the digest merged; now finishing the bridge diff, `report diff` and the retired skip (T043, T044, T047–T049) and their runbooks (T051). T035–T040 wait on T034; T050 waits on B1's T030.
 - **A:** 11/15 · `d07-a`, not pushed (3 commits not merged) · merge tool, A11 lists and the retired card done; now committing the switch to the generated client (T056) and the board screenshots (T067).
-- **M:** 0/22 · `d07-m`, not pushed (6 commits not merged) · sync, offline S5.2 and S6, S14 search, S13's switcher and the follow write-back are committed, but none of it has run, because the test box is down; now building S11 rights (T075, T086) and its owner actions (T091).
+- **M:** 0/22 · `d07-m`, not pushed (6 commits not merged, nothing new committed) · **stopped, waiting on the owner**: writing S11's widget test (`app/test/features/rights/rights_page_test.dart`) was refused at a permission prompt. Uncommitted in `../madar-m`: S11's domain, providers, holder row and view tests, S8's holder list on `MadarListGroup`. Sync, offline S5.2 and S6, S14, S13 and the follow write-back are committed but have never run, because the test box is down. Left: S11's pages and widget tests (T075, T086), a review of T072–T089, T091.
 
 ## Merged
 
@@ -19,6 +19,7 @@ Lane branches stay unpushed until the owner says lanes may push.
 
 ## Waiting on the owner
 
+- **Say whether Lane M goes on with S11**, starting with the widget test it was refused (`app/test/features/rights/rights_page_test.dart`), or how else.
 - **Start the `flutter-tests` box** (51.20.99.205, ssh timed out at 01:42). Lane M can't tick anything until its tests run there.
 - **Say whether lane branches may be pushed** (the status file rule says yes; the owner's 2026-12-12 instruction said ask first).
 - **Review `0010` and the contract** before the spec branch goes to `master` (B1's T026 went in without a PR): `backend/alembic/versions/0010_sync_search_merge.py`, [contracts](../specs/007-d07-sync-search-sources/contracts/).
