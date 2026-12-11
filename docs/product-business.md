@@ -340,6 +340,8 @@ Matches without a time go into a "موعد لم يُحدد" group at the end.
 
 **Top bar:** back · follow match (bell, with reminder state) · share [V1].
 
+Following a match after kickoff shows a note that depends on the feed. While the match is in play with a feed covering it: «بدأت المباراة، ستصلك تنبيهاتها حسب إعداداتك». When it isn't in play (finished, for example) or its status is estimated, no alert will come, so it says «بدأت المباراة، فلن يصلك تذكير بها».
+
 **Hero:**
 - Competition logo + name + stage.
 - Large team logos and names, home on the right.
@@ -574,10 +576,17 @@ Bidi rule: build every score string from isolated parts (§13.4); don't concaten
 | Kickoff reminder | ‹الأهلي› × ‹الزمالك› بعد 15 دقيقة | على ‹أون سبورت 1› · ‹نايل سات› — اضغط لعرض القنوات والترددات | S3 |
 | Match started | بدأت المباراة | ‹الأهلي› × ‹الزمالك› | S3 |
 | Goal | هدف لـ ‹الأهلي›! | ‹الأهلي› 1 – 0 ‹الزمالك› · ‹اسم اللاعب› 23′ | S3 |
+| Goal, own goal | هدف لـ ‹الأهلي›! | ‹الأهلي› 1 – 0 ‹الزمالك› · ‹اسم اللاعب› عكسي 23′ | S3 |
+| Score correction | تصحيح النتيجة | ‹الأهلي› 0 – 0 ‹الزمالك› | S3 |
 | Final score | انتهت المباراة | ‹الأهلي› 2 – 1 ‹الزمالك› | S3 |
+| Final score, shootout | انتهت المباراة | ‹الأهلي› 1 – 1 ‹الزمالك› · بركلات الترجيح 4 – 3 | S3 |
 | Channels updated | قنوات جديدة لمباراة ‹الأهلي› × ‹الزمالك› | أُضيفت ‹beIN SPORTS 1› على ‹نايل سات› | S3, scrolled to channels |
+| Channels updated, more than one | قنوات جديدة لمباراة ‹الأهلي› × ‹الزمالك› | أُضيفت ‹beIN SPORTS 1› على ‹نايل سات› و‹3› غيرها | S3, scrolled to channels |
+| Channels removed | تغيّرت قنوات مباراة ‹الأهلي› × ‹الزمالك› | لم تعد ‹beIN SPORTS 1› تنقل المباراة | S3, scrolled to channels |
 | Frequency changed | تغيّر تردد ‹beIN SPORTS 1› | على ‹نايل سات›: 11843 H 27500 (كان 11766 H 27500) | S6 |
 | Announcement | Admin text | Admin text | Deep link |
+
+The scorer and minute appear only when the stored events account for the score; the push never waits for them. An own goal credits the team whose score rose. A score correction goes out when the score falls below one a goal or final-score push already carried; it gives no reason and follows the goal switch. Channel changes are held 5 minutes and sent as one push, and «Channels removed» is used only when nothing was added in that batch. A channel with no satellite drops «على ‹…›». The own-goal, correction, shootout, more-than-one and removed rows were approved by the owner on 2026-11-06 (spec 006).
 
 Notifications for the same match replace each other (tag `match_<id>`). The small icon is a monochrome brand glyph.
 

@@ -244,10 +244,15 @@ A value that changes for phones already installed (the hosts) belongs in Remote 
 ## Rotate the Telegram bot
 
 1. In @BotFather, `/revoke` the token (or `/newbot` for a new bot and a new chat membership).
-2. Put the new token and chat id in VPS-2's `/srv/madar/.env`, then restart the two workers that read them: `worker-imports` (alerts) and
-   `worker-notify` (alerts and the sender).
-3. Update the Telegram notification in Kuma ([uptime-kuma.md](uptime-kuma.md#2-the-telegram-notification)) and press **Test**.
-4. Prove both paths: the `send_alert` command in [source-alerts.md](source-alerts.md#the-two-settings), and one Kuma test.
+2. Put the new token and chat id in VPS-2's `/srv/madar/.env`, then recreate the four workers that send alerts:
+   `worker-imports`, `worker-live`, `worker-notify` and `worker-maintenance` (the morning digest), with the
+   command in [source-alerts.md](source-alerts.md#the-two-settings). Write the token with no trailing space or
+   newline: a stray newline makes every alert fail with `alert_not_sent` `InvalidURL`, a stray space with
+   `rejected`.
+3. Update both Telegram notifications in Kuma, `Madar · critical` and `Madar · warning`
+   ([uptime-kuma.md](uptime-kuma.md#2-the-telegram-notification)), and press **Test** on each.
+4. Prove both paths: the `test --severity critical` command in [source-alerts.md](source-alerts.md#the-two-settings),
+   and one Kuma test.
 
 ## Rotate the FCM service account
 

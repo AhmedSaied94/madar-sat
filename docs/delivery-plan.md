@@ -490,12 +490,12 @@ Rules for every brief:
 
 **Goal:** every push type works and a live match has a timeline.
 **Starts from:** 005.
-**Contract:** `0004`: `channel_frequency_changes`; notification prefs in `devices.prefs`; outbox producers for all SD §6.8 types. Admin: outbox log, composer, test send, admin users, audit log + diff endpoints.
+**Contract:** `0009`: `channel_frequency_changes`; notification prefs in `devices.prefs`; outbox producers for all SD §6.8 types. Admin: outbox log, composer, test send, admin users, audit log + diff endpoints.
 
 | Lane | Story | Read | Acceptance |
 |---|---|---|---|
 | B1 | As a follower, I get each kind of alert I asked for, once, with the right copy | SD §6.8 table; PB §11 | Producers for `match_started`, `goal`, `final_score`, `channels_updated`, `frequency_changed`, `announcement`; per-type prefs filter the audience; frequency-change detection on import and admin save writes history; bidi-safe copy templates with tests |
-| B2 | As the owner, other sports and fill-in fixtures arrive without hitting free-tier limits | SD §6.6 sporteventz and API-Football rows | `sporteventz` every 6 h writing `match_custom_broadcasts`; `apifootball` with a Redis daily request counter and a hard stop; both with saved-page tests |
+| B2 | As the owner, other sports and fill-in fixtures arrive without hitting free-tier limits | SD §6.6 sporteventz and API-Football rows | `sporteventz` every 6 h writing `match_custom_broadcasts`; `api_football` with a Redis daily request counter and a hard stop; both with saved-page tests |
 | A | As an admin, I can see what was sent, send an announcement, and see who changed what | PB §10 A15, A16, A17; admin: A15 Notifications, A16 Admin users, A17 Audit log + diff | Outbox log; composer (admin role) with deep link picker, audience, schedule, test send, Android + iOS previews; users create / role / deactivate / reset; audit filters and side-by-side diff |
 | M | As a fan watching a match, I see goals and cards as they happen | PB S3 live center; app: S3 Live match, S3 Live center — lineups | Events timeline (goal, own goal, penalty, missed penalty, red card); lineups tab only when data exists; score change highlight; estimated note when no feed; `live_center` flag on for testers |
 

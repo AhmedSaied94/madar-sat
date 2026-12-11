@@ -25,14 +25,30 @@ which is not backed up by the nightly jobs; recreating them from this page takes
 
 ## 2. The Telegram notification
 
-**Settings → Notifications → Setup Notification → Telegram**:
+There are two, both on the same bot and chat as the importer alerts
+([source-alerts.md](source-alerts.md)), so one chat is the whole incident feed. They differ only in
+sound, following the alert severities (D7 FR-040, research R9): critical rings, warning arrives
+silently.
 
-- **Bot Token**: `TELEGRAM_BOT_TOKEN` from VPS-2's `.env`.
-- **Chat ID**: `TELEGRAM_CHAT_ID` from the same file.
-- **Default**: on; **Apply on all existing monitors**: on.
+**Settings → Notifications → Setup Notification → Telegram** for each:
 
-Press **Test**. The same chat receives the importer alerts ([source-alerts.md](source-alerts.md)), so
-one chat is the whole incident feed.
+| Friendly name | Bot Token / Chat ID | Send Silently | Default | Monitors |
+| --- | --- | --- | --- | --- |
+| `Madar · critical`: the existing **Madar Monitor**, renamed (**Edit**, change the name, **Save**) | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` from VPS-2's `.env` | off | on | the four HTTP monitors, every `celery-*` and every `backup-*` push monitor |
+| `Madar · warning`, new | the same two values | **on** | off | `scrape-home` only |
+
+On a fresh Kuma, create `Madar · critical` with **Apply on all existing monitors** on, then the
+warning one with it off. Press **Test** on each: the critical one should ring, the warning one arrive
+with no sound.
+
+Then open **`scrape-home` → Edit → Notifications**: switch `Madar · warning` on and `Madar · critical`
+off, **Save**. Every other monitor keeps `Madar · critical` alone. A home box that stops draining is
+one source's fetches waiting, not the system down, so it is a warning.
+
+**Known limit: "up" messages.** Kuma can't join the morning digest, so its recovery messages
+(`🟢 … is UP`) are sent through the same notification as the "down" one: loud for the critical
+monitors, silent for `scrape-home`. The app's own recoveries go to the digest
+([source-alerts.md](source-alerts.md#severities-and-the-morning-digest)). This is accepted (D7 R9).
 
 ## 3. HTTP monitors (four)
 

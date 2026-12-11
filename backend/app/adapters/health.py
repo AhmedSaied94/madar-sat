@@ -4,18 +4,22 @@ Called once per run, inside the ingest transaction that writes ``import_runs``, 
 the breaker can never disagree. Revision ``0005`` (Lane B1) adds the four columns; this module names
 them in SQL rather than adding them to ``app.db.models``, which Lane B1 owns.
 
-Alerts go through :func:`app.adapters.alerts.send_alert`: logged and swallowed, never raised.
+Alerts go through :func:`app.adapters.alerts.send_alert`: logged and swallowed, never raised. Each
+names its severity (D7 R9): an opened breaker and a zero-items run are warnings, the run that brings
+items again after either is an info line for the morning digest, and every fixture source stopped at
+once is the one critical alert this module raises.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, text, update
 
-from app.adapters.alerts import send_alert
+from app.adapters.alerts import Severity, send_alert
 from app.domain.time import CAIRO
 
 # The four columns ``0005`` adds to ``sources`` (data-model §Source health).
@@ -60,6 +64,46 @@ ZERO_ITEMS_GRACE_DAYS: dict[str, int] = {"sporteventz": 7}
 GRACE_BASELINE_SQL = """
 SELECT max(finished_at) FILTER (WHERE items_found > 0), min(started_at)
   FROM import_runs WHERE source = :source
+"""
+
+# D7 R9: the run that brings items again reports a recovery, but only after an alert was sent. A
+# resume (Lane B1) clears the breaker and the count, so the runs' own logs (``_compact_log``'s
+# ``health``) are what remember the alert. ``finished_at``, because a run fetched before the last
+# success can still be ingested after it.
+ALERTED_SINCE_SQL = """
+SELECT EXISTS (
+    SELECT 1 FROM import_runs
+     WHERE source = :source
+       AND finished_at > coalesce(CAST(:since AS timestamptz), '-infinity'::timestamptz)
+       AND (log -> 'health' ->> 'breaker_opened' = 'true' OR log -> 'health' ->> 'zero_items_alert' = 'true')
+)
+"""
+RECOVERED_TEXT = "✅ المصدر ‹{source}› جلب عناصر من جديد."
+RECOVERED_BREAKER_OPEN_TEXT = "✅ المصدر ‹{source}› جلب عناصر من جديد، والقاطع ما زال مفتوحًا حتى الاستئناف."
+
+# Every football fixture source stopped at once (contracts/bridge-and-alerts.md): one critical alert,
+# kept once in ``live_problems`` under ``fixtures_down``, closed by the first run with items from any of
+# them once not all three breakers are open (a resume alone proves nothing).
+FIXTURE_SOURCES = ("ysscores", "livesoccertv", "yallakora")
+FIXTURES_DOWN_KEY = "fixtures_down"
+FIXTURES_DOWN_TEXT = (
+    "⛔ كل مصادر المباريات متوقفة (ysscores وlivesoccertv وyallakora): لن تصل مباريات ولا قنوات جديدة حتى يعود أحدها."
+)
+FIXTURES_BACK_TEXT = "✅ عاد مصدر واحد على الأقل من مصادر المباريات للعمل."
+OPEN_FIXTURE_BREAKERS_SQL = """
+SELECT count(*) FROM sources WHERE name = ANY(:names) AND breaker_opened_at IS NOT NULL
+"""
+OPEN_PROBLEM_SQL = """
+INSERT INTO live_problems AS problem (key, opened_at, alerted_at) VALUES (:key, :now, :now)
+ON CONFLICT (key) DO UPDATE
+   SET opened_at = :now, closed_at = NULL, raw_ref = NULL, alerted_at = :now, recovered_alerted_at = NULL
+ WHERE problem.closed_at IS NOT NULL
+RETURNING key
+"""
+CLOSE_PROBLEM_SQL = """
+UPDATE live_problems SET closed_at = :now, recovered_alerted_at = :now
+ WHERE key = :key AND closed_at IS NULL
+RETURNING key
 """
 
 
@@ -118,16 +162,19 @@ def record_run(
 ) -> HealthOutcome:
     """Update the source row for one finished run, then bump ``sources`` in the same transaction.
 
-    - ``failed``: ``consecutive_failures + 1``; at the threshold the breaker opens and one alert
+    - ``failed``: ``consecutive_failures + 1``; at the threshold the breaker opens and one warning
       goes out ("⛔ المصدر ‹name› متوقف بعد ‹N› محاولات فاشلة");
-    - zero items with pages or targets: the same count, plus one alert per Cairo day;
-    - ``succeeded``/``partial`` with items: the count resets and ``last_success_at`` moves.
+    - zero items with pages or targets: the same count, plus one warning per Cairo day;
+    - ``succeeded``/``partial`` with items: the count resets and ``last_success_at`` moves, with an
+      info line when either warning went out since the last success;
+    - for a fixture source, every fixture source's breaker open is one critical alert, and the first
+      run with items from any of them afterwards is its info recovery.
     """
     from app.adapters.config import get_adapter_settings
 
     settings = get_adapter_settings()
     when = now or datetime.now(UTC)
-    notify = send_alert if alert is None else alert
+    notify: Callable[..., bool] = send_alert if alert is None else alert
     outcome = HealthOutcome()
 
     zero_items = status != "failed" and items_found == 0 and (pages > 0 or targets > 0)
@@ -153,20 +200,57 @@ def record_run(
         failures = int(row[0]) if row is not None else failures_before + 1
         breaker_opened = (not opened_before) and row is not None and row[1] is not None
         if breaker_opened:
-            notify(f"⛔ المصدر ‹{source}› متوقف بعد ‹{failures}› محاولات فاشلة")
+            notify(f"⛔ المصدر ‹{source}› متوقف بعد ‹{failures}› محاولات فاشلة", severity=Severity.WARNING)
         zero_sent = False
         if zero_items:
             zero_row = session.execute(text(ZERO_ALERT_SQL), {"name": source, "today": cairo_today(when)}).first()
             zero_sent = zero_row is not None
             if zero_sent:
-                notify(f"⚠️ المصدر ‹{source}› لم يجد أي عناصر")
+                notify(f"⚠️ المصدر ‹{source}› لم يجد أي عناصر", severity=Severity.WARNING)
         outcome = HealthOutcome(consecutive_failures=failures, breaker_opened=breaker_opened, zero_alert_sent=zero_sent)
     elif items_found > 0:
+        recovery = _recovery_text(session, source)
         session.execute(text(SUCCESS_SQL), {"name": source, "finished_at": finished_at})
+        if recovery is not None:
+            notify(recovery, severity=Severity.INFO)
 
+    if source in FIXTURE_SOURCES:
+        _check_fixtures_down(session, when, notify, brought_items=not failure and items_found > 0)
     if bump:
         bump_datasets(session, ["sources"])
     return outcome
+
+
+def _recovery_text(session: Any, source: str) -> str | None:
+    """The info line for a run with items, when a breaker or zero-items warning went out since the last one."""
+    before = session.execute(text(HEALTH_COLUMNS_SQL), {"name": source}).first()
+    if before is None:
+        return None
+    _, breaker_opened_at, last_success_at, _ = before
+    alerted = session.execute(text(ALERTED_SINCE_SQL), {"source": source, "since": last_success_at}).scalar_one()
+    if not alerted:
+        return None
+    template = RECOVERED_TEXT if breaker_opened_at is None else RECOVERED_BREAKER_OPEN_TEXT
+    return template.format(source=source)
+
+
+def _check_fixtures_down(session: Any, now: datetime, notify: Callable[..., bool], *, brought_items: bool) -> None:
+    """Open ``fixtures_down`` when every fixture source's breaker is open; close it on a run with items.
+
+    The ``live_problems`` row is the "one alert per problem" state (contracts/bridge-and-alerts.md):
+    the insert or the reopen returns a row only the first time, and so does the close. A resume
+    clears a breaker without proving the source works, so only a run that brought items closes it.
+    The advisory lock makes two sources' ingests count the breakers one after the other, so two
+    breakers opening in overlapping transactions can't both count two and stay silent.
+    """
+    session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": FIXTURES_DOWN_KEY})
+    opened = int(session.execute(text(OPEN_FIXTURE_BREAKERS_SQL), {"names": list(FIXTURE_SOURCES)}).scalar_one())
+    params = {"key": FIXTURES_DOWN_KEY, "now": now}
+    if opened == len(FIXTURE_SOURCES):
+        if session.execute(text(OPEN_PROBLEM_SQL), params).first() is not None:
+            notify(FIXTURES_DOWN_TEXT, severity=Severity.CRITICAL)
+    elif brought_items and session.execute(text(CLOSE_PROBLEM_SQL), params).first() is not None:
+        notify(FIXTURES_BACK_TEXT, severity=Severity.INFO)
 
 
 def _within_zero_grace(session: Any, source: str, now: datetime, days: int) -> bool:

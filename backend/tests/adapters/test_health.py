@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import text
 
+from app.adapters.alerts import Severity
 from app.adapters.health import record_live_cycle, record_run, source_is_paused
 from tests.adapters.helpers import dataset_versions
 
@@ -23,12 +25,19 @@ def _row(sync_session) -> tuple:
 
 
 class Recorder:
+    """Stands in for ``send_alert``: the texts in ``sent``, and each one's severity beside it."""
+
     def __init__(self) -> None:
         self.sent: list[str] = []
+        self.severities: list[Severity] = []
 
-    def __call__(self, text_: str) -> bool:
+    def __call__(self, text_: str, *, severity: Severity) -> bool:
         self.sent.append(text_)
+        self.severities.append(severity)
         return True
+
+    def by_severity(self, severity: Severity) -> list[str]:
+        return [text_ for text_, level in zip(self.sent, self.severities, strict=True) if level is severity]
 
 
 def test_a_failed_run_increments_the_failures(sync_session) -> None:
@@ -348,3 +357,276 @@ def test_a_valid_empty_sporteventz_run_inside_the_grace_is_quiet(sync_session) -
 
     assert _sporteventz_row(sync_session) == (0, None)
     assert alerts.sent == []
+
+
+# --- severities, recoveries and every fixture source down (D7 T042, R9) ---------------------------
+
+FIXTURE_SOURCES = ("ysscores", "livesoccertv", "yallakora")
+
+
+@pytest.fixture
+def threshold_three(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An earlier test leaves a cached threshold of 10; these count to the default 3."""
+    from app.adapters.config import get_adapter_settings
+
+    monkeypatch.setenv("SOURCE_BREAKER_THRESHOLD", "3")
+    get_adapter_settings.cache_clear()
+    yield
+    get_adapter_settings.cache_clear()
+
+
+def _reset(sync_session, *sources: str) -> None:
+    sync_session.execute(
+        text(
+            "UPDATE sources SET consecutive_failures = 0, breaker_opened_at = NULL, last_success_at = NULL, "
+            "last_zero_alert_on = NULL WHERE name = ANY(:names)"
+        ),
+        {"names": list(sources)},
+    )
+
+
+def _open_breaker(sync_session, source: str) -> None:
+    sync_session.execute(
+        text("UPDATE sources SET consecutive_failures = 3, breaker_opened_at = :at WHERE name = :name"),
+        {"at": NOW.replace(hour=9), "name": source},
+    )
+
+
+def _logged_run(sync_session, source: str, *, finished_at: datetime, **health: bool) -> None:
+    """One earlier run of ``source`` whose compact log says what its health step did (``_compact_log``)."""
+    log = {
+        "health": {
+            "consecutive_failures": 3,
+            "breaker_opened": health.get("breaker_opened", False),
+            "zero_items_alert": health.get("zero_items_alert", False),
+        }
+    }
+    sync_session.execute(
+        text(
+            "INSERT INTO import_runs (source, started_at, finished_at, status, items_found, log) "
+            "VALUES (:source, :at, :at, 'failed', 0, CAST(:log AS jsonb))"
+        ),
+        {"source": source, "at": finished_at, "log": json.dumps(log)},
+    )
+
+
+def _problem(sync_session, key: str) -> tuple | None:
+    return sync_session.execute(
+        text("SELECT opened_at, closed_at, alerted_at, recovered_alerted_at FROM live_problems WHERE key = :key"),
+        {"key": key},
+    ).first()
+
+
+def _fail(sync_session, source: str, alerts: Recorder, *, times: int = 1) -> None:
+    for _ in range(times):
+        record_run(sync_session, source=source, status="failed", items_found=0, finished_at=NOW, alert=alerts, now=NOW)
+
+
+def _succeed(sync_session, source: str, alerts: Recorder) -> None:
+    record_run(sync_session, source=source, status="succeeded", items_found=5, finished_at=NOW, alert=alerts, now=NOW)
+
+
+def test_the_breaker_alert_is_a_warning(sync_session, threshold_three) -> None:
+    _reset(sync_session, "livesoccertv")
+    alerts = Recorder()
+
+    _fail(sync_session, "livesoccertv", alerts, times=3)
+
+    assert alerts.severities == [Severity.WARNING]
+    assert alerts.sent == ["⛔ المصدر ‹livesoccertv› متوقف بعد ‹3› محاولات فاشلة"]
+
+
+def test_the_zero_items_alert_is_a_warning(sync_session, threshold_three) -> None:
+    _reset(sync_session, "livesoccertv")
+    alerts = Recorder()
+
+    record_run(
+        sync_session,
+        source="livesoccertv",
+        status="succeeded",
+        items_found=0,
+        finished_at=NOW,
+        pages=2,
+        alert=alerts,
+        now=NOW,
+    )
+
+    assert alerts.severities == [Severity.WARNING]
+    assert alerts.sent == ["⚠️ المصدر ‹livesoccertv› لم يجد أي عناصر"]
+
+
+def test_items_after_a_breaker_that_was_resumed_send_one_info_recovery(sync_session, threshold_three) -> None:
+    """Resume (B1) clears the breaker and the count, so the run log is what remembers the alert."""
+    _reset(sync_session, "livesoccertv")
+    sync_session.execute(
+        text("UPDATE sources SET last_success_at = :at WHERE name = 'livesoccertv'"), {"at": NOW.replace(hour=6)}
+    )
+    _logged_run(sync_session, "livesoccertv", finished_at=NOW.replace(hour=9), breaker_opened=True)
+    alerts = Recorder()
+
+    _succeed(sync_session, "livesoccertv", alerts)
+
+    assert alerts.severities == [Severity.INFO]
+    assert alerts.sent == ["✅ المصدر ‹livesoccertv› جلب عناصر من جديد."]
+
+    # The next good run has nothing to recover from.
+    _succeed(sync_session, "livesoccertv", alerts)
+    assert len(alerts.sent) == 1
+
+
+def test_items_after_a_zero_items_alert_send_an_info_recovery(sync_session, threshold_three) -> None:
+    _reset(sync_session, "yallakora")
+    _logged_run(sync_session, "yallakora", finished_at=NOW.replace(hour=8), zero_items_alert=True)
+    alerts = Recorder()
+
+    _succeed(sync_session, "yallakora", alerts)
+
+    assert alerts.by_severity(Severity.INFO) == ["✅ المصدر ‹yallakora› جلب عناصر من جديد."]
+
+
+def test_a_recovery_with_the_breaker_still_open_says_it_waits_for_resume(sync_session, threshold_three) -> None:
+    """A manual run can bring items while the breaker stays open; the beat still skips the source."""
+    _reset(sync_session, "livesoccertv")
+    _open_breaker(sync_session, "livesoccertv")
+    _logged_run(sync_session, "livesoccertv", finished_at=NOW.replace(hour=9), breaker_opened=True)
+    alerts = Recorder()
+
+    _succeed(sync_session, "livesoccertv", alerts)
+
+    assert alerts.severities == [Severity.INFO]
+    assert alerts.sent == ["✅ المصدر ‹livesoccertv› جلب عناصر من جديد، والقاطع ما زال مفتوحًا حتى الاستئناف."]
+
+
+def test_items_after_quiet_failures_send_nothing(sync_session, threshold_three) -> None:
+    """Two failures below the threshold raised no alert, so there is no recovery to report."""
+    _reset(sync_session, "livesoccertv")
+    _logged_run(sync_session, "livesoccertv", finished_at=NOW.replace(hour=9))
+    alerts = Recorder()
+
+    _succeed(sync_session, "livesoccertv", alerts)
+
+    assert alerts.sent == []
+
+
+def test_an_alert_before_the_last_success_is_not_recovered_again(sync_session, threshold_three) -> None:
+    _reset(sync_session, "livesoccertv")
+    _logged_run(sync_session, "livesoccertv", finished_at=NOW.replace(hour=7), breaker_opened=True)
+    sync_session.execute(
+        text("UPDATE sources SET last_success_at = :at WHERE name = 'livesoccertv'"), {"at": NOW.replace(hour=8)}
+    )
+    alerts = Recorder()
+
+    _succeed(sync_session, "livesoccertv", alerts)
+
+    assert alerts.sent == []
+
+
+def test_every_fixture_source_down_is_one_critical(sync_session, threshold_three) -> None:
+    _reset(sync_session, *FIXTURE_SOURCES)
+    sync_session.execute(text("DELETE FROM live_problems WHERE key = 'fixtures_down'"))
+    _open_breaker(sync_session, "ysscores")
+    _open_breaker(sync_session, "livesoccertv")
+    alerts = Recorder()
+
+    _fail(sync_session, "yallakora", alerts, times=3)
+
+    assert alerts.by_severity(Severity.WARNING) == ["⛔ المصدر ‹yallakora› متوقف بعد ‹3› محاولات فاشلة"]
+    assert alerts.by_severity(Severity.CRITICAL) == [
+        "⛔ كل مصادر المباريات متوقفة (ysscores وlivesoccertv وyallakora): "
+        "لن تصل مباريات ولا قنوات جديدة حتى يعود أحدها."
+    ]
+    opened_at, closed_at, alerted_at, _ = _problem(sync_session, "fixtures_down")
+    assert opened_at == NOW and alerted_at == NOW and closed_at is None
+
+    # Not repeated: more failures, on any of the three, while the problem is open.
+    _fail(sync_session, "yallakora", alerts)
+    _fail(sync_session, "ysscores", alerts)
+    assert len(alerts.by_severity(Severity.CRITICAL)) == 1
+
+
+def test_two_fixture_sources_down_is_not_critical(sync_session, threshold_three) -> None:
+    _reset(sync_session, *FIXTURE_SOURCES)
+    sync_session.execute(text("DELETE FROM live_problems WHERE key = 'fixtures_down'"))
+    _open_breaker(sync_session, "ysscores")
+    alerts = Recorder()
+
+    _fail(sync_session, "livesoccertv", alerts, times=3)
+
+    assert alerts.by_severity(Severity.CRITICAL) == []
+    assert _problem(sync_session, "fixtures_down") is None
+
+
+def test_other_sources_breakers_do_not_count(sync_session, threshold_three) -> None:
+    """sporteventz brings other sports only; its breaker says nothing about football fixtures."""
+    _reset(sync_session, *FIXTURE_SOURCES, "sporteventz")
+    sync_session.execute(text("DELETE FROM live_problems WHERE key = 'fixtures_down'"))
+    _open_breaker(sync_session, "ysscores")
+    _open_breaker(sync_session, "livesoccertv")
+    alerts = Recorder()
+
+    _fail(sync_session, "sporteventz", alerts, times=3)
+
+    assert alerts.by_severity(Severity.CRITICAL) == []
+
+
+def test_one_fixture_source_back_closes_it_as_info_once(sync_session, threshold_three) -> None:
+    _reset(sync_session, *FIXTURE_SOURCES)
+    sync_session.execute(text("DELETE FROM live_problems WHERE key = 'fixtures_down'"))
+    for source in FIXTURE_SOURCES[:2]:
+        _open_breaker(sync_session, source)
+    _fail(sync_session, "yallakora", Recorder(), times=3)
+    # An editor resumes ysscores (B1 clears its breaker), and the run it queues brings items.
+    _reset(sync_session, "ysscores")
+    alerts = Recorder()
+
+    _succeed(sync_session, "ysscores", alerts)
+
+    assert alerts.by_severity(Severity.INFO) == ["✅ عاد مصدر واحد على الأقل من مصادر المباريات للعمل."]
+    assert alerts.by_severity(Severity.CRITICAL) == []
+    _, closed_at, _, recovered_alerted_at = _problem(sync_session, "fixtures_down")
+    assert closed_at == NOW and recovered_alerted_at == NOW
+
+    _succeed(sync_session, "ysscores", alerts)
+    assert len(alerts.by_severity(Severity.INFO)) == 1
+
+
+def test_all_three_down_again_reopens_it(sync_session, threshold_three) -> None:
+    _reset(sync_session, *FIXTURE_SOURCES)
+    sync_session.execute(
+        text(
+            "INSERT INTO live_problems (key, opened_at, closed_at, alerted_at, recovered_alerted_at) "
+            "VALUES ('fixtures_down', :then, :then, :then, :then) "
+            "ON CONFLICT (key) DO UPDATE SET closed_at = :then, recovered_alerted_at = :then"
+        ),
+        {"then": NOW.replace(hour=1)},
+    )
+    for source in FIXTURE_SOURCES[:2]:
+        _open_breaker(sync_session, source)
+    alerts = Recorder()
+
+    _fail(sync_session, "yallakora", alerts, times=3)
+
+    assert len(alerts.by_severity(Severity.CRITICAL)) == 1
+    opened_at, closed_at, _, recovered_alerted_at = _problem(sync_session, "fixtures_down")
+    assert opened_at == NOW and closed_at is None and recovered_alerted_at is None
+
+
+def test_a_resumed_source_that_fails_again_keeps_it_open(sync_session, threshold_three) -> None:
+    """A resume clears a breaker without proving anything: only a run with items closes the problem."""
+    _reset(sync_session, *FIXTURE_SOURCES)
+    sync_session.execute(text("DELETE FROM live_problems WHERE key = 'fixtures_down'"))
+    for source in FIXTURE_SOURCES[:2]:
+        _open_breaker(sync_session, source)
+    _fail(sync_session, "yallakora", Recorder(), times=3)
+    _reset(sync_session, "ysscores")  # resumed in A13
+    alerts = Recorder()
+
+    _fail(sync_session, "ysscores", alerts)
+
+    assert alerts.sent == []
+    _, closed_at, _, _ = _problem(sync_session, "fixtures_down")
+    assert closed_at is None
+
+    # Its breaker opens again: all three are down, but the problem never closed, so no second critical.
+    _fail(sync_session, "ysscores", alerts, times=2)
+    assert alerts.by_severity(Severity.CRITICAL) == []
