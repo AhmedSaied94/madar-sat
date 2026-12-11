@@ -22,7 +22,8 @@ Read-only. It doesn't lock and doesn't write.
 ```
 
 - The response `ETag` is the `merge_etag`, computed over every entity's version. The commit must send it.
-- With conflicts present, the preview still returns `200`. The commit refuses.
+- With conflicts present (a `merge_self_match`, which the editor resolves by fixing the match), the preview still returns `200`. The commit refuses.
+- A request that can't be previewed at all is refused the same way on preview and commit: `404 merge_entity_not_found` and `409 merge_not_duplicates` (table below).
 
 ### `POST /teams/merge` and `POST /channels/merge`
 
@@ -33,10 +34,10 @@ Read-only. It doesn't lock and doesn't write.
 |---|---|
 | `428 precondition_required` | No `If-Match` |
 | `409 edit_conflict` + `meta.stale_ids` | An entity changed since the preview |
-| `409 merge_self_match` + `meta.match_ids` | A match would face the survivor against itself |
-| `409 merge_not_duplicates` | Channels: different `kind` or `satellite_id` |
-| `404 merge_entity_not_found` + `meta.ids` | An ID is missing, soft-deleted or already merged |
-| `422 validation_failed` | Survivor among the duplicates, more than 10, or none |
+| `409 merge_self_match` + `meta.match_ids` | A match would face the survivor against itself. Commit only: the preview lists it in `conflicts` |
+| `409 merge_not_duplicates` | Channels: different `kind` or `satellite_id`. Teams: different `sport` (FR-034). Preview and commit |
+| `404 merge_entity_not_found` + `meta.ids` | An ID is missing, soft-deleted or already merged. Preview and commit |
+| `422 validation_error` | Survivor among the duplicates, a duplicate listed twice, more than 10, or none. Preview and commit |
 
 ## Broadcaster presets ([research R7](../research.md#r7-lists-for-a11))
 
@@ -45,7 +46,7 @@ Read-only. It doesn't lock and doesn't write.
 | `GET /broadcast-presets` | | Existing. Each item now carries its `ETag` value as `version` |
 | `POST /broadcast-presets` | `{ name: Name120, logo_asset_id?: int }` | `201`; `409 already_exists` |
 | `PATCH /broadcast-presets/{id}` | `{ name?, logo_asset_id? }` + `If-Match` | `404 broadcast_preset_not_found` |
-| `DELETE /broadcast-presets/{id}` | `If-Match` | `204` |
+| `DELETE /broadcast-presets/{id}` | `If-Match` | `200` with `data: null`, like every other admin `DELETE` |
 
 Each write audits and bumps `broadcast_presets, matches`.
 
