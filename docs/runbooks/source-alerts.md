@@ -2,7 +2,8 @@
 
 What the importer alerts mean, and what to do about them (Lane B2's T085, research R17, SC-005).
 Alerts go to one Telegram chat through a bot, and the same chat receives Uptime Kuma's notifications
-([uptime-kuma.md](uptime-kuma.md)).
+([uptime-kuma.md](uptime-kuma.md)). Every alert has a severity (D7 FR-040, research R9), which decides
+whether it rings, arrives silently, or waits for the morning digest.
 
 ## The two settings
 
@@ -12,27 +13,80 @@ Alerts go to one Telegram chat through a bot, and the same chat receives Uptime 
 | `TELEGRAM_CHAT_ID` | VPS-2 | The chat or group the bot posts to (a negative number for a group). |
 
 Without both, alerts are written to the worker's log and not sent, so a developer's stack stays
-quiet. After setting them, restart `worker-imports` (that is the worker that ingests and therefore
-alerts):
+quiet. Every worker reads them from the same `.env`: `worker-imports` (source health),
+`worker-live` (the live poller), `worker-notify` (pushes) and `worker-maintenance` (the morning
+digest). After setting or changing them, recreate those four:
 
 ```sh
-ssh madar-vps2 "sudo -u deploy sh -c 'cd /srv/madar/infra && IMAGE_TAG=\$(cat /srv/madar/current_tag) docker compose --env-file /srv/madar/.env -f compose/vps2.yml --profile workers up -d worker-imports'"
+ssh madar-vps2
+sudo -iu deploy
+cd /srv/madar/infra
+export IMAGE_TAG=$(cat /srv/madar/current_tag)
+dc() { docker compose --env-file /srv/madar/.env -f compose/vps2.yml "$@"; }
+dc --profile workers up -d worker-imports worker-live worker-notify worker-maintenance
 ```
 
-Test it from inside the worker, which proves the token, the chat id and the network in one step:
+Test it from inside a worker, which proves the token, the chat id and the network in one step. Send
+one alert of each severity (SC-006), in the shell above:
 
 ```sh
-ssh -J ubuntu@10.8.0.1 ubuntu@"$VPS2_VCN_IP" \
-  'sudo -iu deploy docker compose -p madar exec -T worker-imports python -c \
-   "from app.adapters.alerts import send_alert; send_alert(\"اختبار تنبيهات مدار\")"'
+dc exec worker-imports python -m app.adapters.alerts test --severity critical   # rings
+dc exec worker-imports python -m app.adapters.alerts test --severity warning    # arrives silently
+dc exec worker-imports python -m app.adapters.alerts test --severity info       # waits for tomorrow's digest
 ```
 
-You should receive the message within a few seconds. A `[403]` in the log means the bot was never
-added to the chat; `[400] chat not found` means the chat id is wrong (a group id starts with `-`).
+Each prints `sent` (or `info: stored in today's digest …`) and exits `0`; `not sent` exits `1`, and
+the worker's log line `alert_not_sent` says why. The critical one should ring within a few seconds,
+the warning arrive with no sound, and the info line appear in the next morning's «ملخص التنبيهات»
+message. A `rejected` with status `403` means the bot was never added to the chat; status `400` means
+the chat id is wrong (a group id starts with `-`).
+
+## Severities and the morning digest
+
+| Severity | How it travels | Examples |
+| --- | --- | --- |
+| **critical** | Posted at once, with sound | the live poller's `both_down`, failing pushes, every fixture source stopped (below), Kuma's HTTP, `celery-*` and `backup-*` monitors |
+| **warning** | Posted at once with `disable_notification`: it appears in the chat without ringing | a breaker opened, zero items, one live source failing, a stuck or disputed match, a `robots.txt` change, Kuma's `scrape-home` |
+| **info** | Added to the day's digest, posted once the next morning | every recovery («عاد…», «✅…») |
+
+[on-call.md](on-call.md#1-read-the-alert-first) lists every message with its severity.
+
+**Until Lane B1's D7 T030 is deployed**, only the importers' source-health alerts (below) and the test
+command name a severity. The live poller's, the pushes' and `capture-live`'s alerts, and
+their recoveries, still use the default, **warning**: they arrive silently, `both_down` and `push`
+included, and none of them goes to the digest yet.
+
+**The digest.** An info line is stamped with Cairo's time and pushed to the Redis list
+`alerts:digest:<Cairo date>` (kept 72 h). The `alert-digest` beat entry runs `ops.alert_digest` on
+`worker-maintenance` at **05:30 UTC** (07:30 Cairo in winter, 08:30 in summer). It posts yesterday's
+lines as one silent message headed «ملخص التنبيهات · <date>», split into more messages at Telegram's
+4,096 characters, and removes each part from the list once it is sent. A day with no info lines posts
+nothing. A refused part is retried by the task with what is left, so no line is posted twice. The
+retry gives up after about half a minute, so each morning's run also posts what the two mornings
+before it left, oldest first, each under its own date: an outage at 05:30 delays a day, it doesn't
+lose it.
+
+```sh
+# VPS-1, in the shell of deploy-and-rollback.md: what today's digest holds so far
+day=$(TZ=Africa/Cairo date +%F)
+dc exec redis sh -c "REDISCLI_AUTH=\"\$REDIS_PASSWORD\" redis-cli lrange alerts:digest:$day 0 -1"
+# VPS-2, in the shell above: post a day's digest now, by hand
+dc exec worker-maintenance celery -A app.workers call ops.alert_digest --kwargs '{"day": "2026-11-19"}' --queue maintenance
+```
+
+**If Redis is down** when an info line is sent, the line is posted at once, silently, and the worker
+logs `alert_digest_fallback`: an alert is never dropped. Without Telegram settings the digest posts
+nothing and logs `alert_digest_skipped`; the lines expire after 72 h.
+
+**Delivery failures** never fail the task that raised the alert (FR-041). They are logged as
+`alert_not_sent` with the severity and a `why`: `telegram_not_configured`, `transport_error`,
+`rejected` (with the HTTP status) or `error` (with the exception's type, for example `InvalidURL` when
+the token in `.env` ends in a stray newline or carriage return; a stray space shows as `rejected`). The
+token itself is never logged.
 
 ## ⛔ المصدر ‹name› متوقف بعد ‹N› محاولات فاشلة
 
-The source's **circuit breaker** opened: N consecutive runs failed (default 3,
+**Warning** (silent). The source's **circuit breaker** opened: N consecutive runs failed (default 3,
 `SOURCE_BREAKER_THRESHOLD`). The source is now paused in `sources.breaker_opened_at`, so
 `schedule_fetch` skips it entirely until someone resumes it; it does not reset on its own.
 
@@ -49,9 +103,36 @@ The source's **circuit breaker** opened: N consecutive runs failed (default 3,
 Do not clear `breaker_opened_at` by hand in SQL: A13 also resets `consecutive_failures`,
 `paused_until` and bumps the `sources` dataset, which is what makes A13's and A2's cards agree.
 
+## ⛔ كل مصادر المباريات متوقفة (ysscores وlivesoccertv وyallakora)
+
+**Critical** (rings). The breakers of all three football sources are open at once, so no new match,
+kickoff or channel link arrives until one of them is back. Its "one alert" state is the
+`live_problems` row `fixtures_down`: it is sent once, and sent again only after it has closed.
+
+1. Work through each source's breaker as above, starting with the one most likely to be quick (a
+   moved fetch or a host block before a parser rewrite).
+2. Resume the fixed one in A13. Its first run that brings items closes the problem (a resume alone
+   proves nothing), and
+   «✅ عاد مصدر واحد على الأقل من مصادر المباريات للعمل.» goes to the next morning's digest.
+3. Until then the app still serves what it already has; the live poller and pushes don't depend on
+   these three.
+
+```sql
+-- VPS-1, psql: the problem's state
+select key, opened_at, closed_at from live_problems where key = 'fixtures_down';
+```
+
+## ✅ المصدر ‹name› جلب عناصر من جديد
+
+**Info** (in the digest). The first run that brings items after a breaker or zero-items warning for
+the same source, found from the runs' own logs since the last success, so a resume in A13 (which
+clears the breaker and the count) doesn't hide it. «…والقاطع ما زال مفتوحًا حتى الاستئناف» means a
+manual run worked while the breaker is still open: the beat keeps skipping the source until you
+resume it in A13.
+
 ## ⚠️ المصدر ‹name› لم يجد أي عناصر
 
-A run fetched pages (or planned matches) and found **nothing**: the page shape changed, the site
+**Warning** (silent). A run fetched pages (or planned matches) and found **nothing**: the page shape changed, the site
 answered a soft error, or the source is genuinely empty. It counts as one failure and it alerts at
 most once per source per Cairo day (`last_zero_alert_on`), so a quiet night does not fill the chat.
 
@@ -97,7 +178,9 @@ The queue name is the only thing that changes: `schedule_fetch` reads it on ever
 
 ## The `push` problem
 
-`live_problems` carries one problem key, `push`, with the copy in `app/live/problems.py` `_OPENED` and
+**Critical** (rings); its recovery is info. Besides `fixtures_down` (above, written by
+`app/adapters/health.py`), `live_problems` carries one problem key that isn't the live poller's, `push`,
+with the copy in `app/live/problems.py` `_OPENED` and
 `_CLOSED`. It is not about a source: it opens on a failed push row (or a finished row over the 20 % rate
 with at least 10 devices), closes on the next good one, and is read in A13 with the other problems. Test
 sends and cancelled rows are ignored, and dead tokens are not failures.
@@ -106,5 +189,7 @@ sends and cancelled rows are ignored, and dead tokens are not failures.
 
 | Message | From | Meaning |
 | --- | --- | --- |
-| `🔴 <monitor> is DOWN` / `🟢 … is UP` | Uptime Kuma | An HTTP check or a queue heartbeat went quiet. [uptime-kuma.md](uptime-kuma.md) says which monitor means what. |
-| Nothing at all, while runs are failing | — | The bot is not configured, or `worker-imports` is down: check `docker compose logs worker-imports \| grep alert`. |
+| `🔴 <monitor> is DOWN` / `🟢 … is UP` | Uptime Kuma | An HTTP check or a queue heartbeat went quiet. [uptime-kuma.md](uptime-kuma.md) says which monitor means what. Kuma can't use the digest: its "up" messages ring or stay silent with the notification their monitor is on (§2 there). |
+| «ملخص التنبيهات · <date>» | `ops.alert_digest` | Yesterday's info lines, once each morning. Nothing to do unless a line says so. |
+| Nothing at all, while runs are failing | — | The bot is not configured, a worker is down, or the token is malformed: `dc logs worker-imports worker-live worker-notify worker-maintenance \| grep alert_not_sent` shows the `why`. |
+| No digest one morning | — | Yesterday had no info lines, or `worker-maintenance` or `beat` was down at 05:30 UTC: `dc logs worker-maintenance \| grep alert_digest`, then post it by hand (above). |

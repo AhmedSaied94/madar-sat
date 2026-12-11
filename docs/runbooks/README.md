@@ -23,15 +23,15 @@ Madar Sat runs on two Oracle Cloud Always Free VMs in one VCN, plus the owner's 
 | [break-glass.md](break-glass.md) | Getting back into a VM when WireGuard or SSH doesn't work, and an instance Oracle stopped |
 | [firebase-hosting.md](firebase-hosting.md) | The Firebase project, the deploy key, `.firebaserc`, the PWA preview channel and its CORS origin |
 | [pwa-release.md](pwa-release.md) | Cutting a `web-v*` PWA release: the tag, what the job does, the mirror check, rolling the live channel back, pruning |
-| [on-call.md](on-call.md) | An alert just fired: the order to work it, where the logs are, one row per Kuma monitor and Telegram alert |
+| [on-call.md](on-call.md) | An alert just fired: the order to work it, where the logs are, one row per Kuma monitor and Telegram alert with its severity |
 | [store-releases.md](store-releases.md) | Android releases: tagging `app-v<x.y.z>`, the signed AAB, Play App Signing, the closed-track upload and the testers list, backing up the upload keystore, and push setup (the notification channel, the VAPID key, the service worker, the iPhone PWA test) |
 | [remote-config.md](remote-config.md) | The app's Remote Config keys and their bundled defaults, changing a host safely, raising `min_supported_build`, the live poll interval |
 | [database-migrations.md](database-migrations.md) | How migrations run in a deploy, reading the state, a failed migration, the expand/contract rules |
 | [snapshot-load.md](snapshot-load.md) | Loading the Sat Air snapshot into VPS-1 and rehosting its media |
 | [imports-and-sources.md](imports-and-sources.md) | The import schedule, starting a run, reading `import_runs`, `log` and `run.json`, pausing a source, the breaker, sporteventz and other sports, API-Football and stopped runs, LiveSoccerTV and its placeholders, switching a fetch queue, the bridge's configuration |
-| [source-alerts.md](source-alerts.md) | The Telegram bot and chat, what "⛔ المصدر متوقف" and "⚠️ لم يجد أي عناصر" mean, the quiet-day rules, and why a stopped run is not an alert |
+| [source-alerts.md](source-alerts.md) | The Telegram bot and chat, the three severities and the morning digest, a test alert of each severity, what "⛔ المصدر متوقف", "⚠️ لم يجد أي عناصر" and "كل مصادر المباريات متوقفة" mean, the quiet-day rules, and why a stopped run is not an alert |
 | [backups.md](backups.md) | Nightly database and media backups, retention, running one by hand, restoring the database and one media file, the monthly restore drill |
-| [uptime-kuma.md](uptime-kuma.md) | Reaching Kuma over WireGuard, the first account, the exact four HTTP and eight push monitors, the Telegram notification, what each alert means |
+| [uptime-kuma.md](uptime-kuma.md) | Reaching Kuma over WireGuard, the first account, the exact four HTTP and eight push monitors, the two Telegram notifications (critical, and a silent one for `scrape-home`), what each alert means |
 | [home-box.md](home-box.md) | Joining the scrape box to `wg0`, its `.env`, the update timer, checking it, taking it offline |
 | [workers.md](workers.md) | VPS-2's services and `beat`, `worker-media` and logos, the VPS-2 deploy and rollback, raw-page retention |
 | [live-poller.md](live-poller.md) | Live scores on VPS-2: what runs, the settings, pausing, each alert, updating a parser, the capture, the disk check |
@@ -120,6 +120,7 @@ Feature-specific checks (task IDs, scenarios to walk, decisions due) are in [own
 | No fixtures arrived, or a run is `failed`/`partial` | [imports-and-sources.md](imports-and-sources.md) |
 | A match shows twice since YallaKora's runs of 5 Nov 2026 | [imports-and-sources.md](imports-and-sources.md#merging-duplicate-matches) |
 | A Telegram alert about a source, or one is still paused | [source-alerts.md](source-alerts.md) |
+| Send a test alert of each severity, or a morning digest didn't arrive | [source-alerts.md](source-alerts.md#severities-and-the-morning-digest) |
 | A live score is wrong or stale, a live alert, or fixing a live parser | [live-poller.md](live-poller.md) |
 | A backup monitor is red, or you need to restore something | [backups.md](backups.md) |
 | A monitor is red, or you need to add one | [uptime-kuma.md](uptime-kuma.md) |

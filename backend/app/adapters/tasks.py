@@ -17,7 +17,7 @@ import logging
 import secrets
 import socket
 from collections.abc import Sequence
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -67,6 +67,8 @@ MAX_RAW_VIEW_BYTES = 512 * 1024
 RAW_VIEW_TTL = 5 * 60
 # A run that stopped on purpose, with its reason in ``error`` (D6 FR-035, R22).
 STOP_REASONS = frozenset({"budget_reached", "not_configured"})
+# The digest posts a few messages at most; the lock only stops a second beat firing doubling it.
+DIGEST_LOCK_TTL = 10 * 60
 
 
 class IngestionRouter:
@@ -106,6 +108,7 @@ class IngestionRouter:
             "adapters.read_raw_page": PRUNE_QUEUE,
             "adapters.rehost_logo": LOGO_QUEUE,
             "ops.scrape_home_backlog": IMPORT_SCHEDULE_QUEUE,
+            "ops.alert_digest": PRUNE_QUEUE,
         }
         queue = routes.get(name)
         return {"queue": queue} if queue else None
@@ -778,6 +781,43 @@ def _broker_redis() -> Any:
     from app.workers.config import get_worker_settings
 
     return redis.Redis.from_url(get_worker_settings().broker_url)
+
+
+@task(name="ops.alert_digest")
+def alert_digest(self: Any, day: str | None = None) -> dict[str, Any]:
+    """Post yesterday's info lines (Cairo's day) as one silent message, then clear them (D7 R9).
+
+    The base retry is about half a minute, so a Telegram or Redis outage at 05:30 can outlast it.
+    Each run therefore also sweeps the two days before yesterday, oldest first, each under its own
+    date: whatever a failed morning left is posted the next one, inside the lines' 72 h expiry.
+    ``day`` (``YYYY-MM-DD``) posts that one day by hand. Without Telegram settings the lines stay
+    until they expire, as a developer's stack would want.
+    """
+    from app.adapters import alerts
+
+    with redis_lock("lock:ops:alert_digest", DIGEST_LOCK_TTL, client=redis_client()) as acquired:
+        if not acquired:
+            log.info("skipped", extra={"task": "ops.alert_digest", "why": "lock_held"})
+            return {"skipped": True, "why": "lock_held"}
+        yesterday = alerts.cairo_day(alerts.now_utc()) - timedelta(days=1)
+        days = [date.fromisoformat(day)] if day else [yesterday - timedelta(days=n) for n in (2, 1, 0)]
+        store = alerts.digest_store()
+        try:
+            waiting = {target: int(store.llen(alerts.digest_key(target))) for target in days}
+        except redis.RedisError as exc:
+            raise Retryable(f"digest: {type(exc).__name__}") from exc
+        result: dict[str, Any] = {"day": days[-1].isoformat(), "lines": sum(waiting.values()), "messages": 0}
+        earlier = [target.isoformat() for target in days[:-1] if waiting[target]]
+        if earlier:
+            result["earlier"] = earlier
+        if result["lines"] and get_adapter_settings().telegram_target() is None:
+            log.warning("alert_digest_skipped", extra={"day": result["day"], "why": "telegram_not_configured"})
+            return {**result, "skipped": True}
+        for target in days:
+            if waiting[target]:
+                result["messages"] += alerts.post_digest(store, target)
+        log.info("alert_digest_posted", extra=result)
+        return result
 
 
 def _push_kuma(url: str, queue: str, *, status: str, msg: str) -> bool:

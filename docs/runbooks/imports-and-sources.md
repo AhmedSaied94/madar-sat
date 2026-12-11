@@ -42,6 +42,8 @@ them (R17).
 | `sporteventz-6h` | every 6 h at :10 (`10 */6 * * *`) | `adapters.schedule_fetch("sporteventz")` on `imports`: today to +3, eight pages a run |
 | `prune-raw-pages` | daily at 03:15 (`15 3 * * *`) | `adapters.prune_raw_pages()` on `maintenance` |
 | `heartbeat-maintenance`, `-imports`, `-notifications`, `-live` | every 5 min (`*/5 * * * *`) | `ops.heartbeat(<queue>)` on that queue (R20, [uptime-kuma.md](uptime-kuma.md)) |
+| `scrape-home-backlog` | every 5 min (`*/5 * * * *`) | `ops.scrape_home_backlog()` on `imports`: the home box's queue length, pushed to Kuma's `scrape-home` ([uptime-kuma.md](uptime-kuma.md)) |
+| `alert-digest` | daily at 05:30 (`30 5 * * *`) | `ops.alert_digest()` on `maintenance`: yesterday's info alerts as one silent Telegram message ([source-alerts.md](source-alerts.md#severities-and-the-morning-digest)) |
 
 `schedule_fetch` then sends the fetch to the source's own queue. The pipeline is `adapters.fetch` →
 a `ScrapeResult` message on `imports` → `adapters.ingest`. A run that finds its lock held
