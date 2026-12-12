@@ -1,20 +1,20 @@
 # Status
 
-- **Updated:** 2026-12-12 14:40 Cairo, by the session "Madar Sat status documentation", which runs the four lanes.
+- **Updated:** 2026-12-12 15:09 Cairo, by the session "Madar Sat status documentation", which runs the four lanes.
 - **Day:** D7, spec [`007-d07-sync-search-sources`](../specs/007-d07-sync-search-sources/tasks.md), branch `007-d07-sync-search-sources`.
 
 ## Lanes
 
 All four were stopped overnight at prompts nobody answered and restarted at 14:27. Each pushes its branch when it stops.
 
-- **B1:** 26/31 · `d07-b1`, not pushed yet · T027–T030 committed (`b9bec0a` the cache review, `053e821` every B1 alert names its severity, which B2's T050 follows); now T031 (runbooks, with the corrected `0010` rollback) and T032 (owner actions). T003, T004 and T033 need the owner or a deploy.
-- **B2:** 11/21 · `d07-b2`, pushed, **merged into the spec branch** (`a2f7830`) · the retired-source skip (`3c8d84d`), the bridge's daily diff and `report diff` (`99b18f3`) and their runbooks (T051); backend suite green (3098 passed, 1 skipped: the `ast` check held for T050). T050 follows once B1 is merged; T035–T040 wait on T034; T052 and T054 are host work.
+- **B1:** 28/31 · `d07-b1`, pushed, **merged into the spec branch** (`173913a`) · the cache review (`b9bec0a`), every B1 alert's severity (`053e821`), two D6 index tests made independent of the planner (`a0f70e6`, B1-R1-26), runbooks with the corrected `0010` rollback and owner actions (`26ef21d`). T003, T004 and T033 are the owner's or after deploy.
+- **B2:** 11/21 · `d07-b2`, pushed, merged into the spec branch (`a2f7830`) · the retired-source skip, the bridge's daily diff, `report diff` and their runbooks. **Now T050** (the `ast` check that every `send_alert` names its severity), on top of B1's merge. T035–T040 wait on T034; T052 and T054 are host work.
 - **A:** 13/15 · `d07-a`, pushed, **merged into the spec branch** (`6dd0994`) · done for D7's code: the generated client (T056) and the board screenshots (T067), with the whole admin gate green (Vitest 456/456, e2e 4/4). T055 and T069 are the owner's walks over WireGuard after deploy.
 - **M:** 2/22 · `d07-m`, pushed (`773f724`), **not merged: held until its tests pass on the test box** · everything is written: sync, offline S5.2 and S6, S14, S13, the follow write-back and now S11 rights (`a887fb1`), with `flutter analyze` and both literal checks clean. T071 and T091 are ticked; T072–T090 are written but no test of the lane has ever run, because the box is down. Three goldens need making on the box (`sport_switcher`, `search_result_row`, and `s8_competition` again). T070 and T090's device parts are the owner's.
 
 ## Merged
 
-- **Spec branch:** the spec, plan and tasks (`3217548`); B2's alert severities, morning digest and source-health severities (`d7fc7bb`); B1's `0010`, endpoints, contract and regenerated clients (`6aaa2b5`); the status file rule (`fe9129e`); the owner's 2026-12-12 decisions in the contract, R1 and tasks.md (`4eb623f`); Lane A's merges, A11 lists, retired card and generated client (`6dd0994`); Lane B2's bridge diff, `report diff` and retired skip (`a2f7830`).
+- **Spec branch:** the spec, plan and tasks (`3217548`); B2's alert severities, morning digest and source-health severities (`d7fc7bb`); B1's `0010`, endpoints, contract and regenerated clients (`6aaa2b5`); the status file rule (`fe9129e`); the owner's 2026-12-12 decisions in the contract, R1 and tasks.md (`4eb623f`); Lane A's merges, A11 lists, retired card and generated client (`6dd0994`); Lane B2's bridge diff, `report diff` and retired skip (`a2f7830`); Lane B1's cache review, severities, runbooks and owner actions (`173913a`). On the merged tree: `ruff`, `mypy --strict` (193 files) and the backend suite pass (3140 passed, 1 skipped, on its own Redis database; the home-box ACL test passes on database 0).
 - **`master`:** nothing from D7. It is at D6 ([#50](https://github.com/AhmedSaied94/madar-sat/pull/50)).
 
 ## Decided by the owner on 2026-12-12
@@ -33,4 +33,4 @@ All four were stopped overnight at prompts nobody answered and restarted at 14:2
 
 ## Next step
 
-Merge `d07-b1` into the spec branch once T031 and T032 are committed, then send B2 to T050.
+Merge B2's T050, then run `/speckit-review-implementation` on B1, B2 and A; Lane M runs its tests on the box once the owner starts it, and merges after them.
