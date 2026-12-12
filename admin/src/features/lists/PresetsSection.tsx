@@ -5,32 +5,49 @@ import { createBroadcastPreset, deleteBroadcastPreset, patchBroadcastPreset } fr
 import type { BroadcastPreset, BroadcastPresetCreate, BroadcastPresetPatch } from '../../api/generated/admin.schemas';
 import { Button } from '../../components/Button/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog';
+import { ConflictDialog } from '../../components/ConfirmDialog/ConflictDialog';
 import { Icon } from '../../components/Icon/Icon';
 import { useToast } from '../../components/Toast/Toast';
 import { focusRing } from '../../components/focus';
 import { copyForErrorCode, lists, toast as toastCopy } from '../../i18n/ar';
+import { editorConflict, type ConflictField, type EditorConflict } from '../../lib/conflict';
 import { ListEmpty, ListError, ListSection, ListSkeleton } from './ListSection';
 import { PresetForm, emptyPresetDraft, type PresetDraft } from './PresetForm';
 import { usePresets, useRefreshLists } from './queries';
 
 // A11's broadcaster presets (contract admin-screens "A11 Lists"): the quick choices A4's «يعرض على»
 // offers. Add and rename in a small form; delete after a destructive confirmation with no phrase. A
-// rename or delete is sent under the item's `version`, so a stale copy is refused, never overwritten.
+// rename or delete is sent under the item's `version`, so a stale copy is refused, never overwritten. A
+// delete refused as stale is confirmed again under the re-read version: it changes no field to revert.
 // No reordering: presets have no order column (research R7).
 
 const copy = lists.presets;
 
 /**
- * A rename and a delete hold the id only: the version is read from the list when the write is sent, so
- * after a refusal re-reads the list, the next try carries the new version, never the stale one.
+ * A rename holds the values and the version its form opened with: the save diffs against those values
+ * and sends that version, so a list read again mid-edit never moves either (A-R1-1). Another editor's
+ * save is shown in the conflict dialog, and the form takes their version only when the editor chooses.
  */
-type Editing = { mode: 'add' } | { mode: 'rename'; id: number };
+type Editing = { mode: 'add' } | { mode: 'rename'; id: number; baseline: PresetDraft; version: string };
 
 const draftOf = (preset: BroadcastPreset): PresetDraft => ({
   name: preset.name,
   logoAssetId: preset.logo_asset_id,
   logoUrl: preset.logo,
 });
+
+const renameOf = (preset: BroadcastPreset): Editing => ({
+  mode: 'rename',
+  id: preset.id,
+  baseline: draftOf(preset),
+  version: preset.version,
+});
+
+/** The fields the conflict dialog compares, as the form shows them. */
+const CONFLICT_FIELDS: readonly ConflictField<PresetDraft>[] = [
+  { key: 'name', label: copy.name, text: (draft) => (draft.name === '' ? null : draft.name) },
+  { key: 'logo_asset_id', label: copy.logo, text: (draft) => draft.logoUrl },
+];
 
 /** A create carries the logo only when one was uploaded. */
 export function presetCreate(draft: PresetDraft): BroadcastPresetCreate {
@@ -88,27 +105,33 @@ export function PresetsSection(): ReactElement {
   const refresh = useRefreshLists();
   const toast = useToast();
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [conflict, setConflict] = useState<EditorConflict<PresetDraft> | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
 
   const presets = data?.data ?? [];
   const deleting = presets.find((preset) => preset.id === deletingId) ?? null;
 
-  /** Saves the form; a stale version re-reads the list, so the next try starts from the new one. */
+  /**
+   * Saves the form. A rename sends only what changed since the form opened, under the version it opened
+   * with; a `409 edit_conflict` opens the conflict dialog with the server's current copy.
+   */
   async function save(draft: PresetDraft): Promise<void> {
+    // An open conflict is answered in its dialog: nothing is re-sent from behind it.
+    if (conflict !== null) return;
     try {
       if (editing?.mode === 'rename') {
-        const current = presets.find((preset) => preset.id === editing.id);
-        if (current === undefined) throw new ApiError('broadcast_preset_not_found', 404);
-        const patch = presetPatch(draft, draftOf(current));
+        const patch = presetPatch(draft, editing.baseline);
         if (Object.keys(patch).length > 0) {
-          await patchBroadcastPreset(current.id, patch, { headers: { 'If-Match': current.version } });
+          await patchBroadcastPreset(editing.id, patch, { headers: { 'If-Match': editing.version } });
         }
       } else {
         await createBroadcastPreset(presetCreate(draft));
       }
     } catch (failure) {
-      if (failure instanceof ApiError && (failure.code === 'edit_conflict' || failure.code === 'broadcast_preset_not_found')) {
+      if (failure instanceof ApiError && failure.code === 'edit_conflict' && editing?.mode === 'rename') {
+        await openConflict(failure, editing);
+      } else if (failure instanceof ApiError && failure.code === 'broadcast_preset_not_found') {
         await refresh.presets();
       }
       throw failure;
@@ -116,6 +139,22 @@ export function PresetsSection(): ReactElement {
     setEditing(null);
     toast.show({ kind: 'success', title: toastCopy.saved });
     await refresh.presets();
+  }
+
+  /** Reads the list again and shows what the other editor's save changed against the form's baseline. */
+  async function openConflict(failure: ApiError, rename: Extract<Editing, { mode: 'rename' }>): Promise<void> {
+    const refreshed = await refetch();
+    const current = refreshed.data?.data?.find((preset) => preset.id === rename.id);
+    // Gone, or the list didn't load: the row's own state says so, and nothing is offered to adopt.
+    if (current === undefined) return;
+    setConflict(editorConflict(failure, CONFLICT_FIELDS, rename.baseline, draftOf(current), current.version));
+  }
+
+  /** «إعادة التحميل»: the form starts again from their copy and their version. */
+  function adoptTheirs(): void {
+    if (conflict === null || editing?.mode !== 'rename') return;
+    setEditing({ ...editing, baseline: conflict.theirs, version: conflict.etag ?? editing.version });
+    setConflict(null);
   }
 
   async function confirmDelete(): Promise<void> {
@@ -165,19 +204,39 @@ export function PresetsSection(): ReactElement {
           {presets.map((preset) =>
             editing?.mode === 'rename' && editing.id === preset.id ? (
               <li key={preset.id}>
-                <PresetForm initial={draftOf(preset)} onSubmit={save} onCancel={() => setEditing(null)} />
+                {/* Keyed by the version it edits: adopting their copy starts the form again from it. */}
+                <PresetForm
+                  key={editing.version}
+                  initial={editing.baseline}
+                  onSubmit={save}
+                  onCancel={() => setEditing(null)}
+                />
               </li>
             ) : (
               <PresetRow
                 key={preset.id}
                 preset={preset}
-                onRename={() => setEditing({ mode: 'rename', id: preset.id })}
+                onRename={() => setEditing(renameOf(preset))}
                 onDelete={() => setDeletingId(preset.id)}
               />
             ),
           )}
         </ul>
       )}
+
+      <ConflictDialog
+        open={conflict !== null}
+        subject={editing?.mode === 'rename' ? editing.baseline.name : ''}
+        changedBy={conflict?.changedBy ?? { kind: 'admin', name: '', at: '' }}
+        changes={conflict?.changes ?? []}
+        onReload={adoptTheirs}
+        onDiscard={() => {
+          // «تجاهل تعديلاتي»: the edits go, and the row shows the preset as the server has it.
+          setConflict(null);
+          setEditing(null);
+        }}
+        onDismiss={() => setConflict(null)}
+      />
 
       <ConfirmDialog
         open={deleting !== null}

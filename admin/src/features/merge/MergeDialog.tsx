@@ -185,6 +185,13 @@ export function MergeDialog({ entity, candidates, onClose, onMerged }: MergeDial
         void preview.refetch();
       } else {
         setRefusal({ kind: 'code', code });
+        // Only a self-match leaves the records as the preview showed them. Any other refusal (the records
+        // gone, or an answer lost or unreadable) may mean the merge already happened: read the lists
+        // again, and have a retry type the phrase again (A-R1-3).
+        if (code !== 'merge_self_match') {
+          setTyped('');
+          void refreshAfterMerge();
+        }
       }
     } finally {
       setCommitting(false);

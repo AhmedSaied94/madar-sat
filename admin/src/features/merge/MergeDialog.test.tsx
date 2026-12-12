@@ -249,6 +249,26 @@ describe('MergeDialog (A5, A8)', () => {
     expect(screen.queryByText('تم الدمج')).not.toBeInTheDocument();
   });
 
+  // A-R1-3: a commit that finds the records gone, or whose answer was lost, may have merged. The lists
+  // are read again, and a retry needs the phrase typed again.
+  it.each([
+    ['merge_entity_not_found', () => HttpResponse.json(refusal('merge_entity_not_found', { ids: [933] }), { status: 404 })],
+    ['a lost answer', () => HttpResponse.error()],
+  ])('reads the lists again after a commit refused with %s', async (_label, answer) => {
+    serve('teams', { commit: answer });
+    const { queryClient } = renderDialog();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await typePhrase();
+    await userEvent.click(await screen.findByRole('button', { name: 'دمج ونقل مباراتين' }));
+
+    await screen.findByRole('alert');
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['/admin/api/teams'] }));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['/admin/api/matches'] });
+    expect(screen.getByRole('textbox', { name: 'تأكيد الدمج' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'دمج ونقل مباراتين' })).toBeDisabled();
+  });
+
   // A record without a logo looks as it does in its own table: a team's initial (A5), a channel's TV
   // mark (A8), never the first letter of a Latin channel name.
   it('draws a missing logo as each table does', async () => {
