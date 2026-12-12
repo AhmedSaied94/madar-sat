@@ -120,8 +120,10 @@ def _unresolved(
     session.flush()
 
 
-def _bridge_ran(session: Any, *, at: datetime = KICKOFF - timedelta(hours=6), status: str = "succeeded") -> None:
-    session.add(ImportRun(source="legacy", started_at=at, finished_at=at, status=status))
+def _bridge_ran(
+    session: Any, *, at: datetime = KICKOFF - timedelta(hours=6), status: str = "succeeded", items: int = 40
+) -> None:
+    session.add(ImportRun(source="legacy", started_at=at, finished_at=at, status=status, items_found=items))
     session.flush()
 
 
@@ -356,6 +358,21 @@ def test_a_day_the_bridge_never_ran_is_not_clean(sync_session) -> None:
     assert report.counts["bridge_runs"] == 0
     assert report.clean is False
     assert report.info_line() == "تقرير الجسر 2031-03-10: لم ينجح أي تشغيل للجسر، فلا مقارنة"
+
+
+def test_a_bridge_run_that_found_nothing_is_not_a_run(sync_session) -> None:
+    """B2-R1-2: a run with pages but no items is a failure to health, so it compares nothing here either."""
+    _bridge_ran(sync_session, items=0)
+    _bridge_ran(sync_session, at=KICKOFF - timedelta(hours=3), status="partial", items=0)
+
+    report = _report(sync_session)
+
+    assert report.counts["bridge_runs"] == 0
+    assert report.clean is False
+    assert report.info_line() == "تقرير الجسر 2031-03-10: لم ينجح أي تشغيل للجسر، فلا مقارنة"
+
+    _bridge_ran(sync_session, at=KICKOFF - timedelta(hours=1), status="partial", items=3)
+    assert (_report(sync_session).counts["bridge_runs"], _report(sync_session).clean) == (1, True)
 
 
 def test_gaps_are_capped_at_200_per_kind_and_the_counts_stay_exact() -> None:

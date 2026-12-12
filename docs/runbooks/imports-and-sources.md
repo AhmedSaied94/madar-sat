@@ -496,7 +496,7 @@ info line to the morning digest ([source-alerts.md](source-alerts.md#severities-
 | --- | --- |
 | «تقرير الجسر <date>: نظيف» | The day is clean |
 | «تقرير الجسر <date>: مباريات ناقصة N · قنوات أقل N · فرق غير معروفة N» | The three counts below |
-| «تقرير الجسر <date>: لم ينجح أي تشغيل للجسر، فلا مقارنة» | No `legacy` run succeeded that day, so nothing was compared, and the day isn't clean |
+| «تقرير الجسر <date>: لم ينجح أي تشغيل للجسر، فلا مقارنة» | No `legacy` run brought items that day (none ran, all failed, or each found nothing), so nothing was compared, and the day isn't clean |
 
 In summer the line is stored after Cairo's midnight, so it waits one more morning for the digest.
 `report diff` has it at once.
@@ -533,7 +533,7 @@ dc exec worker-imports python -m app.adapters.report diff --days 3 --json   # th
 | `missing` (`missing_matches`) | A football match the bridge created that no other source knows: none created it, and none recorded an id for it. The bridge's own copy of the old app's ysscores id (stored without a URL) doesn't count | Look for the fixture on ysscores and YallaKora. A real fixture the pipeline lacks is a real gap |
 | `fewer` (`fewer_channels`) | The bridge's visible links on a match outnumber the visible links LiveSoccerTV and editors brought | Read [the limit](#fewer-counts-only-the-links-the-pipeline-brought) first |
 | `unresolved` (`unresolved_teams`) | Team names the bridge queued in `unresolved_names` that day | Resolve them in A13 ([the queue](#the-unresolved-queue)). The old app's spelling is often the cause |
-| `bridge runs` | `legacy` runs that day that `succeeded` or were `partial` | `0` makes the day not clean |
+| `bridge runs` | `legacy` runs that day that `succeeded` or were `partial` and found at least one item. A run that found nothing is the zero-items warning, not a run here | `0` makes the day not clean |
 | explained: `hidden` | A bridge link that isn't visible: hidden on the match, under a hidden name, or to a deleted channel | Nothing. It isn't counted |
 | explained: `placeholders` | A bridge link to a placeholder channel | Nothing |
 | explained: `edited` | A bridge-only match that an editor moved (`kickoff_at` locked) or took over (a manual status), listed with `why` | Nothing |
