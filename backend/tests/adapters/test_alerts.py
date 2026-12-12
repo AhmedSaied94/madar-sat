@@ -586,6 +586,54 @@ def test_the_test_command_exits_one_when_nothing_was_sent(
     assert "not sent" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(("token", "reason"), [(None, "telegram_not_configured"), ("123:abc\n", "InvalidURL")])
+def test_the_test_command_prints_why_nothing_was_sent(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], token: str | None, reason: str
+) -> None:
+    """B2-R1-3: the command runs in its own process, so its own output must say why, without the token."""
+    if token is None:
+        monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    else:
+        monkeypatch.setenv("TELEGRAM_BOT_TOKEN", token)
+        monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    get_adapter_settings.cache_clear()
+
+    assert alerts.main(["test", "--severity", "critical"]) == 1
+
+    out = capsys.readouterr().out
+    assert "critical: not sent" in out and reason in out
+    assert "123:abc" not in out
+
+
+def test_the_test_command_prints_telegrams_refusal(
+    monkeypatch: pytest.MonkeyPatch, configured, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Telegram(status=403).install(monkeypatch)
+
+    assert alerts.main(["test", "--severity", "warning"]) == 1
+
+    out = capsys.readouterr().out
+    assert "warning: not sent" in out and "rejected" in out and "403" in out
+
+
+def test_the_test_command_says_when_an_info_line_was_posted_instead(
+    monkeypatch: pytest.MonkeyPatch, configured, capsys: pytest.CaptureFixture[str]
+) -> None:
+    telegram = Telegram()
+    telegram.install(monkeypatch)
+
+    def broken() -> object:
+        raise redis.ConnectionError("down")
+
+    monkeypatch.setattr(alerts, "digest_store", broken)
+
+    assert alerts.main(["test", "--severity", "info"]) == 0
+
+    out = capsys.readouterr().out
+    assert len(telegram.bodies) == 1 and telegram.bodies[0]["disable_notification"] is True
+    assert "posted silently now" in out and "ConnectionError" in out
+
+
 def test_the_test_command_refuses_an_unknown_severity() -> None:
     with pytest.raises(SystemExit) as exc:
         alerts.main(["test", "--severity", "loud"])

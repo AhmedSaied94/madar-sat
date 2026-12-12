@@ -35,11 +35,21 @@ dc exec worker-imports python -m app.adapters.alerts test --severity warning    
 dc exec worker-imports python -m app.adapters.alerts test --severity info       # waits for tomorrow's digest
 ```
 
-Each prints `sent` (or `info: stored in today's digest …`) and exits `0`; `not sent` exits `1`, and
-the worker's log line `alert_not_sent` says why. The critical one should ring within a few seconds,
-the warning arrive with no sound, and the info line appear in the next morning's «ملخص التنبيهات»
-message. A `rejected` with status `403` means the bot was never added to the chat; status `400` means
-the chat id is wrong (a group id starts with `-`).
+Each prints `sent` (or `info: stored in today's digest …`) and exits `0`. A failure prints `not sent`
+and why, in the command's own output (`dc exec` output never reaches `dc logs`), and exits `1`:
+
+| Output | Means |
+| --- | --- |
+| `not sent: why=telegram_not_configured` | `TELEGRAM_BOT_TOKEN` or `TELEGRAM_CHAT_ID` is empty in this container: set both and recreate it |
+| `not sent: why=rejected status=403` | The bot was never added to the chat, or was removed |
+| `not sent: why=rejected status=400` | The chat id is wrong (a group id starts with `-`) |
+| `not sent: why=rejected status=401` or `404` | The token is wrong or was revoked |
+| `not sent: why=error error=InvalidURL` | The token has a stray newline or space: write it again with none |
+| `not sent: why=transport_error error=…` | The container can't reach `api.telegram.org` (DNS, the egress rules, a timeout) |
+| `info: the digest couldn't store it (why=…), so it was posted silently now` | Redis failed, and the fallback posted the line at once: check Redis, the alert itself worked |
+
+The critical one should ring within a few seconds, the warning arrive with no sound, and the info
+line appear in the next morning's «ملخص التنبيهات» message.
 
 ## Severities and the morning digest
 

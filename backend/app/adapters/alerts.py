@@ -273,14 +273,46 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# The log fields that say why: never the token, which only ever travels in the request's URL.
+REASON_FIELDS = ("why", "status", "error")
+
+
+class _Reasons(logging.Handler):
+    """Collects this module's ``alert_not_sent`` and ``alert_digest_fallback`` records for the test command.
+
+    The command runs in its own process (``dc exec``), with no log configuration, so its output is the
+    only place the reason can show (B2-R1-3).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self.found: list[tuple[str, str]] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        event = record.getMessage()
+        if event in ("alert_not_sent", "alert_digest_fallback"):
+            fields = " ".join(f"{name}={getattr(record, name)}" for name in REASON_FIELDS if hasattr(record, name))
+            self.found.append((event, fields))
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     severity = Severity(args.severity)
-    if not send_alert(TEST_TEXT.format(severity=severity.value), severity=severity):
-        print(f"{severity.value}: not sent (see the alert_not_sent log line)")
+    reasons = _Reasons()
+    log.addHandler(reasons)
+    try:
+        sent = send_alert(TEST_TEXT.format(severity=severity.value), severity=severity)
+    finally:
+        log.removeHandler(reasons)
+    failures = [fields for event, fields in reasons.found if event == "alert_not_sent"]
+    fallback = [fields for event, fields in reasons.found if event == "alert_digest_fallback"]
+    if not sent:
+        print(f"{severity.value}: not sent: {'; '.join(failures) or 'no reason logged'}")
         return 1
-    if severity is Severity.INFO:
-        print("info: stored in today's digest, posted at 05:30 UTC tomorrow (or posted silently now if Redis was down)")
+    if severity is Severity.INFO and fallback:
+        print(f"info: the digest couldn't store it ({fallback[0]}), so it was posted silently now")
+    elif severity is Severity.INFO:
+        print("info: stored in today's digest, posted at 05:30 UTC tomorrow")
     else:
         print(f"{severity.value}: sent")
     return 0
