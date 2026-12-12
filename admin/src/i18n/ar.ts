@@ -22,7 +22,6 @@ export const navLabels = {
   satellites: 'الأقمار',
   rightsHolders: 'حقوق البث',
   commentators: 'المعلقون',
-  feeds: 'الفيدات',
   lists: 'القوائم',
   sources: 'المصادر',
   reports: 'البلاغات',
@@ -53,6 +52,9 @@ export const shell = {
   userLabel: 'المستخدم الحالي',
   comingSoonTitle: 'هذا القسم قيد البناء',
   comingSoonBody: 'تصل شاشات الإدارة تباعاً خلال الأيام القادمة.',
+  notFoundTitle: 'هذه الصفحة غير موجودة',
+  notFoundBody: 'لا يوجد قسم بهذا العنوان في لوحة التحكم.',
+  notFoundBack: 'لوحة المتابعة',
   restoring: 'جارٍ استعادة الجلسة',
   /** What a role can't open: the server refuses it too, and the shell never draws a link to it. */
   notPermittedBody: 'هذا القسم للمديرين فقط. ارجع إلى لوحة المتابعة.',
@@ -390,7 +392,7 @@ export const kpi = {
   progress: (value: number, max: number): string => `${value} من ${max}`,
 } as const;
 
-/** A5 (admin board "Teams"). No merge tool today. */
+/** A5 (admin board "Teams"). The merge tool's copy is `merge`, below. */
 export const teams = {
   title: 'الفرق',
   subtitle: (count: number, missingLogo: number): string => `${count} فريقاً · ${missingLogo} بلا شعار`,
@@ -426,6 +428,78 @@ export const teams = {
     empty: 'لا فرق بهذا البحث',
     emptyBody: 'جرّب اسماً آخر أو أزل الفلاتر.',
   },
+} as const;
+
+/** Arabic counting for 2 and up: the dual at 2, the plural at 3–10, the singular accusative from 11. */
+function counted(count: number, forms: { dual: string; plural: string; many: string }): string {
+  if (count === 2) return forms.dual;
+  return count <= 10 ? `${count} ${forms.plural}` : `${count} ${forms.many}`;
+}
+
+/** The merge tool of A5 and A8 (board "Teams", contract admin-screens "Merge tool"). */
+export const merge = {
+  label: 'أداة الدمج',
+  action: 'دمج',
+  title: (entity: 'teams' | 'channels', count: number): string =>
+    `دمج ${
+      entity === 'teams'
+        ? counted(count, { dual: 'فريقين', plural: 'فرق', many: 'فريقاً' })
+        : counted(count, { dual: 'قناتين', plural: 'قنوات', many: 'قناة' })
+    }`,
+  survivorStep: { teams: '1 · اختر الفريق الباقي', channels: '1 · اختر القناة الباقية' },
+  previewStep: '2 · معاينة التأثير',
+  confirmStep: '3 · للتأكيد اكتب «دمج»',
+  phrase: 'دمج',
+  phraseLabel: 'تأكيد الدمج',
+  /** The commit button names how many matches move: «دمج ونقل مباراتين». */
+  confirm: (matches: number): string =>
+    matches === 0
+      ? 'دمج'
+      : matches === 1
+        ? 'دمج ونقل مباراة'
+        : `دمج ونقل ${counted(matches, { dual: 'مباراتين', plural: 'مباريات', many: 'مباراة' })}`,
+  cancel: 'إلغاء',
+  close: 'إغلاق',
+  done: 'تم',
+  merging: 'جارٍ الدمج',
+  loading: 'جارٍ تحضير المعاينة',
+  doneTitle: 'تم الدمج',
+  doneBody: {
+    teams: 'حُذفت الفرق المكررة، وأصبحت أسماؤها أسماءً بديلة للفريق الباقي. تجد الدمج في سجل التغييرات.',
+    channels: 'أُخفيت القنوات المكررة، وأصبحت أسماؤها أسماءً بديلة للقناة الباقية. تجد الدمج في سجل التغييرات.',
+  },
+  hasLogo: 'له شعار',
+  noLogo: 'بلا شعار',
+  counts: {
+    matches: 'مباريات تنتقل',
+    follows: 'متابعات تنتقل',
+    aliases_added: 'أسماء بديلة تُضاف',
+    external_ids_moved: 'معرّفات تنتقل',
+    external_ids_dropped: 'معرّفات تُحذف',
+    links: 'روابط مباريات تنتقل',
+    frequency_changes: 'تغييرات تردد تنتقل',
+  },
+  matchesTitle: 'المباريات التي تتغير',
+  matchesCapped: (shown: number, total: number): string => `أول ${shown} من ${total} مباراة`,
+  noMatches: 'لا مباريات تتغير',
+  side: { home: 'صاحب الأرض', away: 'الضيف' },
+  unknownKickoff: 'لم يُحدد',
+  aliasesTitle: 'تصبح أسماءً بديلة',
+  droppedTitle: 'معرّفات تُحذف: للباقي معرّف من المصدر نفسه',
+  conflictsTitle: 'لا يمكن الدمج قبل حل هذا',
+  conflictMatch: (id: number): string => `مباراة رقم ${id}`,
+  conflict: {
+    merge_self_match: 'مباراة تجمع الباقي بأحد المكررين',
+  } as Record<string, string>,
+  /** `409 edit_conflict` on the commit: the preview is read again and the phrase typed again. */
+  changed: 'تغيّرت البيانات منذ المعاينة. راجع المعاينة الجديدة ثم أكّد من جديد',
+  /** `merge_not_duplicates`, by what was merged: channels differ in satellite or kind, teams in sport. */
+  notDuplicates: {
+    teams: 'لا يمكن الدمج: الفرق من رياضات مختلفة',
+    channels: 'لا يمكن الدمج: القنوات على أقمار مختلفة أو من أنواع مختلفة',
+  },
+  tooMany: 'يُدمج 11 عنصراً على الأكثر',
+  channelsDiffer: 'تُدمج القنوات على القمر نفسه ومن النوع نفسه فقط',
 } as const;
 
 /** A6 (admin board "Competitions"). */
@@ -691,12 +765,50 @@ export const sources = {
     url: 'العنوان',
     inert: 'نص خامل: لا يُنفَّذ أي شيء بداخله',
   },
+  /** A source the owner retired with `retire-source` (contract admin-screens "A13"). */
+  retired: (cairoDate: string): string => `متوقف نهائيًا · ${cairoDate}`,
   /** A13's stopped runs: the scheduler chose not to start, so it is not a fault (contract A13). */
   stopped: {
     not_configured: 'غير مُعدّ',
     budget_reached: 'بلغ الحد اليومي',
     status: 'متوقف',
   },
+} as const;
+
+/** A11 (admin board "Lists"): broadcaster presets and hidden channel names (contract admin-screens). */
+export const lists = {
+  title: 'القوائم',
+  subtitle: 'قوائم مساعدة يستخدمها المحررون ومحرّك الاستيراد',
+  presets: {
+    title: 'جهات البث الجاهزة',
+    hint: 'تظهر كخيارات سريعة في «يعرض على» داخل محرر المباراة.',
+    add: 'إضافة',
+    name: 'اسم الجهة',
+    logo: 'الشعار (اختياري)',
+    logoUpload: 'رفع شعار',
+    save: 'حفظ',
+    cancel: 'إلغاء',
+    edit: (name: string): string => `تعديل ${name}`,
+    remove: (name: string): string => `حذف ${name}`,
+    deleteTitle: (name: string): string => `حذف «${name}» من الجهات الجاهزة؟`,
+    deleteBody: 'تختفي من الخيارات السريعة في محرر المباراة. المباريات التي استخدمتها تبقى كما هي.',
+    deleteConfirm: 'حذف',
+    deleted: 'حُذفت الجهة',
+    empty: 'لا جهات بث جاهزة بعد',
+    emptyBody: 'أضف جهة لتظهر كخيار سريع في محرر المباراة.',
+  },
+  hidden: {
+    title: 'أسماء القنوات المخفية',
+    explanation: 'القنوات في هذه القائمة لا تظهر على أي مباراة',
+    input: 'اسم قناة لإخفائه',
+    hide: 'إخفاء',
+    show: (name: string): string => `إظهار ${name}`,
+    empty: 'لا أسماء مخفية',
+    emptyBody: 'كل القنوات تظهر على مبارياتها.',
+  },
+  retry: 'إعادة المحاولة',
+  loading: 'جارٍ التحميل',
+  loadFailed: 'تعذّر تحميل هذه القائمة.',
 } as const;
 
 /** The forced password change (contract admin-screens "Change password"): no board, so A1's form. */
@@ -916,6 +1028,9 @@ export const audit = {
     admin_users: 'مستخدم',
     unresolved_name: 'اسم غير محلول',
     source: 'مصدر',
+    // D7's A11 writes (contract admin-api "Broadcaster presets").
+    broadcast_presets: 'جهة بث',
+    hidden_channel_names: 'اسم قناة مخفي',
   } as Record<string, string>,
   actor: {
     importer: 'مستورد',
@@ -967,15 +1082,28 @@ export const dashboard = {
     update: 'عدّل',
     delete: 'حذف',
     bulk: 'حدّث',
+    merge: 'دمج',
   } as Record<string, string>,
+  /**
+   * The entity of an audit row. The server writes each service's `ENTITY` (`matches`, `teams`, …; a
+   * merge is on `teams` or `channels`), while the spec's example says `match`, so both read in Arabic.
+   */
   entities: {
     match: 'مباراة',
+    matches: 'مباراة',
     team: 'فريق',
+    teams: 'فريق',
     competition: 'بطولة',
+    competitions: 'بطولة',
     channel: 'قناة',
+    channels: 'قناة',
     satellite: 'قمر',
+    satellites: 'قمر',
     commentator: 'معلق',
+    commentators: 'معلق',
     source: 'مصدر',
+    broadcast_presets: 'جهة بث',
+    hidden_channel_names: 'اسم قناة مخفي',
   } as Record<string, string>,
   loading: 'جارٍ تحميل لوحة المتابعة',
 } as const;
@@ -1129,7 +1257,12 @@ export type ErrorCode =
   | 'cannot_change_self'
   | 'last_admin'
   | 'password_too_short'
-  | 'password_unchanged';
+  | 'password_unchanged'
+  | 'merge_self_match'
+  | 'merge_not_duplicates'
+  | 'merge_entity_not_found'
+  | 'broadcast_preset_not_found'
+  | 'source_retired';
 
 export const errorCopy: Record<ErrorCode, string> = {
   invalid_credentials: 'إيميل أو باسوورد غلط',
@@ -1175,6 +1308,11 @@ export const errorCopy: Record<ErrorCode, string> = {
   last_admin: 'لا يمكن تعطيل آخر مدير نشط. أضف مديراً آخر أولاً',
   password_too_short: 'كلمة المرور الجديدة أقل من 12 حرفاً',
   password_unchanged: 'كلمة المرور الجديدة مثل الحالية. اختر كلمة أخرى',
+  merge_self_match: 'لا يمكن الدمج: مباراة تجمع الباقي بأحد المكررين. صحّح المباراة أولاً',
+  merge_not_duplicates: 'لا يمكن الدمج: العناصر المحددة ليست نسخاً من سجل واحد',
+  merge_entity_not_found: 'أحد العناصر المحددة غير موجود أو دُمج من قبل. حدّث القائمة',
+  broadcast_preset_not_found: 'هذه الجهة غير موجودة. ربما حُذفت',
+  source_retired: 'هذا المصدر متوقف نهائيًا ولا يمكن تشغيله',
 };
 
 const unknownErrorCopy = 'حدث خطأ غير متوقع. حاول مرة أخرى';

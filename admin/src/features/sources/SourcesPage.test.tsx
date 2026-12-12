@@ -41,6 +41,8 @@ const ysscores = {
   error_rate_24h: 0.25,
   running: false,
   live: null,
+  // D7 (contract admin-api "Sources"): null until the owner retires the source.
+  retired_at: null,
 };
 
 const livesoccertv = {
@@ -410,5 +412,62 @@ describe('A13 stopped runs', () => {
     expect(row.getByText('متوقف')).toBeInTheDocument();
     expect(row.getByText('بلغ الحد اليومي')).toBeInTheDocument();
     expect(row.queryByText('فشل')).not.toBeInTheDocument();
+  });
+});
+
+// D7 (contract admin-screens "A13 Sources"): a source the owner retired with `retire-source` is not a
+// fault and can't be run. Its card says so with the Cairo date, and offers nothing to press but its
+// history (T060).
+describe('A13 retired source', () => {
+  const legacy = {
+    ...ysscores,
+    name: 'legacy',
+    kind: 'internal',
+    breaker: 'open',
+    last_run: { ...ysscores.last_run, id: 9140, status: 'failed', error: 'timeout' },
+    error_rate_24h: 0.9,
+    paused: true,
+    retired_at: '2026-11-18T09:30:00Z',
+  };
+
+  function serveRetired(): void {
+    server.use(
+      mswHttp.get('*/admin/api/sources', () => HttpResponse.json(envelope([legacy, { ...ysscores, retired_at: null }]))),
+      mswHttp.get('*/admin/api/sources/:name/runs', () => HttpResponse.json(envelope([], { next_cursor: null }))),
+    );
+  }
+
+  it('says «متوقف نهائيًا» with the Cairo date, in a neutral tone', async () => {
+    serveRetired();
+    renderRtl(<SourcesPage />, { wrapper: Providers });
+
+    const card = within(await screen.findByTestId('source-legacy'));
+    const chip = card.getByText('متوقف نهائيًا · 18 نوفمبر');
+    expect(chip.closest('[data-health]')).toHaveAttribute('data-health', 'neutral');
+    expect(card.queryByText('الدائرة مفتوحة')).not.toBeInTheDocument();
+    expect(card.queryByText(/نسبة الأخطاء/)).not.toBeInTheDocument();
+  });
+
+  it('offers no run, pause or resume, and draws no sparkline', async () => {
+    serveRetired();
+    renderRtl(<SourcesPage />, { wrapper: Providers });
+
+    const card = within(await screen.findByTestId('source-legacy'));
+    expect(card.queryByRole('button', { name: /تشغيل الآن|جارٍ التشغيل/ })).not.toBeInTheDocument();
+    expect(card.queryByRole('button', { name: 'استئناف' })).not.toBeInTheDocument();
+    expect(card.queryByRole('button', { name: 'إيقاف' })).not.toBeInTheDocument();
+    expect(card.queryByTestId('sparkline')).not.toBeInTheDocument();
+    // Its past runs stay readable.
+    expect(card.getByRole('button', { name: 'السجل' })).toBeInTheDocument();
+  });
+
+  it('leaves a source that is not retired as it was', async () => {
+    serveRetired();
+    renderRtl(<SourcesPage />, { wrapper: Providers });
+
+    const card = within(await screen.findByTestId('source-ysscores'));
+    expect(card.getByRole('button', { name: 'تشغيل الآن' })).toBeEnabled();
+    expect(card.getByTestId('sparkline')).toBeInTheDocument();
+    expect(card.queryByText(/متوقف نهائيًا/)).not.toBeInTheDocument();
   });
 });

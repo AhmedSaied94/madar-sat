@@ -8,7 +8,7 @@ import { KpiCard } from '../../components/KpiCard/KpiCard';
 import { HealthChip } from '../../components/StatusChip/StatusChip';
 import { focusRing } from '../../components/focus';
 import { copyForErrorCode, dashboard as copy, sources as sourceCopy } from '../../i18n/ar';
-import { formatCairoTime } from '../../lib/cairoTime';
+import { cairoDay, formatCairoDayLabel, formatCairoTime } from '../../lib/cairoTime';
 import { healthTone } from '../sources/SourcesPage';
 import { useDashboard } from './queries';
 
@@ -33,7 +33,13 @@ function SourceTile({ source }: { source: SourceHealth }): ReactElement {
         {source.last_success_at ? formatCairoTime(source.last_success_at) : sourceCopy.neverSucceeded}
       </span>
       <HealthChip health={tone}>
-        {tone === 'open' ? sourceCopy.breakerOpen : tone === 'near_limit' ? sourceCopy.runStatus.partial : sourceCopy.healthy}
+        {source.retired_at !== null
+          ? sourceCopy.retired(formatCairoDayLabel(cairoDay(source.retired_at)))
+          : tone === 'open'
+            ? sourceCopy.breakerOpen
+            : tone === 'near_limit'
+              ? sourceCopy.runStatus.partial
+              : sourceCopy.healthy}
       </HealthChip>
     </li>
   );
@@ -51,7 +57,9 @@ export function DashboardPage(): ReactElement {
     return <EmptyState kind="error" title={copyForErrorCode(error?.code ?? '')} body={copy.loading} />;
   }
 
-  const healthy = board.sources.filter((source) => healthTone(source) === 'ok').length;
+  // A retired source (D7) is stopped on purpose: it counts neither for nor against the sources' health.
+  const running = board.sources.filter((source) => source.retired_at === null);
+  const healthy = running.filter((source) => healthTone(source) === 'ok').length;
   const matches = board.missing_channels.reduce((total, group) => total + group.matches.length, 0);
 
   return (
@@ -83,11 +91,9 @@ export function DashboardPage(): ReactElement {
         <KpiCard
           icon="database"
           label={copy.sourcesHealth}
-          value={board.sources.length === 0 ? '—' : `${Math.round((healthy / board.sources.length) * 100)}%`}
-          context={copy.sourcesContext(healthy, board.sources.length)}
-          progress={
-            board.sources.length === 0 ? undefined : { value: healthy, max: board.sources.length }
-          }
+          value={running.length === 0 ? '—' : `${Math.round((healthy / running.length) * 100)}%`}
+          context={copy.sourcesContext(healthy, running.length)}
+          progress={running.length === 0 ? undefined : { value: healthy, max: running.length }}
           href="/sources"
         />
       </div>

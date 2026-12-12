@@ -259,3 +259,86 @@ describe('TeamsPage (A5)', () => {
     expect(screen.getByRole('dialog', { name: 'تعديل الفريق' })).toBeInTheDocument();
   });
 });
+
+// D7 (contract admin-screens "Merge tool"): the table selects rows, and the bulk bar offers «دمج» for 2 to
+// 11 of them (a survivor and at most 10 duplicates). It opens the merge tool beside the table (T058).
+describe('A5 merge from the table', () => {
+  const previewBody = {
+    survivor: { id: 8, name: 'الزمالك', logo: null },
+    duplicates: [{ id: 7, name: 'الأهلي', logo: null }],
+    matches: [],
+    counts: { matches: 0, follows: 3, aliases_added: 1, external_ids_moved: 0, external_ids_dropped: 0, links: 0, frequency_changes: 0 },
+    dropped_external_ids: [],
+    conflicts: [],
+  };
+
+  function serveMerge(): { commits: number } {
+    const seen = { commits: 0 };
+    server.use(
+      mswHttp.post('*/admin/api/teams/merge/preview', () =>
+        HttpResponse.json(envelope(previewBody), { headers: { ETag: '"m-8-7"' } }),
+      ),
+      mswHttp.post('*/admin/api/teams/merge', () => {
+        seen.commits += 1;
+        return HttpResponse.json(envelope({ survivor_id: 8, merged_ids: [7], counts: previewBody.counts }));
+      }),
+    );
+    return seen;
+  }
+
+  const bulkBar = () => screen.getByRole('toolbar', { name: 'إجراءات على المحدد' });
+
+  it('offers no merge for a single row', async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'تحديد الأهلي' }));
+
+    expect(within(bulkBar()).queryByRole('button', { name: 'دمج' })).not.toBeInTheDocument();
+  });
+
+  it('opens the merge tool for two rows, with the first one selected as the survivor', async () => {
+    serveMerge();
+    renderPage();
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'تحديد الزمالك' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'تحديد الأهلي' }));
+    await userEvent.click(within(bulkBar()).getByRole('button', { name: 'دمج' }));
+
+    const panel = screen.getByRole('complementary', { name: 'أداة الدمج' });
+    expect(within(panel).getByRole('radio', { name: /الزمالك/ })).toBeChecked();
+    expect(within(panel).getByRole('radio', { name: /الأهلي/ })).not.toBeChecked();
+  });
+
+  it('clears the selection after the merge and keeps the result until the tool is closed', async () => {
+    const seen = serveMerge();
+    renderPage();
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'تحديد الزمالك' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'تحديد الأهلي' }));
+    await userEvent.click(within(bulkBar()).getByRole('button', { name: 'دمج' }));
+
+    const panel = screen.getByRole('complementary', { name: 'أداة الدمج' });
+    await userEvent.type(await within(panel).findByRole('textbox', { name: 'تأكيد الدمج' }), 'دمج');
+    await userEvent.click(await within(panel).findByRole('button', { name: 'دمج' }));
+
+    expect(await within(panel).findByText('تم الدمج')).toBeInTheDocument();
+    expect(seen.commits).toBe(1);
+    expect(screen.getByRole('checkbox', { name: 'تحديد الزمالك' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'تحديد الأهلي' })).not.toBeChecked();
+    expect(screen.queryByRole('toolbar', { name: 'إجراءات على المحدد' })).not.toBeInTheDocument();
+
+    await userEvent.click(within(panel).getByRole('button', { name: 'تم' }));
+    expect(screen.queryByRole('complementary', { name: 'أداة الدمج' })).not.toBeInTheDocument();
+  });
+
+  it('allows at most eleven rows: a survivor and ten duplicates', async () => {
+    const twelve = Array.from({ length: 12 }, (_, index) => ({ ...teamRows[1], id: 100 + index, name: `فريق ${index + 1}` }));
+    server.use(mswHttp.get('*/admin/api/teams', () => HttpResponse.json(envelope(twelve))));
+    renderRtl(<TeamsPage />, { wrapper: Providers });
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'تحديد الكل' }));
+    const merge = within(bulkBar()).getByRole('button', { name: 'دمج' });
+    expect(merge).toBeDisabled();
+    expect(merge).toHaveAccessibleDescription('يُدمج 11 عنصراً على الأكثر');
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'تحديد فريق 12' }));
+    expect(within(bulkBar()).getByRole('button', { name: 'دمج' })).toBeEnabled();
+  });
+});
