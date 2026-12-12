@@ -148,10 +148,15 @@ re-deploy:
 - The merges already done stay done: the duplicates' references are on the survivors, and the merge
   records and audit rows are kept.
 
-What answers `404` or stops:
+What answers an error or stops (checked against the D6 release's two apps):
 
-- `/v1/channels/sync` and `/v1/search` answer `404`, and so do the admin's merge routes (A5, A8) and preset
-  writes (A11).
+- `GET /v1/channels/sync` answers `422 validation_error`: the D6 release reads `sync` as a channel id
+  (`/v1/channels/{channel_id}`). `GET /v1/search` answers `404 not_found`.
+- The admin's merge tool (A5, A8): both previews (`POST /admin/api/teams/merge/preview`, `…/channels/merge/preview`)
+  answer `404 not_found`, and both commits (`POST /admin/api/teams/merge`, `…/channels/merge`) answer
+  `405 method_not_allowed`, because the path matches `/{team_id}` or `/{channel_id}`, which take no `POST`.
+- Preset writes (A11): `POST /admin/api/broadcast-presets` answers `405 method_not_allowed` (the D6 release has
+  only its `GET`), and `PATCH` and `DELETE /admin/api/broadcast-presets/{id}` answer `404 not_found`.
 - A merged team's or channel's old id answers `404` (`team_not_found`, `channel_not_found`): the D6 release
   doesn't read `merged_entities`.
 - `retired_at` is ignored, so a retired source runs again on its next beat slot. Pause it in A13 before
