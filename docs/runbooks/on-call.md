@@ -47,7 +47,7 @@ waits for the next morning's «ملخص التنبيهات» digest. §3 gives e
 | `⛔ كل مصادر المباريات متوقفة (…)` | critical | `app.adapters.health` | All three fixture sources' breakers are open ([source-alerts.md](source-alerts.md#-كل-مصادر-المباريات-متوقفة-ysscores-وlivesoccertv-وyallakora)). |
 | `⛔ المصدر ‹name› متوقف بعد ‹N› محاولات فاشلة` | warning | `app.adapters.health` | The breaker opened: N consecutive failed runs ([source-alerts.md](source-alerts.md#-المصدر-name-متوقف-بعد-n-محاولات-فاشلة)). |
 | `⚠️ المصدر ‹name› لم يجد أي عناصر` | warning | `app.adapters.health` | A run succeeded but found nothing, at most once per source per Cairo day ([source-alerts.md](source-alerts.md#️-المصدر-name-لم-يجد-أي-عناصر)). |
-| `ملخص التنبيهات · <date>` | info (posted silently) | `ops.alert_digest` | Yesterday's recoveries («عاد…», «✅…»), once at 05:30 UTC. |
+| `ملخص التنبيهات · <date>` | info (posted silently) | `ops.alert_digest` | Yesterday's recoveries («عاد…», «✅…») and the bridge's daily diff line («تقرير الجسر …»), once at 05:30 UTC. |
 
 Kuma is the only thing that fires when a whole host or queue is silent; the Telegram messages only
 cover one source. If both arrive, work the Kuma one first: a dead worker explains the sources it
@@ -95,6 +95,7 @@ Every service logs JSON with a `ts`, and the importers add `source` and `run`. `
 | `توقف التسجيل قبل نهايته`, `التسجيل: …` | warning; info for the start, the end and a source that returns | A `capture-live` run stopped, or a source failed or went quiet during it. Only during a capture, and users aren't affected | `docker logs madar-capture`, `df -h /srv/raw` | [live-poller.md](live-poller.md#the-capture) |
 | `تغيّر ملف robots.txt للموقع ‹host›` | warning | A site's rules differ from the committed copy | The diff against `backend/app/live/robots/` | [live-poller.md](live-poller.md): update the deny list |
 | `⚠️ المصدر ‹name›` | warning | A run succeeded and found nothing | The same `report runs` output, and the source's page by hand | [source-alerts.md](source-alerts.md) (the zero-items section): a layout change is a parser fix with a saved-page test |
+| «تقرير الجسر <date>: …» in the digest | info | The bridge's daily diff for that Cairo day: «نظيف», the three counts, or «لم ينجح أي تشغيل للجسر» when no `legacy` run succeeded. Nothing is broken: it is the evidence for retiring the bridge | `dc exec worker-imports python -m app.adapters.report diff --days 3` on VPS-2 | Nothing to fix tonight. Judge each gap ([imports-and-sources.md](imports-and-sources.md#read-the-report)): a `fewer` line is often a false positive ([the limit](imports-and-sources.md#fewer-counts-only-the-links-the-pipeline-brought)) |
 | A slot is missing in `report runs` | none: not an alert | The schedule fired but no run row exists: the queue had no consumer, or the fetch never reached `ingest` | `dc logs worker-imports beat` for `scheduled`/`skipped`, and whether it names `scrape_home` | [§4](#4-a-source-is-blocked) |
 | A run is `stopped` | none: no alert is sent | It stopped on purpose and sent nothing: `budget_reached` or `not_configured` (D6 FR-035). No alert is sent, and it is not a gap in `report runs` | `import_runs.error` for that source, and `API_FOOTBALL_KEY` on VPS-2 | [source-alerts.md](source-alerts.md#a-stopped-run-is-not-an-alert): set the key or wait for the provider's reset. `budget_unreadable` is a real failure (Redis) |
 
@@ -107,6 +108,8 @@ dc exec worker-imports python -m app.adapters.report coverage --days 4
 
 A slot is `missing` when no `import_runs` row started within five minutes of it, and `manual` when
 an audited «تشغيل الآن» or resume queued that run. Both are explained in [imports-and-sources.md](imports-and-sources.md#read-what-a-run-did).
+A retired source's slots after its `retired_at` read `retired` and aren't flagged
+([imports-and-sources.md](imports-and-sources.md#the-bridge-after-retirement)).
 
 ## 3b. A push row failed
 
@@ -134,7 +137,7 @@ to move the fetch, not to raise the retry count:
 | To VPS-2 | The same two variables set to `scrape` in VPS-2's `.env`, then `dc up -d worker-scrape` | The box is offline and the source tolerates a datacenter IP |
 | `yallakora` | Nothing to move: it always fetches from VPS-2 on `scrape`. Keep it paused in A13 and tell B2 | A 403 from VPS-2 also threatens the live poller, which shares the host and its bucket ([imports-and-sources.md](imports-and-sources.md#yallakora)) |
 | `sporteventz` | Nothing to move: it fetches from VPS-2 on `scrape`, one request per 700 ms. Pause it in A13 if it blocks | It is optional until D7; the owner may drop the source ([imports-and-sources.md](imports-and-sources.md#sporteventz)) |
-| To the bridge | Leave `legacy` (the Sat Air bridge) enabled; it needs nothing on the home box | The source is down and the fixtures are already in Sat Air |
+| To the bridge | Before its retirement, leave `legacy` (the Sat Air bridge) enabled; it needs nothing on the home box. Once retired, bring it back: put `SATAIR_FIREBASE_PROJECT_ID` and `SATAIR_FIREBASE_API_KEY` back in VPS-2's `.env` and recreate the workers, then `dc run --rm cli unretire-source legacy` on VPS-1, in that order, and start one run from A13 ([imports-and-sources.md](imports-and-sources.md#bring-the-bridge-back)). No deploy is needed | The source is down and the fixtures are already in Sat Air. Retire it again once the source is back ([imports-and-sources.md](imports-and-sources.md#retire-the-bridge)) |
 
 The variables and the per-source commands are in
 [imports-and-sources.md](imports-and-sources.md#switch-where-a-source-fetches).

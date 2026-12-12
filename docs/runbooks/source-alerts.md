@@ -47,7 +47,7 @@ the chat id is wrong (a group id starts with `-`).
 | --- | --- | --- |
 | **critical** | Posted at once, with sound | the live poller's `both_down`, failing pushes, every fixture source stopped (below), Kuma's HTTP, `celery-*` and `backup-*` monitors |
 | **warning** | Posted at once with `disable_notification`: it appears in the chat without ringing | a breaker opened, zero items, one live source failing, a stuck or disputed match, a `robots.txt` change, Kuma's `scrape-home` |
-| **info** | Added to the day's digest, posted once the next morning | every recovery («عاد…», «✅…») |
+| **info** | Added to the day's digest, posted once the next morning | every recovery («عاد…», «✅…»); the bridge's daily diff, «تقرير الجسر <date>: نظيف» or its counts ([imports-and-sources.md](imports-and-sources.md#the-bridges-daily-diff)) |
 
 [on-call.md](on-call.md#1-read-the-alert-first) lists every message with its severity.
 
@@ -190,6 +190,6 @@ sends and cancelled rows are ignored, and dead tokens are not failures.
 | Message | From | Meaning |
 | --- | --- | --- |
 | `🔴 <monitor> is DOWN` / `🟢 … is UP` | Uptime Kuma | An HTTP check or a queue heartbeat went quiet. [uptime-kuma.md](uptime-kuma.md) says which monitor means what. Kuma can't use the digest: its "up" messages ring or stay silent with the notification their monitor is on (§2 there). |
-| «ملخص التنبيهات · <date>» | `ops.alert_digest` | Yesterday's info lines, once each morning. Nothing to do unless a line says so. |
+| «ملخص التنبيهات · <date>» | `ops.alert_digest` | Yesterday's info lines, once each morning. Nothing to do unless a line says so. A «تقرير الجسر» line is the bridge's diff: read it with `report diff` ([imports-and-sources.md](imports-and-sources.md#read-the-report)). In summer it arrives one morning later, because the diff runs just after Cairo's midnight |
 | Nothing at all, while runs are failing | — | The bot is not configured, a worker is down, or the token is malformed: `dc logs worker-imports worker-live worker-notify worker-maintenance \| grep alert_not_sent` shows the `why`. |
 | No digest one morning | — | Yesterday had no info lines, or `worker-maintenance` or `beat` was down at 05:30 UTC: `dc logs worker-maintenance \| grep alert_digest`, then post it by hand (above). |

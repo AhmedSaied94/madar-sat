@@ -108,6 +108,14 @@ def build_beat_schedule() -> dict[str, dict[str, Any]]:
             "args": (),
             "options": {"queue": "maintenance"},
         },
+        # D7 R8: the bridge's diff for the Cairo day that is ending, after its evening slot. Three clean
+        # days in a row are the owner's evidence to retire it (contracts/bridge-and-alerts.md).
+        "bridge-diff": {
+            "task": "ops.bridge_diff",
+            "schedule": crontab(minute=30, hour=21),
+            "args": (),
+            "options": {"queue": "imports"},
+        },
         # The home box cannot reach Kuma; VPS-2 reports how many fetches wait for it.
         "scrape-home-backlog": {
             "task": "ops.scrape_home_backlog",
