@@ -1,6 +1,6 @@
 # Status
 
-- **Updated:** 2026-12-12 14:36 Cairo, by the session "Madar Sat status documentation", which runs the four lanes.
+- **Updated:** 2026-12-12 14:40 Cairo, by the session "Madar Sat status documentation", which runs the four lanes.
 - **Day:** D7, spec [`007-d07-sync-search-sources`](../specs/007-d07-sync-search-sources/tasks.md), branch `007-d07-sync-search-sources`.
 
 ## Lanes
@@ -10,7 +10,7 @@ All four were stopped overnight at prompts nobody answered and restarted at 14:2
 - **B1:** 26/31 · `d07-b1`, not pushed yet · T027–T030 committed (`b9bec0a` the cache review, `053e821` every B1 alert names its severity, which B2's T050 follows); now T031 (runbooks, with the corrected `0010` rollback) and T032 (owner actions). T003, T004 and T033 need the owner or a deploy.
 - **B2:** 11/21 · `d07-b2`, pushed, **merged into the spec branch** (`a2f7830`) · the retired-source skip (`3c8d84d`), the bridge's daily diff and `report diff` (`99b18f3`) and their runbooks (T051); backend suite green (3098 passed, 1 skipped: the `ast` check held for T050). T050 follows once B1 is merged; T035–T040 wait on T034; T052 and T054 are host work.
 - **A:** 13/15 · `d07-a`, pushed, **merged into the spec branch** (`6dd0994`) · done for D7's code: the generated client (T056) and the board screenshots (T067), with the whole admin gate green (Vitest 456/456, e2e 4/4). T055 and T069 are the owner's walks over WireGuard after deploy.
-- **M:** 0/22 · `d07-m`, not pushed yet (6 commits not merged) · now S11's pages and widget tests (T075, T086), a review of T072–T089 and T091. Nothing can be ticked until the test box runs the lane's tests.
+- **M:** 2/22 · `d07-m`, pushed (`773f724`), **not merged: held until its tests pass on the test box** · everything is written: sync, offline S5.2 and S6, S14, S13, the follow write-back and now S11 rights (`a887fb1`), with `flutter analyze` and both literal checks clean. T071 and T091 are ticked; T072–T090 are written but no test of the lane has ever run, because the box is down. Three goldens need making on the box (`sport_switcher`, `search_result_row`, and `s8_competition` again). T070 and T090's device parts are the owner's.
 
 ## Merged
 
@@ -26,7 +26,7 @@ All four were stopped overnight at prompts nobody answered and restarted at 14:2
 
 ## Waiting on the owner
 
-- **Start the `flutter-tests` box** (51.20.99.205; ssh still timed out at 14:25). Lane M can't tick anything until its tests run there.
+- **Start the `flutter-tests` box** (51.20.99.205; ssh still timed out when Lane M pushed). Lane M's tests and goldens run there, and its merge waits for them.
 - **Review `0010` and the contract** before the spec branch goes to `master` (B1's T026 went in without a PR): `backend/alembic/versions/0010_sync_search_merge.py`, [contracts](../specs/007-d07-sync-search-sources/contracts/).
 - **T002, the spec PR to `master`**, so lane branches can rebase on it.
 - **T034, the API-Football account** and its five checks; also the merge order of B2's alerts PR and B1's T030, and T003's load-test window. See [owner-actions D7](owner-actions.md#007-d7-sync-search-and-sources).
