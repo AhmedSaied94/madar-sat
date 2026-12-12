@@ -38,6 +38,7 @@ const board = {
       error_rate_24h: null,
       running: false,
       live: null,
+      retired_at: null,
     },
     {
       name: 'livesoccertv',
@@ -53,6 +54,7 @@ const board = {
       error_rate_24h: 1,
       running: false,
       live: null,
+      retired_at: null,
     },
   ],
   recent_changes: [

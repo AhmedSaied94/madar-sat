@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import { ApiError, NETWORK_ERROR, etagOf } from '../../api/http';
-import type { MergeResult } from '../../api/pendingSchemas';
+import type { MergeResult } from '../../api/generated/admin.schemas';
 import { Button } from '../../components/Button/Button';
 import { Icon } from '../../components/Icon/Icon';
 import { focusRing } from '../../components/focus';

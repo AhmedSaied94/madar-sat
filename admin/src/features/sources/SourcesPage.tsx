@@ -3,8 +3,7 @@ import { useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 
 import { pauseSource, resumeSource, runSource } from '../../api/generated/admin';
-import type { ImportRunRow } from '../../api/generated/admin.schemas';
-import type { SourceHealth } from '../../api/pendingSchemas';
+import type { ImportRunRow, SourceHealth } from '../../api/generated/admin.schemas';
 import { ApiError, NETWORK_ERROR } from '../../api/http';
 import { EmptyState } from '../../components/EmptyState/EmptyState';
 import { Icon } from '../../components/Icon/Icon';
@@ -22,14 +21,8 @@ import { useSources, useSourceRuns } from './queries';
 // underneath with its cursor. The health refetches every 30 s while the page is visible (R24).
 // A source the owner retired (D7) says so with its date and offers nothing but its history.
 
-/**
- * What the tone reads. A2 passes its own copy of a source, which has no `retired_at` until B1's T026
- * (then it has, as here).
- */
-type ToneInput = Pick<SourceHealth, 'breaker' | 'last_run' | 'error_rate_24h'> & { retired_at?: string | null };
-
 /** The chip's tone from the breaker and the last 24 hours' error rate. */
-export function healthTone(source: ToneInput): HealthTone {
+export function healthTone(source: SourceHealth): HealthTone {
   // Retired on purpose: whatever its breaker or last run said, it is not failing (contract A13).
   if (source.retired_at) return 'neutral';
   if (source.breaker === 'open') return 'open';
@@ -215,7 +208,7 @@ const RUN_STATUS_KEY: Record<ImportRunRow['status'], keyof typeof copy.runStatus
 };
 
 /** A stopped run's reason, from the two the scheduler uses; anything else stays as it came. */
-export function reasonOf(source: Pick<SourceHealth, 'last_run'>): 'not_configured' | 'budget_reached' {
+export function reasonOf(source: SourceHealth): 'not_configured' | 'budget_reached' {
   return source.last_run?.error === 'budget_reached' ? 'budget_reached' : 'not_configured';
 }
 

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import type { MergeCounts, MergeMatch, MergePreview } from '../../api/pendingSchemas';
+import type { MergeCounts, MergeMatch, MergePreview } from '../../api/generated/admin.schemas';
 import { Icon } from '../../components/Icon/Icon';
 import { copyForErrorCode, merge as copy } from '../../i18n/ar';
 import { cairoDay, formatCairoClock, formatCairoDayLabel } from '../../lib/cairoTime';

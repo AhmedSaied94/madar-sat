@@ -1,25 +1,17 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 
 import {
   getListBroadcastPresetsQueryKey,
   getListHiddenChannelNamesQueryKey,
+  useListBroadcastPresets,
   useListHiddenChannelNames,
 } from '../../api/generated/admin';
-import type { ApiError } from '../../api/http';
-import { listBroadcastPresets } from '../../api/pendingClient';
-import type { EnvelopeListBroadcastPreset } from '../../api/pendingSchemas';
 
-// A11's data. The presets carry their `version` (D7), read through pendingClient until B1's T026; the
-// key is Orval's, so A4's quick choices and this list stay one cache entry. The hidden names use the
-// generated D2 hooks as they are.
+// A11's data, over the Orval hooks. The presets are the same cache entry as A4's quick choices, and each
+// carries its `version` (D7), which a rename or a delete sends as `If-Match`.
 
 export function usePresets() {
-  return useQuery<EnvelopeListBroadcastPreset, ApiError>({
-    queryKey: getListBroadcastPresetsQueryKey(),
-    queryFn: ({ signal }) => listBroadcastPresets(undefined, signal),
-    // The version rides on each item, so a re-read must not keep an older object (http.ts `etagOf`).
-    structuralSharing: false,
-  });
+  return useListBroadcastPresets();
 }
 
 export function useHiddenNames() {

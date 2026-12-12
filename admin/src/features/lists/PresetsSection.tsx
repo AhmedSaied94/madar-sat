@@ -1,8 +1,8 @@
 import { useState, type ReactElement } from 'react';
 
 import { ApiError, NETWORK_ERROR } from '../../api/http';
-import { createBroadcastPreset, deleteBroadcastPreset, patchBroadcastPreset } from '../../api/pendingClient';
-import type { BroadcastPreset, BroadcastPresetCreate, BroadcastPresetPatch } from '../../api/pendingSchemas';
+import { createBroadcastPreset, deleteBroadcastPreset, patchBroadcastPreset } from '../../api/generated/admin';
+import type { BroadcastPreset, BroadcastPresetCreate, BroadcastPresetPatch } from '../../api/generated/admin.schemas';
 import { Button } from '../../components/Button/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog/ConfirmDialog';
 import { Icon } from '../../components/Icon/Icon';

@@ -15,6 +15,9 @@ import {
   cancelNotificationResponse,
   changePasswordResponse,
   channelFrequencyChangesResponse,
+  commitChannelMergeResponse,
+  commitTeamMergeResponse,
+  deleteBroadcastPresetResponse,
   deleteChannelResponse,
   deleteCommentatorResponse,
   deleteCompetitionResponse,
@@ -37,6 +40,7 @@ import {
   healthEndpointResponse,
   ignoreNameResponse,
   listAuditEntriesResponse,
+  listBroadcastPresetsResponse,
   listChannelsResponse,
   listCommentatorsResponse,
   listCompetitionsResponse,
@@ -47,6 +51,7 @@ import {
   listRightsHoldersResponse,
   listSatellitesResponse,
   listSourceRunsResponse,
+  listSourcesResponse,
   listTeamsResponse,
   listUsersResponse,
   loginResponse,
@@ -55,6 +60,7 @@ import {
   meResponse,
   orderCompetitionsResponse,
   orderSatellitesResponse,
+  patchBroadcastPresetResponse,
   patchChannelResponse,
   patchCommentatorResponse,
   patchCompetitionResponse,
@@ -64,6 +70,8 @@ import {
   patchTeamResponse,
   patchUserResponse,
   pauseSourceResponse,
+  previewChannelMergeResponse,
+  previewTeamMergeResponse,
   putTestDeviceResponse,
   refreshResponse,
   removeHiddenChannelNameResponse,
@@ -72,17 +80,6 @@ import {
   resumeSourceResponse,
   uploadMediaResponse,
 } from './generated/admin.zod';
-// D7's responses, hand-written under Orval's names until B1's T026; T056 imports them from admin.zod.
-import {
-  commitChannelMergeResponse,
-  commitTeamMergeResponse,
-  deleteBroadcastPresetResponse,
-  listBroadcastPresetsResponse,
-  listSourcesResponse,
-  patchBroadcastPresetResponse,
-  previewChannelMergeResponse,
-  previewTeamMergeResponse,
-} from './pendingSchemas';
 
 export const NETWORK_ERROR = 'network_error';
 export const INVALID_RESPONSE = 'invalid_response';

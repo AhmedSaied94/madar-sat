@@ -1,9 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { getListChannelsQueryKey, getListMatchesQueryKey, getListTeamsQueryKey } from '../../api/generated/admin';
+import {
+  commitChannelMerge,
+  commitTeamMerge,
+  getListChannelsQueryKey,
+  getListMatchesQueryKey,
+  getListTeamsQueryKey,
+  previewChannelMerge,
+  previewTeamMerge,
+} from '../../api/generated/admin';
+import type { EnvelopeMergePreview, MergeRequest } from '../../api/generated/admin.schemas';
 import type { ApiError } from '../../api/http';
-import { commitChannelMerge, commitTeamMerge, previewChannelMerge, previewTeamMerge } from '../../api/pendingClient';
-import type { EnvelopeMergePreview, MergeRequest } from '../../api/pendingSchemas';
 
 // The merge tool's data (contract admin-api "Merges"). The preview is a read-only POST, so it is a query:
 // it has loading and error states, and a stale preview is simply fetched again. The commit is called
