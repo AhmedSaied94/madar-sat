@@ -65,12 +65,12 @@ Then `dc up -d --force-recreate api-public` and check `curl -fsS http://127.0.0.
 ### `/v1/channels/sync`
 
 The app's offline channel table (S5.2, S6) updates by delta from this route (`backend/app/services/channel_sync.py`,
-research R1 and R2). It runs on launch and on resume, at most every 10 minutes, after the first screen.
+research R1 and R2). The app runs it at launch and on resume, at most every 10 minutes (R11).
 
 - **What it sends.** Carriages with a satellite: `satellite` rows and the `terrestrial` rows on the «DVB T2»
   row, the same rows `/v1/satellites/{id}/channels` lists, without hidden names applied. A row that is
-  soft-deleted, a placeholder, or has lost its satellite (a kind change to platform, a merged duplicate)
-  comes as a deleted id. The first sync (no cursor) sends live rows only and no deleted ids.
+  soft-deleted (a merged duplicate channel is), a placeholder, or now a platform comes as a deleted id.
+  The first sync (no cursor) sends live rows only and no deleted ids.
 - **Limits.** Pages of at most 500 upserts and deleted ids together; `meta.more: true` means call again at
   once with `meta.next_cursor`. A cursor is at most 200 characters and never expires: soft-deleted rows
   are kept, so a cursor from months ago still gets every deletion since.
@@ -82,18 +82,38 @@ research R1 and R2). It runs on launch and on resume, at most every 10 minutes, 
   scratch, about 45 KB gzipped. Changing either setting therefore costs every device one full sync.
 - **304.** An up-to-date cursor that finds nothing comes back unchanged, so most devices hold the same cursor,
   share one cache entry, and get `304` on their next call. The tag reads only the `channels` dataset, so
-  **every writer of `channels` must bump it** (the admin writer, the LiveSoccerTV placeholders and the
-  push dispatcher do). A writer that didn't would leave devices on `304` and never send them the change.
+  **every writer of a served column must bump it** (the admin writer, merges, the media rehoster, the
+  LiveSoccerTV placeholders and the push dispatcher's frequency stamp do). A writer that didn't would leave
+  devices on `304` and never send them the change.
 - **A long-running writing transaction**, including a session left idle in a transaction, holds the floor
   down. Devices then get repeated rows and no `304` until it ends. Look for it with
   `SELECT pid, state, xact_start, left(query, 80) FROM pg_stat_activity WHERE backend_xid IS NOT NULL ORDER BY xact_start;`.
 
-Check it from VPS-1 (`gzip` shows the size the client downloads):
+Check it from VPS-1, in the "Working on VPS-1" shell ([deploy-and-rollback.md](deploy-and-rollback.md#working-on-vps-1)).
+`gzip` gives about the size the client downloads. The full sync, every page, with the cursor it ends on
+(SC-001, D7 T033):
 
-```sh
-curl -fsS http://127.0.0.1:8000/v1/channels/sync | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["data"]["upserts"]), d["meta"]["more"])'
-curl -fsS "http://127.0.0.1:8000/v1/channels/sync?cursor=<next_cursor>" | gzip -c | wc -c   # an empty delta: < 1 KB
+```bash
+cursor=""; total=0
+while :; do
+  body=$(curl -fsS "http://127.0.0.1:8000/v1/channels/sync${cursor:+?cursor=$cursor}")
+  total=$((total + $(printf '%s' "$body" | gzip -c | wc -c)))
+  read -r more cursor < <(printf '%s' "$body" | python3 -c 'import json,sys; m=json.load(sys.stdin)["meta"]; print(str(m["more"]).lower(), m["next_cursor"])')
+  [ "$more" = true ] || break
+done
+echo "full sync: $total bytes gzipped"; echo "cursor: $cursor"
 ```
+
+Then, from that cursor:
+
+```bash
+curl -fsS "http://127.0.0.1:8000/v1/channels/sync?cursor=$cursor" | gzip -c | wc -c   # an empty delta: < 1 KB
+```
+
+For a one-change delta (< 5 KB), save the cursor first, then change one carriage. Use
+[the test channel](../../specs/006-d06-notifications-and-live-center/quickstart.md#the-test-channel), never a
+real one: create it in A8 on a satellite, then sync from the saved cursor. The page has 1 upsert; deleting
+the test channel afterwards gives a delta with 1 deleted id.
 
 ### `/v1/search`
 
@@ -117,14 +137,23 @@ S14's one search over teams, competitions, channels, commentators and satellites
   one `ETag`. It reads teams, competitions, channels, commentators and satellites, not `matches`.
 - **Rate limit.** The same `/v1` buckets as every read; a cache hit still counts.
 
-SC-003 is p95 under 150 ms cached and under 400 ms uncached. To time it on VPS-1 (the first call of each
-query is uncached, the second cached):
+SC-003 is p95 under 150 ms cached and under 400 ms uncached (D7 T033). To time 20 of each on VPS-1: the first
+call of each query is uncached (unless a fan searched the same text in the last 5 minutes), and the second is
+cached. Of 20 times, the p95 is the 19th:
 
-```sh
-for q in اهلي زمالك نايل beIN قناه; do
-  for i in 1 2; do curl -s -o /dev/null -w "%{time_total}\n" -G --data-urlencode "q=$q" http://127.0.0.1:8000/v1/search; done
+```bash
+queries=(اهلي زمالك الزملك بيراميدز الاسماعيلي المصري الهلال النصر الاتحاد برشلونه ريال ليفربول مانشستر نايل عربسات يوتلسات قناه الكاس ابوظبي beIN)
+for q in "${queries[@]}"; do
+  for pass in uncached cached; do
+    echo "$pass $(curl -s -o /dev/null -w '%{time_total}' -G --data-urlencode "q=$q" http://127.0.0.1:8000/v1/search)"
+  done
+done > /tmp/search-times.txt
+for pass in uncached cached; do
+  echo "$pass p95: $(awk -v p="$pass" '$1 == p {print $2}' /tmp/search-times.txt | sort -n | sed -n 19p) s"
 done
 ```
+
+The `api-public` log shows `cache_miss` then `cache_hit` for each query.
 
 ## The rate limits
 

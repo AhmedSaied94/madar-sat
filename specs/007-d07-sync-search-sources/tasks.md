@@ -184,8 +184,8 @@ Tests first, seen failing, then code. The tasks are in order unless marked [P].
 
 ### Ops and validation (B1)
 
-- [ ] T031 [US1] Update `docs/runbooks/response-cache-and-limits.md` (the route-by-route table of [R10](research.md#r10-the-cache-review-fr-032), the sync and search limits, `sync_reset`), `docs/runbooks/database-migrations.md` (revision `0010`), and write `docs/runbooks/content-merges.md` (when to merge, what moves, what can't be undone, finding a merge in A17, manual recovery from `merged_entities` and the audit diff). Keep `docs/runbooks/README.md` pointing to them.
-- [ ] T032 [US1] Add D7 · Lane B1 to `docs/owner-actions.md`: the migration and contract review (T026), the load-test window (T003), the quickstart walk (T004), the p95 timing (T033); keep "Open now" current.
+- [X] T031 [US1] Update `docs/runbooks/response-cache-and-limits.md` (the route-by-route table of [R10](research.md#r10-the-cache-review-fr-032), the sync and search limits, `sync_reset`), `docs/runbooks/database-migrations.md` (revision `0010`), and write `docs/runbooks/content-merges.md` (when to merge, what moves, what can't be undone, finding a merge in A17, manual recovery from `merged_entities` and the audit diff). Keep `docs/runbooks/README.md` pointing to them.
+- [X] T032 [US1] Add D7 · Lane B1 to `docs/owner-actions.md`: the migration and contract review (T026), the load-test window (T003), the quickstart walk (T004), the p95 timing (T033); keep "Open now" current.
 - [ ] T033 [US1] After deploy, on the host: time 20 uncached and 20 cached `/v1/search` calls and record p95 in the PR (SC-003: < 400 ms, < 150 ms); record the sizes of a full sync, a one-change delta and an empty delta (SC-001).
 
 ### Lane B1 facts

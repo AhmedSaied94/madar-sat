@@ -99,6 +99,71 @@ protected from importers (the slots themselves stay). Nothing is lost from the h
 told: `channel_frequency_changes` goes with the rollback, and the runbook for a re-deploy does not
 recreate it, so re-check the channel page after a rollback ([deploy-and-rollback.md](deploy-and-rollback.md)).
 
+## Revision 0010 (D7)
+
+`0010_sync_search_merge` (`backend/alembic/versions/0010_sync_search_merge.py`). Expand-only: one new
+column with a default, one generated column, indexes, two tables and one nullable column, so the D6 release
+keeps running on the new schema during a deploy and after a rollback.
+
+- `channels.sync_xid xid8 NOT NULL DEFAULT pg_current_xact_id()`, with the index
+  `channels_sync_idx (sync_xid, id)`. The backfill is one `UPDATE` (about 2,400 rows) with the
+  `channels_set_updated_at` trigger off for that statement, so no row's `updated_at` changes. The trigger
+  `channels_set_sync_xid` (BEFORE INSERT OR UPDATE) then sets it to the writing transaction's id on an
+  insert, and on an update only when a column `/v1/channels/sync` serves changes (`name`, `display_name`,
+  `logo_asset_id`, `category`, `kind`, `satellite_id`, the tuning, `frequency_note`, `access`, `provider`,
+  `package`, `beam`, `country`, `frequency_changed_at`, `deleted_at`, `placeholder_source`). A `sort_order`,
+  `show_in_match` or `locked_fields` change leaves it, so the sync doesn't resend the row.
+- `satellites.name_norm`: generated, `ar_normalize` of `name_ar` and `name_en`, for `/v1/search`.
+- GIN trigram indexes on `team_aliases`, `competition_aliases` and `channel_aliases` (`alias_norm`).
+- `merged_entities (entity, old_id, survivor_id, merged_by, merged_at)`, primary key `(entity, old_id)`:
+  which team or channel a merged duplicate became ([content-merges.md](content-merges.md)). No foreign key
+  on `survivor_id`, because a survivor can be merged later.
+- `sources.retired_at timestamptz`: set by `retire-source` ([imports-and-sources.md](imports-and-sources.md#retire-or-unretire-a-source)).
+- `bridge_diff_reports (day, clean, counts, gaps, explained, created_at)`: the bridge's daily shadow-run
+  report, written by Lane B2's `ops.bridge_diff`.
+
+Check it after a deploy:
+
+```sql
+SELECT version_num FROM alembic_version;                                         -- 0010
+SELECT count(*) FROM channels WHERE sync_xid IS NULL;                            -- 0
+SELECT tgname FROM pg_trigger WHERE tgname = 'channels_set_sync_xid';            -- 1 row
+SELECT to_regclass('merged_entities'), to_regclass('bridge_diff_reports');       -- both set
+SELECT count(*) FROM information_schema.columns
+ WHERE (table_name, column_name) IN (('satellites', 'name_norm'), ('sources', 'retired_at'));  -- 2
+```
+
+While it runs, the migration's one transaction holds `channels` locked (the new column and its backfill):
+the D6 release's channel reads wait the few seconds it takes, and none fails. No admin entity version
+changes: `sync_xid` and the generated `name_norm` are left out of the hash (`services/admin/versions.py`),
+so an editor's open A8 isn't made stale by the deploy.
+
+**Rolling back the D7 release** runs the D6 image on this schema, as for every revision
+([above](#how-a-migration-runs-in-a-deploy)); it never runs the downgrade. What still works, until the
+re-deploy:
+
+- Every D6 read and write. The trigger is in the database, so it keeps stamping the D6 release's channel
+  writes: the apps keep their channel table and their cursor, and their next sync after the re-deploy
+  sends only what changed meanwhile.
+- The merges already done stay done: the duplicates' references are on the survivors, and the merge
+  records and audit rows are kept.
+
+What answers `404` or stops:
+
+- `/v1/channels/sync` and `/v1/search` answer `404`, and so do the admin's merge routes (A5, A8) and preset
+  writes (A11).
+- A merged team's or channel's old id answers `404` (`team_not_found`, `channel_not_found`): the D6 release
+  doesn't read `merged_entities`.
+- `retired_at` is ignored, so a retired source runs again on its next beat slot. Pause it in A13 before
+  rolling VPS-2 back.
+- No `bridge_diff_reports` row is written for those days.
+
+The downgrade is for a local database, as for every revision: `cd backend && uv run alembic downgrade 0009`.
+It drops exactly these: the two tables (with the merge records and the diff history in them),
+`sources.retired_at`, the alias indexes, `satellites.name_norm`, the trigger and its function, the index
+and `channels.sync_xid`. A later `upgrade` backfills every row again with a newer transaction id, so a
+cursor from before the downgrade resends every carriage once, and every soft-deleted row as a deleted id.
+
 ## Writing a migration
 
 The rules (constitution, "Migrations"):
@@ -146,54 +211,6 @@ SELECT column_name FROM information_schema.columns
 ```
 
 One row. The downgrade drops it and leaves every other row unchanged; no data migration is needed.
-
-## Revision 0010 (D7)
-
-`0010_sync_search_merge` (`backend/alembic/versions/0010_sync_search_merge.py`). Expand-only: one new
-column with a default, one generated column, indexes, two tables and one nullable column, so the D6 release
-keeps running on the new schema during a deploy and after a rollback.
-
-- `channels.sync_xid xid8 NOT NULL DEFAULT pg_current_xact_id()`, backfilled in one `UPDATE`, with the
-  index `channels_sync_idx (sync_xid, id)`. The trigger `channels_set_sync_xid` (BEFORE INSERT OR UPDATE)
-  sets it to the writing transaction's id on insert, and on an update only when a column
-  `/v1/channels/sync` serves changes (`name`, `display_name`, `logo_asset_id`, `category`, `kind`,
-  `satellite_id`, the tuning, `frequency_note`, `access`, `provider`, `package`, `beam`, `country`,
-  `frequency_changed_at`, `deleted_at`, `placeholder_source`). A `sort_order`, `show_in_match` or
-  `locked_fields` change leaves it, so the sync doesn't resend the row.
-- `satellites.name_norm`: generated, `ar_normalize(name_ar || ' ' || name_en)`, for `/v1/search`.
-- GIN trigram indexes on `team_aliases.alias_norm`, `competition_aliases.alias_norm` and
-  `channel_aliases.alias_norm`.
-- `merged_entities (entity, old_id, survivor_id, merged_by, merged_at)`, primary key `(entity, old_id)`:
-  which team or channel a merged duplicate became ([content-merges.md](content-merges.md)). No foreign key on
-  `survivor_id`, because a survivor can be merged later.
-- `sources.retired_at timestamptz`: set by `retire-source` ([imports-and-sources.md](imports-and-sources.md)).
-- `bridge_diff_reports (day, clean, counts, gaps, explained, created_at)`: the bridge's daily shadow-run
-  report, written by Lane B2's `ops.bridge_diff`.
-
-Check it after a deploy:
-
-```sql
-SELECT version_num FROM alembic_version;                                         -- 0010
-SELECT count(*) FROM channels WHERE sync_xid IS NULL;                            -- 0
-SELECT tgname FROM pg_trigger WHERE tgname = 'channels_set_sync_xid';            -- 1 row
-SELECT to_regclass('merged_entities'), to_regclass('bridge_diff_reports');       -- both set
-SELECT count(*) FROM information_schema.columns
- WHERE (table_name, column_name) IN (('satellites', 'name_norm'), ('sources', 'retired_at'));  -- 2
-```
-
-The downgrade drops exactly these: the two tables, `sources.retired_at`, the alias indexes,
-`satellites.name_norm`, the trigger and its function, the index and `channels.sync_xid`. What a rollback
-loses:
-
-- the merge records in `merged_entities`. The merges themselves stay, because the duplicates' references
-  are already on the survivors and the audit rows keep the ids. A merged team's or channel's old id
-  answers `404` again on the D6 release.
-- `retired_at`: a retired source runs again on its next beat slot. Pause it in A13 before the rollback.
-- the bridge's diff history.
-
-The D6 release has no `/v1/channels/sync`, so apps keep their table and their cursor until the
-re-deploy. Their cursor then still decodes: it holds transaction ids, and the backfill gives every row a
-newer one, so the next sync resends every carriage once, and every soft-deleted row as a deleted id.
 
 ## Revision 0008
 
