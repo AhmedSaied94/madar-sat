@@ -29,7 +29,7 @@ from app.live.config import LiveSettings
 from app.live.crosscheck import BOTH_DOWN, decide
 from app.live.links import link_reading
 from app.live.pick import SlotCandidate, pick_slots
-from app.live.problems import sync_problems
+from app.live.problems import ProblemAlert, SendAlert, sync_problems
 from app.live.robots import FILGOAL_HOST, GOAL_HOST, YALLAKORA_HOST, is_allowed
 from app.live.sources import filgoal, goal, yallakora
 from app.live.sources.common import safe_path
@@ -65,7 +65,7 @@ class Deps:
     backoff: Backoff
     hashes: PageHashes
     raw_store: RawStore
-    alert: Callable[[str], bool]
+    alert: SendAlert
     settings: LiveSettings
     record_unresolved: Callable[..., Any]
     record_live_cycle: Callable[..., Any]
@@ -111,10 +111,10 @@ class CycleLog:
     filgoal_slots: set[int] = field(default_factory=set)
 
 
-def _send(deps: Deps, texts: Sequence[str]) -> None:
-    for text in texts:
-        if not deps.alert(text):
-            log.warning("live_alert_not_sent", extra={"text": text})
+def _send(deps: Deps, alerts: Sequence[ProblemAlert]) -> None:
+    for alert in alerts:
+        if not deps.alert(alert.text, severity=alert.severity):
+            log.warning("live_alert_not_sent", extra={"text": alert.text, "severity": alert.severity.value})
 
 
 def _window(session: Session, now: datetime) -> list[WindowMatch]:
@@ -447,7 +447,9 @@ def _next_state(row: LiveSourceState, outcome: str, down_after: int) -> None:
             row.state = "failing"
 
 
-def _unknown_status_problems(session: Session, read: SourceRead, raw_ref: str | None, now: datetime) -> list[str]:
+def _unknown_status_problems(
+    session: Session, read: SourceRead, raw_ref: str | None, now: datetime
+) -> list[ProblemAlert]:
     """It doesn't stop the source: the row's score still counts, and the owner reads the saved page (FR-001)."""
     key = f"unknown_status:{read.source}"
     if not read.unknown_statuses:
@@ -459,7 +461,7 @@ def _unknown_status_problems(session: Session, read: SourceRead, raw_ref: str | 
 def _update_sources(deps: Deps, reads: Sequence[SourceRead], raw_ref: str | None, now: datetime) -> dict[str, str]:
     """``live_source_state`` and the source problems, in one transaction."""
     states: dict[str, str] = {}
-    texts: list[str] = []
+    alerts: list[ProblemAlert] = []
     with deps.session_factory() as session, session.begin():
         changed = False
         for read in reads:
@@ -470,8 +472,8 @@ def _update_sources(deps: Deps, reads: Sequence[SourceRead], raw_ref: str | None
             before = row.state
             if read.outcome == "ok":
                 row.state, row.consecutive_failures, row.last_ok_at = "ok", 0, now
-                texts += _unknown_status_problems(session, read, raw_ref, now)
-                texts += sync_problems(session, closed=(f"format:{read.source}", f"down:{read.source}"), now=now)
+                alerts += _unknown_status_problems(session, read, raw_ref, now)
+                alerts += sync_problems(session, closed=(f"format:{read.source}", f"down:{read.source}"), now=now)
             elif read.outcome != "skipped":
                 _next_state(row, read.outcome, deps.settings.down_after_failures)
                 opened = []
@@ -479,14 +481,14 @@ def _update_sources(deps: Deps, reads: Sequence[SourceRead], raw_ref: str | None
                     opened.append(f"format:{read.source}")
                 elif row.state == "down":
                     opened.append(f"down:{read.source}")
-                texts += sync_problems(session, opened=opened, now=now, raw_ref=raw_ref)
+                alerts += sync_problems(session, opened=opened, now=now, raw_ref=raw_ref)
             states[read.source] = row.state
             changed = changed or before != row.state
         if any(state == "ok" for state in states.values()):
-            texts += sync_problems(session, closed=(BOTH_DOWN,), now=now)
+            alerts += sync_problems(session, closed=(BOTH_DOWN,), now=now)
         if changed:
             bump_datasets(session, ["sources"])
-    _send(deps, texts)
+    _send(deps, alerts)
     return states
 
 
@@ -548,8 +550,8 @@ def _apply_match(
                 produced = record_poll(session, match, readings, now, status_before=status_before)
         except Exception:  # noqa: BLE001 - never let a push bug stop the live score
             log.exception("push_producers_failed", extra={"match_id": match_id})
-        texts = sync_problems(session, opened=decision.open_problems, closed=closed, now=now, raw_ref=raw_ref)
-    _send(deps, texts)
+        alerts = sync_problems(session, opened=decision.open_problems, closed=closed, now=now, raw_ref=raw_ref)
+    _send(deps, alerts)
     if produced and deps.kick_dispatch is not None:
         deps.kick_dispatch()
     return changed

@@ -234,7 +234,7 @@ class Poller:
         return SimpleNamespace(
             session_factory=self.factory,
             settings=LiveSettings(),
-            alert=lambda text: True,
+            alert=lambda text, *, severity: True,
             kick_dispatch=lambda: self.kicked.append(self._now),
         )
 
@@ -490,7 +490,10 @@ def test_kick_dispatch_runs_only_after_the_poll_committed(factory, frozen_now):
 
     match_id = _scheduled_match(factory, frozen_now, kickoff_in=timedelta(minutes=-30))
     poller.deps = lambda: SimpleNamespace(  # type: ignore[method-assign]
-        session_factory=tracking_factory, settings=LiveSettings(), alert=lambda text: True, kick_dispatch=kick
+        session_factory=tracking_factory,
+        settings=LiveSettings(),
+        alert=lambda text, *, severity: True,
+        kick_dispatch=kick,
     )
     poller.poll(match_id, frozen_now, home=0, away=0)
     assert seen == []  # a baseline writes no row, so nothing is queued

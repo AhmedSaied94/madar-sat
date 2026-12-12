@@ -431,3 +431,74 @@ def test_a_live_type_is_claimed_before_an_older_announcement(sync_session, froze
 
     row = session.get(NotificationOutbox, claimed[0])
     assert row is not None and row.type == "goal"
+
+
+# --- the ``push`` problem's severity (T028, D7 research R9) ---------------------------------------
+
+
+def _push_alerts(monkeypatch, accepted: bool = True) -> list[tuple[str, Any]]:
+    """``(text, severity)`` per alert. ``severity`` has no default, so a call that leaves it out fails."""
+    sent: list[tuple[str, Any]] = []
+
+    def record(text: str, *, severity: Any) -> bool:
+        sent.append((text, severity))
+        return accepted
+
+    monkeypatch.setattr("app.adapters.alerts.send_alert", record)
+    return sent
+
+
+def test_the_push_problem_is_critical_and_its_recovery_goes_to_the_digest(sync_session, frozen_now, monkeypatch):
+    from app.adapters.alerts import Severity
+    from tests.notifications.test_push_alerts import _devices
+    from tests.notifications.test_push_alerts import _row as _announcement
+
+    bag = support.create_match_sync(sync_session, frozen_now)
+    devices = _devices(sync_session, bag, 12)
+    failing = {str(device.push_token): "failed" for device in devices[:3]}
+    sent = _push_alerts(monkeypatch)
+
+    _announcement(sync_session, bag, frozen_now)
+    dispatch_due(sync_session, FakePushSender(failing), frozen_now)
+    _announcement(sync_session, bag, frozen_now)
+    dispatch_due(sync_session, FakePushSender(), frozen_now)
+
+    assert [severity for _text, severity in sent] == [Severity.CRITICAL, Severity.INFO]
+
+
+def test_a_row_failed_at_max_attempts_is_critical(sync_session, frozen_now, monkeypatch):
+    from app.adapters.alerts import Severity
+    from tests.notifications.test_push_alerts import _devices
+    from tests.notifications.test_push_alerts import _row as _announcement
+
+    bag = support.create_match_sync(sync_session, frozen_now)
+    _devices(sync_session, bag, 2)
+    _announcement(sync_session, bag, frozen_now)
+    sent = _push_alerts(monkeypatch)
+
+    for _ in range(MAX_ATTEMPTS):
+        dispatch_due(sync_session, FakePushSender(fail_every_page=True), frozen_now)
+
+    assert [severity for _text, severity in sent] == [Severity.CRITICAL]
+
+
+def test_an_alert_telegram_refused_does_not_fail_the_dispatch(sync_session, frozen_now, monkeypatch, caplog):
+    """``send_alert`` returns ``False`` when nothing went out: logged, and the row and the problem stay."""
+    from app.db.models import LiveProblem
+    from tests.notifications.test_push_alerts import _devices
+    from tests.notifications.test_push_alerts import _row as _announcement
+
+    bag = support.create_match_sync(sync_session, frozen_now)
+    devices = _devices(sync_session, bag, 12)
+    failing = {str(device.push_token): "failed" for device in devices[:3]}
+    row = _announcement(sync_session, bag, frozen_now)
+    sent = _push_alerts(monkeypatch, accepted=False)
+
+    report = dispatch_due(sync_session, FakePushSender(failing), frozen_now)
+
+    assert report.sent == 1
+    sync_session.refresh(row)
+    assert row.status == "sent"
+    assert len(sent) == 1
+    assert "push_alert_not_sent" in caplog.text
+    assert sync_session.get(LiveProblem, "push").closed_at is None

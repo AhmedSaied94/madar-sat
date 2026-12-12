@@ -72,10 +72,24 @@ async def test_window_is_closed_at_both_ends_and_skips_settled_feed_rows(session
     assert (upcoming["status"], upcoming["estimated"], upcoming["score"]) == ("scheduled", False, None)
 
 
+async def _only_the_live_window_index(session) -> None:
+    """Leave the planner the partial index as the only way into ``kickoff_at`` (B1-R1-26).
+
+    ``matches_kickoff_at_idx`` covers the same range at about the same cost, so which one the planner
+    picks shifts with the table's statistics, and a long test run flipped it. What can regress is the
+    query's status filter no longer implying the index's predicate; without the general index (dropped
+    inside the test's transaction, which is rolled back) the plan names the partial index only if it can
+    be used. ``lock_timeout``: fail fast rather than wait on another connection's lock on ``matches``.
+    """
+    await session.execute(text("SET LOCAL enable_seqscan = off"))
+    await session.execute(text("SET LOCAL lock_timeout = '5s'"))
+    await session.execute(text("DROP INDEX matches_kickoff_at_idx"))
+
+
 @pytest.mark.asyncio
 async def test_query_uses_the_live_window_index(session, frozen_now):
     stmt = live_window_query(frozen_now).compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
-    await session.execute(text("SET LOCAL enable_seqscan = off"))
+    await _only_the_live_window_index(session)
     plan = "\n".join((await session.execute(text(f"EXPLAIN {stmt}"))).scalars())  # noqa: S608 - compiled locally
     assert "matches_live_window_idx" in plan, plan
 
@@ -83,7 +97,7 @@ async def test_query_uses_the_live_window_index(session, frozen_now):
 @pytest.mark.asyncio
 async def test_the_poll_window_uses_the_live_window_index_too(session, frozen_now):
     stmt = poll_window_query(frozen_now).compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
-    await session.execute(text("SET LOCAL enable_seqscan = off"))
+    await _only_the_live_window_index(session)
     plan = "\n".join((await session.execute(text(f"EXPLAIN {stmt}"))).scalars())  # noqa: S608 - compiled locally
     assert "matches_live_window_idx" in plan, plan
 

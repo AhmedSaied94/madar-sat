@@ -147,8 +147,8 @@ def live_watchdog(self: Any) -> dict[str, Any]:
             check_heartbeat(client, _now(), send_alert)
     finally:
         client.close()
-    for text in alerts:
-        send_alert(text)
+    for alert in alerts:
+        send_alert(alert.text, severity=alert.severity)
     return {"alerts": len(alerts)}
 
 
@@ -185,6 +185,6 @@ def live_check_robots(self: Any) -> dict[str, Any]:
                     alerts = check_robots(session, fetch, _now(), goal_enabled=get_live_settings().goal_enabled)
     finally:
         client.close()
-    for text in alerts:
-        send_alert(text)
+    for alert in alerts:
+        send_alert(alert.text, severity=alert.severity)
     return {"alerts": len(alerts)}

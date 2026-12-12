@@ -18,8 +18,9 @@ from app.services import catalog
 router = APIRouter(prefix="/v1/competitions", tags=["competitions"])
 
 ETAG_DATASETS = ("competitions", "rights_holders")
-# The detail carries match summaries, whose status is derived from the clock (hence the bucket).
-DETAIL_ETAG_DATASETS = (*ETAG_DATASETS, "matches", "teams", "channels")
+# The detail carries match summaries, whose status is derived from the clock (hence the bucket), with
+# their commentator, and rights holders with their satellites (R10).
+DETAIL_ETAG_DATASETS = (*ETAG_DATASETS, "matches", "teams", "channels", "commentators", "satellites")
 
 
 @router.get(

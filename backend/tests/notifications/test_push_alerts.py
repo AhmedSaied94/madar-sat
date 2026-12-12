@@ -38,7 +38,7 @@ def _row(session, bag, now) -> NotificationOutbox:
 def _alerts(monkeypatch) -> list[str]:
     sent: list[str] = []
 
-    def record(text: str) -> bool:
+    def record(text: str, *, severity: object) -> bool:
         sent.append(text)
         return True
 
@@ -58,7 +58,7 @@ def test_a_failed_send_opens_one_problem_and_a_good_one_closes_it(sync_session, 
     failing = {str(device.push_token): "failed" for device in devices[:3]}
     _row(sync_session, bag, frozen_now)
     sent: list[str] = []
-    monkeypatch.setattr("app.adapters.alerts.send_alert", lambda text: sent.append(text) or True)
+    monkeypatch.setattr("app.adapters.alerts.send_alert", lambda text, *, severity: sent.append(text) or True)
 
     dispatch_due(sync_session, FakePushSender(failing), frozen_now)
 
@@ -202,7 +202,7 @@ def _alerts_after_commit(monkeypatch, session) -> list[tuple[str, bool, bool]]:
     """
     seen: list[tuple[str, bool, bool]] = []
 
-    def record(message: str) -> bool:
+    def record(message: str, *, severity: object) -> bool:
         in_transaction = session.in_transaction()
         stored = session.bind.execute(text("SELECT count(*) FROM live_problems WHERE key = 'push'")).scalar_one()
         seen.append((message, in_transaction, bool(stored)))

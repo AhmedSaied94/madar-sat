@@ -74,7 +74,14 @@ async def sync_channels(
         "for (a chain of up to 5 merges is followed). Any other missing or deleted id is `404 channel_not_found`."
     ),
     dependencies=[
-        Depends(ETag("channel", ("channels", "satellites", "matches", "competitions", "teams"), bucket_s=60))
+        # `commentators`: its upcoming matches carry their commentator (research R10).
+        Depends(
+            ETag(
+                "channel",
+                ("channels", "satellites", "matches", "competitions", "teams", "commentators"),
+                bucket_s=60,
+            )
+        )
     ],
 )
 async def get_channel(

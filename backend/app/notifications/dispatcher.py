@@ -17,7 +17,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -43,6 +43,9 @@ from app.notifications.policy import Cancel, decide, parse_types_off
 from app.notifications.sender import PushRetryable, PushSender
 from app.services.match_detail import EVENT_SOURCES
 from app.workers.base import Retryable
+
+if TYPE_CHECKING:
+    from app.live.problems import ProblemAlert
 
 log = logging.getLogger("madar.notifications")
 
@@ -664,8 +667,11 @@ def _scheduled(row: NotificationOutbox) -> bool:
 # --- The run ------------------------------------------------------------------------------------------
 
 
-def _alert(session: Session, row: NotificationOutbox, now: datetime) -> list[str]:
-    """The ``push`` problem, opened or closed by this row (research R11). Returns the texts to send."""
+def _alert(session: Session, row: NotificationOutbox, now: datetime) -> list[ProblemAlert]:
+    """The ``push`` problem, opened or closed by this row (research R11). Returns the alerts to send.
+
+    Opening it is critical, and its recovery goes to the morning digest (D7 research R9).
+    """
     from app.live.problems import sync_problems
 
     audience = row.audience or {}
@@ -676,14 +682,14 @@ def _alert(session: Session, row: NotificationOutbox, now: datetime) -> list[str
     return sync_problems(session, opened=["push"] if failing else (), closed=[] if failing else ["push"], now=now)
 
 
-def _send_alerts(texts: Sequence[str]) -> None:
-    if not texts:
+def _send_alerts(alerts: Sequence[ProblemAlert]) -> None:
+    if not alerts:
         return
     from app.adapters.alerts import send_alert
 
-    for message in texts:
-        if not send_alert(message):
-            log.warning("push_alert_not_sent", extra={"text": message})
+    for alert in alerts:
+        if not send_alert(alert.text, severity=alert.severity):
+            log.warning("push_alert_not_sent", extra={"text": alert.text, "severity": alert.severity.value})
 
 
 def dispatch_due(
@@ -720,12 +726,12 @@ def dispatch_due(
         except Retryable as exc:
             reason = getattr(exc, "reason", None)
             attempts = int(session.execute(text(_BUMP_ATTEMPTS), {"id": outbox_id}).scalar_one())
-            texts: list[str] = []
+            alerts: list[ProblemAlert] = []
             if attempts >= MAX_ATTEMPTS:
                 session.execute(text(_MARK_FAILED), {"ids": [outbox_id], "error": reason})
                 row = session.get(NotificationOutbox, outbox_id, populate_existing=True)
                 if row is not None:
-                    texts = _alert(session, row, now)
+                    alerts = _alert(session, row, now)
                 report.failed_row_id = outbox_id
                 report.failed += 1
                 log.error("dispatch_failed", extra={"row": outbox_id, "attempts": attempts})
@@ -734,7 +740,7 @@ def dispatch_due(
                 report.retry_row_id = outbox_id
             session.commit()
             # The alert goes out only once the failed row and the open problem are committed (SC-014).
-            _send_alerts(texts)
+            _send_alerts(alerts)
             break
 
         if outcome == "cancelled":
@@ -743,9 +749,9 @@ def dispatch_due(
             report.sent += 1
             row = session.get(NotificationOutbox, outbox_id, populate_existing=True)
             if row is not None:
-                texts = _alert(session, row, now)
+                alerts = _alert(session, row, now)
                 session.commit()
-                _send_alerts(texts)
+                _send_alerts(alerts)
         elif outcome == "deferred":
             report.deferred += 1
             report.requeued = True

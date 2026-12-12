@@ -1,19 +1,36 @@
 """One row and one alert per problem, also across restarts (SD §6.7, research R5).
 
-Opening or closing marks the row inside the caller's transaction and returns the text to send. The
-caller sends it after commit, so a rolled-back cycle says nothing and a retried one says it once.
+Opening or closing marks the row inside the caller's transaction and returns the alert to send: its
+text and its severity (D7 research R9). The caller sends it after commit, so a rolled-back cycle says
+nothing and a retried one says it once.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
+from typing import Protocol
 
 from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.adapters.alerts import Severity
 from app.db.models import LiveProblem
+
+
+class SendAlert(Protocol):
+    """``send_alert`` as the live code and the dispatcher hold it: every call names its severity (R9)."""
+
+    def __call__(self, text: str, *, severity: Severity) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ProblemAlert:
+    text: str
+    severity: Severity
+
 
 _OPENED = {
     "format": "تغيّر شكل صفحة {subject}: توقف استخدامه حتى يُصلَح المحلل.",
@@ -39,6 +56,9 @@ _CLOSED = {
     "fulltime": "أُغلق تنبيه إنهاء المباراة {subject} بعد انقطاع قراءاتها.",
     "push": "عاد إرسال الإشعارات إلى معدله الطبيعي.",
 }
+# Every live score falls back to the clock, or no push goes out: posted at once, with sound. Every other
+# problem is a warning, and every recovery goes to the morning digest (R9's table).
+_CRITICAL = frozenset({"both_down", "push"})
 
 
 def _text(templates: dict[str, str], key: str, raw_ref: str | None = None) -> str:
@@ -47,8 +67,14 @@ def _text(templates: dict[str, str], key: str, raw_ref: str | None = None) -> st
     return f"{message}\nالصفحة المحفوظة: {raw_ref}" if raw_ref else message
 
 
-def open_problem(session: Session, key: str, now: datetime, *, raw_ref: str | None = None) -> str | None:
-    """The alert text when this opens the problem; ``None`` when it's already open."""
+def _opened(key: str, raw_ref: str | None) -> ProblemAlert:
+    kind = key.partition(":")[0]
+    severity = Severity.CRITICAL if kind in _CRITICAL else Severity.WARNING
+    return ProblemAlert(_text(_OPENED, key, raw_ref), severity)
+
+
+def open_problem(session: Session, key: str, now: datetime, *, raw_ref: str | None = None) -> ProblemAlert | None:
+    """The alert when this opens the problem; ``None`` when it's already open."""
     fresh = session.execute(
         insert(LiveProblem)
         .values(key=key, opened_at=now, raw_ref=raw_ref, alerted_at=now)
@@ -64,18 +90,18 @@ def open_problem(session: Session, key: str, now: datetime, *, raw_ref: str | No
         ).first()
         if reopened is None:
             return None
-    return _text(_OPENED, key, raw_ref)
+    return _opened(key, raw_ref)
 
 
-def close_problem(session: Session, key: str, now: datetime) -> str | None:
-    """The recovery text when this closes the problem; ``None`` when it wasn't open."""
+def close_problem(session: Session, key: str, now: datetime) -> ProblemAlert | None:
+    """The recovery, for the digest, when this closes the problem; ``None`` when it wasn't open."""
     closed = session.execute(
         update(LiveProblem)
         .where(LiveProblem.key == key, LiveProblem.closed_at.is_(None))
         .values(closed_at=now, recovered_alerted_at=now)
         .returning(LiveProblem.key)
     ).first()
-    return None if closed is None else _text(_CLOSED, key)
+    return None if closed is None else ProblemAlert(_text(_CLOSED, key), Severity.INFO)
 
 
 def sync_problems(
@@ -85,8 +111,8 @@ def sync_problems(
     closed: Iterable[str] = (),
     now: datetime,
     raw_ref: str | None = None,
-) -> list[str]:
-    """Open and close a batch; the alert texts to send after commit."""
-    texts = [open_problem(session, key, now, raw_ref=raw_ref) for key in opened]
-    texts += [close_problem(session, key, now) for key in closed]
-    return [text for text in texts if text is not None]
+) -> list[ProblemAlert]:
+    """Open and close a batch; the alerts to send after commit."""
+    alerts = [open_problem(session, key, now, raw_ref=raw_ref) for key in opened]
+    alerts += [close_problem(session, key, now) for key in closed]
+    return [alert for alert in alerts if alert is not None]

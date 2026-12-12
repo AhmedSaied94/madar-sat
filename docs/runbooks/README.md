@@ -39,10 +39,10 @@ Madar Sat runs on two Oracle Cloud Always Free VMs in one VCN, plus the owner's 
 | [exposure-check.md](exposure-check.md) | What the internet can reach, and the certificates and headers (T065) |
 | [tls-certificates.md](tls-certificates.md) | Let's Encrypt on sslip.io, failed issuance, a changed public IP |
 | [staff-accounts.md](staff-accounts.md) | Creating admin and editor accounts, password resets, deactivating an account, a suspected token leak |
-| [content-merges.md](content-merges.md) | Merging duplicate teams and channels: through A5 and A8, and finding a merge in A17 |
+| [content-merges.md](content-merges.md) | Merging duplicate teams and channels: when to, what moves, what can't be undone, through A5 and A8, finding a merge in A17 or the database, and undoing one by hand |
 | [admin-access.md](admin-access.md) | Running the admin app on an editor's machine: `pnpm dev:wg` over WireGuard, Caddy's root CA, the Prism mock and its `?mock=` states |
 | [push-notifications.md](push-notifications.md) | FCM credentials, the reminder scheduler and dispatcher, reading and re-sending outbox rows, the audience query |
-| [response-cache-and-limits.md](response-cache-and-limits.md) | What `/v1` caches and for how long, turning it off, the device/IP/register limits and a CGNAT false positive |
+| [response-cache-and-limits.md](response-cache-and-limits.md) | What `/v1` caches and for how long, route by route, turning it off, the channel sync and search limits, `sync_reset`, the device/IP/register limits and a CGNAT false positive |
 | [load-testing.md](load-testing.md) | The k6 load test: the allowlist window on VPS-1, the run from VPS-2, the CPU sampling, closing the window again, and the report |
 | [secrets.md](secrets.md) | Where every secret lives, rotating them, gitleaks failures and leaks |
 | [local-dev.md](local-dev.md) | PostgreSQL, Redis and HTTPS Caddy on your machine; the test settings |
@@ -142,11 +142,12 @@ Feature-specific checks (task IDs, scenarios to walk, decisions due) are in [own
 | Editor accounts in A16, or a temporary password | [staff-accounts.md](staff-accounts.md#add-an-account-in-a16-temporary-password) |
 | A sporteventz row is labelled with the wrong sport | [imports-and-sources.md "Relabelling a sporteventz row's sport"](imports-and-sources.md#relabelling-a-sporteventz-rows-sport) |
 | A 429 appears in the API log, or public reads feel slow | [response-cache-and-limits.md](response-cache-and-limits.md) |
+| Apps report `sync_reset`, or the channel sync or search misbehaves | [response-cache-and-limits.md "The channel sync and search"](response-cache-and-limits.md#the-channel-sync-and-search) |
 | You are about to load-test the API, or p95 misses its target | [load-testing.md](load-testing.md) |
 | VPS-1 needs more CPU | [provision-host.md "Resize an instance"](provision-host.md#resize-an-instance) |
 | A name didn't match, or YallaKora added a duplicate | [imports-and-sources.md "The unresolved queue"](imports-and-sources.md#the-unresolved-queue) |
 | A new editor, a forgotten password, someone leaves, or an admin session may have leaked | [staff-accounts.md](staff-accounts.md) |
-| Two teams or two channel carriages are the same record | [content-merges.md "Through the screen"](content-merges.md#through-the-screen-a5-and-a8) |
+| Two teams or two channel carriages are the same record, or a merge must be undone | [content-merges.md "Through the screen"](content-merges.md#through-the-screen-a5-and-a8); to undo, ["Undo a merge by hand"](content-merges.md#undo-a-merge-by-hand) |
 | An editor needs the admin app on their machine, or the mock's states | [admin-access.md](admin-access.md) |
 | A device needs the private network, or one is lost | [private-network.md "Peers"](private-network.md#peers) |
 | A browser warns about the admin's certificate | [private-network.md "Install the admin CA root"](private-network.md#install-the-admin-ca-root) |

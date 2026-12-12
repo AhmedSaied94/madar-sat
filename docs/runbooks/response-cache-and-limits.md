@@ -6,14 +6,40 @@ What the public API caches, for how long, how to turn the cache off, and how the
 
 The cache key is the response's own weak `ETag`, which already holds the route, the normalized query, the dataset versions the route reads, `MEDIA_BASE_URL` and the contract version. The serialized envelope is stored at `rc:<etag>` and served as is on a hit, with the same `ETag`/`Cache-Control`/`Vary` headers. Nothing is ever deleted by key scan: a write bumps a dataset version (`dataset_versions`), so the next request computes a different tag and misses. The old key expires on its own TTL.
 
-| Route | TTL |
-| --- | --- |
-| `/v1/matches` | 60 s |
-| `/v1/matches/{id}`, `/v1/live` | 15 s |
-| `/v1/satellites`, `/v1/satellites/{id}/channels`, `/v1/channels/{id}` | 300 s (5 min) |
-| `/v1/teams`, `/v1/teams/{id}`, `/v1/competitions`, `/v1/competitions/{id}` | 300 s / 3600 s (1 h for competitions) |
-| `/v1/rights-holders*`, `/v1/commentators*` | 3600 s / 300 s |
-| `/v1/devices*` | never cached: `Cache-Control: no-store`, no `ETag` |
+Route by route (D7's cache review, research R10). The route id is what `cache.TTL_S` and the `ETag` use; a
+bucket adds the clock to the tag, for payloads whose status is derived from the time.
+
+| Route | Route id | TTL | Datasets in the tag | Bucket |
+| --- | --- | --- | --- | --- |
+| `/v1/matches` | `matches` | 60 s | matches, channels, satellites, competitions, teams, commentators | 60 s |
+| `/v1/matches/{id}` | `match_detail` | 15 s | the same | 15 s |
+| `/v1/live` | `live` | 15 s | matches, live | 15 s |
+| `/v1/satellites` | `satellites` | 300 s | satellites, channels | none |
+| `/v1/satellites/{id}/channels` | `satellite_channels` | 300 s | channels, satellites | none |
+| `/v1/channels/sync` | `channels_sync` | 300 s | channels; the `cursor` is in the key | none |
+| `/v1/channels/{id}` | `channel` | 300 s | channels, satellites, matches, competitions, teams, commentators | 60 s |
+| `/v1/search` | `search` | 300 s | teams, competitions, channels, commentators, satellites; the key uses the normalized `q` | none |
+| `/v1/teams` | `teams` | 300 s | teams, competitions, matches, channels, satellites, commentators | none |
+| `/v1/teams/{id}` | `team_detail` | 300 s | the same | 60 s |
+| `/v1/competitions` | `competitions` | 3600 s | competitions, rights_holders | none |
+| `/v1/competitions/{id}` | `competition_detail` | 300 s | competitions, rights_holders, matches, teams, channels, commentators, satellites | 60 s |
+| `/v1/rights-holders`, `/v1/rights-holders/{id}` | `rights_holders`, `rights_holder_detail` | 3600 s | rights_holders, satellites, competitions | none |
+| `/v1/commentators/{id}` | `commentator_detail` | 300 s | commentators, matches, channels, satellites, competitions, teams | 60 s |
+| `/v1/devices*` | none | never cached: `Cache-Control: no-store`, no `ETag` | | |
+
+What the D7 review changed and what it left:
+
+- `/v1/commentators/{id}` used the route id `commentator`, which isn't in `TTL_S`, so it was never stored.
+  It's `commentator_detail` now. Its `ETag` changed once on that deploy, which costs each client one full read.
+- `competition_detail` now also reads `commentators` and `satellites` (its matches name a commentator and its
+  rights holders their satellites), and `channel` reads `commentators`. Both were already bounded by their
+  60 s bucket, so this is correctness on paper, at no cost.
+- Left as is: `matches` and `match_detail` don't read `live`. The poller bumps only `live`, so status and
+  score on those two lag by their bucket (60 s / 15 s), within system-design §11. The app merges `/v1/live`
+  for the live budget. Adding `live` would empty the `matches` cache every 15 s during play.
+- A team merge bumps `teams, matches`, and a channel merge `channels, satellites, matches`
+  ([content-merges.md](content-merges.md)). Every route that shows a team or a channel reads at least one of
+  them, so each one's tag changes at once.
 
 Rules the code keeps:
 
@@ -33,6 +59,101 @@ RESPONSE_CACHE_ENABLED=false
 ```
 
 Then `dc up -d --force-recreate api-public` and check `curl -fsS http://127.0.0.1:8000/healthz`. Every read then goes to the database; the ETags and 304s stay exactly the same. Turn it back on the same way. A size change is `RESPONSE_CACHE_MAX_BYTES` (bytes) and needs the same restart.
+
+## The channel sync and search
+
+### `/v1/channels/sync`
+
+The app's offline channel table (S5.2, S6) updates by delta from this route (`backend/app/services/channel_sync.py`,
+research R1 and R2). The app runs it at launch and on resume, at most every 10 minutes (R11).
+
+- **What it sends.** Carriages with a satellite: `satellite` rows and the `terrestrial` rows on the «DVB T2»
+  row, the same rows `/v1/satellites/{id}/channels` lists, without hidden names applied. A row that is
+  soft-deleted (a merged duplicate channel is), a placeholder, or now a platform comes as a deleted id.
+  The first sync (no cursor) sends live rows only and no deleted ids.
+- **Limits.** Pages of at most 500 upserts and deleted ids together; `meta.more: true` means call again at
+  once with `meta.next_cursor`. A cursor is at most 200 characters and never expires: soft-deleted rows
+  are kept, so a cursor from months ago still gets every deletion since.
+- **The cursor** holds transaction ids (`channels.sync_xid`, set by the `channels_set_sync_xid` trigger), not
+  times. Each pass ends with a floor at the oldest transaction still running when the pass began, so a
+  long import that commits during a sync is sent next time. A row may come twice, never zero times.
+- **`400 sync_reset`.** Sent for a cursor that won't decode, is over 200 characters, or was made before a
+  `MEDIA_BASE_URL` or `CONTRACT_VERSION` change (the cursor's `v`). The app clears its table and syncs from
+  scratch, about 45 KB gzipped. Changing either setting therefore costs every device one full sync.
+- **304.** An up-to-date cursor that finds nothing comes back unchanged, so most devices hold the same cursor,
+  share one cache entry, and get `304` on their next call. The tag reads only the `channels` dataset, so
+  **every writer of a served column must bump it** (the admin writer, merges, the media rehoster, the
+  LiveSoccerTV placeholders and the push dispatcher's frequency stamp do). A writer that didn't would leave
+  devices on `304` and never send them the change.
+- **A long-running writing transaction**, including a session left idle in a transaction, holds the floor
+  down. Devices then get repeated rows and no `304` until it ends. Look for it with
+  `SELECT pid, state, xact_start, left(query, 80) FROM pg_stat_activity WHERE backend_xid IS NOT NULL ORDER BY xact_start;`.
+
+Check it from VPS-1, in the "Working on VPS-1" shell ([deploy-and-rollback.md](deploy-and-rollback.md#working-on-vps-1)).
+`gzip` gives about the size the client downloads. The full sync, every page, with the cursor it ends on
+(SC-001, D7 T033):
+
+```bash
+cursor=""; total=0
+while :; do
+  body=$(curl -fsS "http://127.0.0.1:8000/v1/channels/sync${cursor:+?cursor=$cursor}")
+  total=$((total + $(printf '%s' "$body" | gzip -c | wc -c)))
+  read -r more cursor < <(printf '%s' "$body" | python3 -c 'import json,sys; m=json.load(sys.stdin)["meta"]; print(str(m["more"]).lower(), m["next_cursor"])')
+  [ "$more" = true ] || break
+done
+echo "full sync: $total bytes gzipped"; echo "cursor: $cursor"
+```
+
+Then, from that cursor:
+
+```bash
+curl -fsS "http://127.0.0.1:8000/v1/channels/sync?cursor=$cursor" | gzip -c | wc -c   # an empty delta: < 1 KB
+```
+
+For a one-change delta (< 5 KB), save the cursor first, then change one carriage. Use
+[the test channel](../../specs/006-d06-notifications-and-live-center/quickstart.md#the-test-channel), never a
+real one: create it in A8 on a satellite, then sync from the saved cursor. The page has 1 upsert; deleting
+the test channel afterwards gives a delta with 1 deleted id.
+
+### `/v1/search`
+
+S14's one search over teams, competitions, channels, commentators and satellites
+(`backend/app/services/search.py`, research R3).
+
+- **Limits.** `q` is 2 to 64 characters once normalized (up to 256 as typed, since tashkeel doesn't count);
+  outside that, empty, or only spaces or punctuation, the answer is `422 search_query_invalid`. 5 hits per
+  type by default. `types` (a comma list of `team, competition, channel, commentator, satellite`) narrows the
+  groups, and only with `types` may `limit` go up to 20; without it, a `limit` over 5 is a `422 validation_error`,
+  as is an unknown type.
+- **Matching.** Both sides go through `ar_normalize` (hamza forms, ى/ي, ة/ه, ؤ, tashkeel, tatweel, punctuation,
+  Latin case). Exact, then prefix, then `word_similarity` at or above `WORD_SIMILARITY_THRESHOLD` (0.5),
+  then id. Aliases count, so a merged duplicate's old name finds the survivor. Hidden channel names,
+  placeholders, soft-deleted channels and other sports' teams and competitions are left out. Channels come
+  once per name, naming one carriage.
+- **The threshold** was tuned on D7: 0.5 still finds a one-letter typo in a name of 5 letters or more
+  («الزملك» → الزمالك), and 0.4 let in names that only share letters («الاهلي» → الاتحاد). Raise it if
+  fans see unrelated results; lower it if a typo finds nothing. Exact and prefix matches always come first.
+- **Cache.** The key is the normalized `q` and the sorted `types`, so «الأهلي» and «الاهلي» share one entry and
+  one `ETag`. It reads teams, competitions, channels, commentators and satellites, not `matches`.
+- **Rate limit.** The same `/v1` buckets as every read; a cache hit still counts.
+
+SC-003 is p95 under 150 ms cached and under 400 ms uncached (D7 T033). To time 20 of each on VPS-1: the first
+call of each query is uncached (unless a fan searched the same text in the last 5 minutes), and the second is
+cached. Of 20 times, the p95 is the 19th:
+
+```bash
+queries=(اهلي زمالك الزملك بيراميدز الاسماعيلي المصري الهلال النصر الاتحاد برشلونه ريال ليفربول مانشستر نايل عربسات يوتلسات قناه الكاس ابوظبي beIN)
+for q in "${queries[@]}"; do
+  for pass in uncached cached; do
+    echo "$pass $(curl -s -o /dev/null -w '%{time_total}' -G --data-urlencode "q=$q" http://127.0.0.1:8000/v1/search)"
+  done
+done > /tmp/search-times.txt
+for pass in uncached cached; do
+  echo "$pass p95: $(awk -v p="$pass" '$1 == p {print $2}' /tmp/search-times.txt | sort -n | sed -n 19p) s"
+done
+```
+
+The `api-public` log shows `cache_miss` then `cache_hit` for each query.
 
 ## The rate limits
 
