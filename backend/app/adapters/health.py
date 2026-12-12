@@ -290,3 +290,13 @@ def source_is_paused(session: Any, source: str, *, now: datetime | None = None) 
     if not enabled or breaker_opened_at is not None:
         return True
     return bool(paused_until is not None and paused_until > (now or datetime.now(UTC)))
+
+
+def source_is_retired(session: Any, source: str) -> bool:
+    """``sources.retired_at`` is set (D7 research R8): the source never runs again until ``unretire-source``.
+
+    Unlike a pause, it holds for a manual run too, and the beat entry stays so that bringing the source
+    back needs no deploy.
+    """
+    row = session.execute(text("SELECT retired_at FROM sources WHERE name = :name"), {"name": source}).first()
+    return row is not None and row[0] is not None

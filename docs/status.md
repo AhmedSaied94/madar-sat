@@ -1,20 +1,20 @@
 # Status
 
-- **Updated:** 2026-12-12 14:26 Cairo, by the session "Madar Sat status documentation", which runs the four lanes.
+- **Updated:** 2026-12-12 15:11 Cairo, by the session "Madar Sat status documentation", which runs the four lanes.
 - **Day:** D7, spec [`007-d07-sync-search-sources`](../specs/007-d07-sync-search-sources/tasks.md), branch `007-d07-sync-search-sources`.
 
 ## Lanes
 
-All four were stopped overnight at prompts nobody answered, and are restarting now. Each pushes its branch when it stops.
+All four were stopped overnight at prompts nobody answered and restarted at 14:27. Each pushes its branch when it stops.
 
-- **B1:** 26/31 · `d07-b1`, not pushed yet · T027–T030 committed (`b9bec0a` the cache review, `053e821` every B1 alert names its severity, which B2's T050 follows); now T031 (runbooks, with the corrected `0010` rollback) and T032 (owner actions). T003, T004 and T033 need the owner or a deploy.
-- **B2:** 5/21 · `d07-b2`, not pushed yet · the bridge diff, `report diff` and the retired skip (T043, T044, T047–T049) are written and their tests pass, uncommitted; now the rest of T051, the ticks, the full gate and the commits. T050 follows once B1 is merged; T035–T040 wait on T034.
-- **A:** 11/15 · `d07-a`, not pushed yet (3 commits not merged) · the switch to the generated client (T056) and the board screenshots (T067) pass the whole admin gate, uncommitted; now the docs, ticks and commits.
-- **M:** 0/22 · `d07-m`, not pushed yet (6 commits not merged) · now S11's pages and widget tests (T075, T086), a review of T072–T089 and T091. Nothing can be ticked until the test box runs the lane's tests.
+- **B1:** 28/31 · `d07-b1`, pushed, **merged into the spec branch** (`173913a`) · the cache review (`b9bec0a`), every B1 alert's severity (`053e821`), two D6 index tests made independent of the planner (`a0f70e6`, B1-R1-26), runbooks with the corrected `0010` rollback and owner actions (`26ef21d`). T003, T004 and T033 are the owner's or after deploy.
+- **B2:** 12/21 · `d07-b2`, pushed, **merged into the spec branch** (`4c2d2c1`) · the retired-source skip, the bridge's daily diff, `report diff`, their runbooks, and T050 (`6fe6b71`: every `send_alert` call must name its severity; `test_alerts.py` 36/36 on the merged tree). T035–T040 wait on T034; T052 and T054 are host work.
+- **A:** 13/15 · `d07-a`, pushed, **merged into the spec branch** (`6dd0994`) · done for D7's code: the generated client (T056) and the board screenshots (T067), with the whole admin gate green (Vitest 456/456, e2e 4/4). T055 and T069 are the owner's walks over WireGuard after deploy.
+- **M:** 2/22 · `d07-m`, pushed (`773f724`), **not merged: held until its tests pass on the test box** · everything is written: sync, offline S5.2 and S6, S14, S13, the follow write-back and now S11 rights (`a887fb1`), with `flutter analyze` and both literal checks clean. T071 and T091 are ticked; T072–T090 are written but no test of the lane has ever run, because the box is down. Three goldens need making on the box (`sport_switcher`, `search_result_row`, and `s8_competition` again). T070 and T090's device parts are the owner's.
 
 ## Merged
 
-- **Spec branch:** the spec, plan and tasks (`3217548`); B2's alert severities, morning digest and source-health severities (`d7fc7bb`); B1's `0010`, endpoints, contract and regenerated clients (`6aaa2b5`); the status file rule (`fe9129e`); the owner's 2026-12-12 decisions in the contract, R1 and tasks.md.
+- **Spec branch:** the spec, plan and tasks (`3217548`); B2's alert severities, morning digest and source-health severities (`d7fc7bb`); B1's `0010`, endpoints, contract and regenerated clients (`6aaa2b5`); the status file rule (`fe9129e`); the owner's 2026-12-12 decisions in the contract, R1 and tasks.md (`4eb623f`); Lane A's merges, A11 lists, retired card and generated client (`6dd0994`); Lane B2's bridge diff, `report diff` and retired skip (`a2f7830`); Lane B1's cache review, severities, runbooks and owner actions (`173913a`); B2's T050 (`4c2d2c1`). On the merged tree: `ruff`, `mypy --strict` (193 files) and the backend suite pass (3140 passed, 1 skipped, on its own Redis database; the home-box ACL test passes on database 0).
 - **`master`:** nothing from D7. It is at D6 ([#50](https://github.com/AhmedSaied94/madar-sat/pull/50)).
 
 ## Decided by the owner on 2026-12-12
@@ -26,11 +26,11 @@ All four were stopped overnight at prompts nobody answered, and are restarting n
 
 ## Waiting on the owner
 
-- **Start the `flutter-tests` box** (51.20.99.205; ssh still timed out at 14:25). Lane M can't tick anything until its tests run there.
+- **Start the `flutter-tests` box** (51.20.99.205; ssh still timed out when Lane M pushed). Lane M's tests and goldens run there, and its merge waits for them.
 - **Review `0010` and the contract** before the spec branch goes to `master` (B1's T026 went in without a PR): `backend/alembic/versions/0010_sync_search_merge.py`, [contracts](../specs/007-d07-sync-search-sources/contracts/).
 - **T002, the spec PR to `master`**, so lane branches can rebase on it.
 - **T034, the API-Football account** and its five checks; also the merge order of B2's alerts PR and B1's T030, and T003's load-test window. See [owner-actions D7](owner-actions.md#007-d7-sync-search-and-sources).
 
 ## Next step
 
-Merge `d07-b1` into the spec branch once T031 and T032 are committed, then send B2 to T050.
+Review B1, B2 and A with `/speckit-review-implementation` (round 1 for D7), then fix what they find. Lane M runs its tests on the box once the owner starts it, and merges after them.

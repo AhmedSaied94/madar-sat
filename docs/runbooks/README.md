@@ -28,7 +28,7 @@ Madar Sat runs on two Oracle Cloud Always Free VMs in one VCN, plus the owner's 
 | [remote-config.md](remote-config.md) | The app's Remote Config keys and their bundled defaults, changing a host safely, raising `min_supported_build`, the live poll interval |
 | [database-migrations.md](database-migrations.md) | How migrations run in a deploy, reading the state, a failed migration, the expand/contract rules |
 | [snapshot-load.md](snapshot-load.md) | Loading the Sat Air snapshot into VPS-1 and rehosting its media |
-| [imports-and-sources.md](imports-and-sources.md) | The import schedule, starting a run, reading `import_runs`, `log` and `run.json`, pausing a source, the breaker, sporteventz and other sports, API-Football and stopped runs, LiveSoccerTV and its placeholders, switching a fetch queue, the bridge's configuration |
+| [imports-and-sources.md](imports-and-sources.md) | The import schedule, starting a run, reading `import_runs`, `log` and `run.json`, pausing a source, the breaker, sporteventz and other sports, API-Football and stopped runs, LiveSoccerTV and its placeholders, switching a fetch queue, the bridge's configuration, its daily diff (`report diff`), retiring it and bringing it back |
 | [source-alerts.md](source-alerts.md) | The Telegram bot and chat, the three severities and the morning digest, a test alert of each severity, what "⛔ المصدر متوقف", "⚠️ لم يجد أي عناصر" and "كل مصادر المباريات متوقفة" mean, the quiet-day rules, and why a stopped run is not an alert |
 | [backups.md](backups.md) | Nightly database and media backups, retention, running one by hand, restoring the database and one media file, the monthly restore drill |
 | [uptime-kuma.md](uptime-kuma.md) | Reaching Kuma over WireGuard, the first account, the exact four HTTP and eight push monitors, the two Telegram notifications (critical, and a silent one for `scrape-home`), what each alert means |
@@ -122,6 +122,7 @@ Feature-specific checks (task IDs, scenarios to walk, decisions due) are in [own
 | A match shows twice since YallaKora's runs of 5 Nov 2026 | [imports-and-sources.md](imports-and-sources.md#merging-duplicate-matches) |
 | A Telegram alert about a source, or one is still paused | [source-alerts.md](source-alerts.md) |
 | Send a test alert of each severity, or a morning digest didn't arrive | [source-alerts.md](source-alerts.md#severities-and-the-morning-digest) |
+| Read the bridge's daily diff, retire the bridge, or bring it back | [imports-and-sources.md "The bridge's daily diff"](imports-and-sources.md#the-bridges-daily-diff) |
 | A live score is wrong or stale, a live alert, or fixing a live parser | [live-poller.md](live-poller.md) |
 | A backup monitor is red, or you need to restore something | [backups.md](backups.md) |
 | A monitor is red, or you need to add one | [uptime-kuma.md](uptime-kuma.md) |
@@ -146,7 +147,7 @@ Feature-specific checks (task IDs, scenarios to walk, decisions due) are in [own
 | VPS-1 needs more CPU | [provision-host.md "Resize an instance"](provision-host.md#resize-an-instance) |
 | A name didn't match, or YallaKora added a duplicate | [imports-and-sources.md "The unresolved queue"](imports-and-sources.md#the-unresolved-queue) |
 | A new editor, a forgotten password, someone leaves, or an admin session may have leaked | [staff-accounts.md](staff-accounts.md) |
-| Two teams or two channel carriages are the same record, or a merge must be undone | [content-merges.md](content-merges.md) |
+| Two teams or two channel carriages are the same record, or a merge must be undone | [content-merges.md "Through the screen"](content-merges.md#through-the-screen-a5-and-a8); to undo, ["Undo a merge by hand"](content-merges.md#undo-a-merge-by-hand) |
 | An editor needs the admin app on their machine, or the mock's states | [admin-access.md](admin-access.md) |
 | A device needs the private network, or one is lost | [private-network.md "Peers"](private-network.md#peers) |
 | A browser warns about the admin's certificate | [private-network.md "Install the admin CA root"](private-network.md#install-the-admin-ca-root) |

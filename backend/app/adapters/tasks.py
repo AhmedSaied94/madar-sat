@@ -69,6 +69,8 @@ RAW_VIEW_TTL = 5 * 60
 STOP_REASONS = frozenset({"budget_reached", "not_configured"})
 # The digest posts a few messages at most; the lock only stops a second beat firing doubling it.
 DIGEST_LOCK_TTL = 10 * 60
+# One day's diff is a few queries; the lock only stops a second beat firing doubling it.
+BRIDGE_DIFF_LOCK_TTL = 15 * 60
 
 
 class IngestionRouter:
@@ -109,6 +111,7 @@ class IngestionRouter:
             "adapters.rehost_logo": LOGO_QUEUE,
             "ops.scrape_home_backlog": IMPORT_SCHEDULE_QUEUE,
             "ops.alert_digest": PRUNE_QUEUE,
+            "ops.bridge_diff": IMPORT_SCHEDULE_QUEUE,
         }
         queue = routes.get(name)
         return {"queue": queue} if queue else None
@@ -381,6 +384,13 @@ def ingest(self: Any, result: dict[str, Any]) -> dict[str, Any]:
         settings = get_settings()
         store = RawStore(get_adapter_settings().raw_root)
         with SyncSession() as session:
+            if health.source_is_retired(session, data.source):
+                # A fetch queued before ``retire-source`` arrives after it: nothing is written, no run row
+                # either, so A13 and ``report runs`` don't show a run that never should have been (R8).
+                log.warning(
+                    "ingest_refused", extra={"source": data.source, "run": data.run_id, "why": "source_retired"}
+                )
+                return {"source": data.source, "run_id": data.run_id, "refused": "source_retired"}
             run = ImportRun(
                 source=data.source,
                 started_at=data.started_at,
@@ -688,14 +698,21 @@ def read_raw_page(self: Any, run_id: int, page: int = 0) -> dict[str, Any]:
 
 @task(name="adapters.schedule_fetch")
 def schedule_fetch(self: Any, source: str, manual: bool = False, window: str = "default") -> dict[str, Any]:
-    """Apply the pause and the breaker, plan LiveSoccerTV, then send one fetch (R14, R17).
+    """Apply the retirement, the pause and the breaker, plan LiveSoccerTV, then send one fetch (R14, R17).
 
     Every beat entry goes through here instead of calling ``adapters.fetch``: the home box has no
     database, so only VPS-2 can see that a source is paused or its breaker is open. A manual run
-    (A13's «تشغيل الآن») ignores both and does not resume the source.
+    (A13's «تشغيل الآن») ignores both and does not resume the source. A retired source (D7 R8) is
+    skipped either way, with no fetch and so no ``import_run``: its beat entry stays, so
+    ``unretire-source`` brings it back with no deploy.
     """
     from app.adapters import health
     from app.db.session import SyncSession
+
+    with SyncSession() as session:
+        if health.source_is_retired(session, source):
+            log.info("skipped", extra={"task": "adapters.schedule_fetch", "source": source, "why": "retired"})
+            return {"source": source, "skipped": "retired"}
 
     if not manual:
         with SyncSession() as session:
@@ -817,6 +834,36 @@ def alert_digest(self: Any, day: str | None = None) -> dict[str, Any]:
             if waiting[target]:
                 result["messages"] += alerts.post_digest(store, target)
         log.info("alert_digest_posted", extra=result)
+        return result
+
+
+@task(name="ops.bridge_diff")
+def bridge_diff(self: Any, day: str | None = None) -> dict[str, Any]:
+    """Store the bridge's diff for the Cairo day that is ending, then send its info line (D7 R8).
+
+    One ``bridge_diff_reports`` row per day, upserted, so a re-run replaces it. ``day``
+    (``YYYY-MM-DD``) reports that day by hand. A retired bridge has nothing to compare: no row, no line.
+    The line goes to the morning digest after the commit, so a rolled-back run says nothing.
+    """
+    from app.adapters import alerts, health
+    from app.adapters import bridge_diff as diff
+    from app.db.session import SyncSession
+
+    with redis_lock("lock:ops:bridge_diff", BRIDGE_DIFF_LOCK_TTL, client=redis_client()) as acquired:
+        if not acquired:
+            log.info("skipped", extra={"task": "ops.bridge_diff", "why": "lock_held"})
+            return {"skipped": True, "why": "lock_held"}
+        with SyncSession() as session:
+            if health.source_is_retired(session, diff.BRIDGE):
+                log.info("skipped", extra={"task": "ops.bridge_diff", "why": "retired"})
+                return {"skipped": "retired"}
+            target = date.fromisoformat(day) if day else diff.day_ending(now_utc())
+            report = diff.compute(diff.load(session, target))
+            diff.save(session, report)
+            session.commit()
+        result = {"day": target.isoformat(), "clean": report.clean, "counts": report.counts}
+        log.info("bridge_diff", extra=result)
+        alerts.send_alert(report.info_line(), severity=alerts.Severity.INFO)
         return result
 
 

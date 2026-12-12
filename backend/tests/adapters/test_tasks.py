@@ -780,3 +780,146 @@ class TestFetchSetupFailures:
 
         run = sync_session.query(ImportRun).order_by(ImportRun.id.desc()).first()
         assert run is not None and run.status == "failed" and run.error == "fetch_error"
+
+
+# --- a retired source (D7 T044, research R8) ------------------------------------------------------
+
+BRIDGE_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "satair_bridge" / "2026-10-31.json"
+
+
+class TestRetiredSource:
+    """``retire-source`` stops a source for good: no slot, no manual run, no late ingest (FR-038)."""
+
+    @pytest.fixture(autouse=True)
+    def _session(self, monkeypatch: pytest.MonkeyPatch, sync_session, tmp_path: Path) -> None:
+        from sqlalchemy.orm import Session
+
+        import app.db.session as db_session
+        from app.adapters.config import get_adapter_settings
+
+        monkeypatch.setenv("RAW_ROOT", str(tmp_path))
+        get_adapter_settings.cache_clear()
+
+        def factory() -> Session:
+            return Session(bind=sync_session.connection(), join_transaction_mode="create_savepoint")
+
+        monkeypatch.setattr(db_session, "SyncSession", factory)
+        self.factory = factory
+        yield
+        get_adapter_settings.cache_clear()
+
+    def _retire(self, name: str = "legacy") -> None:
+        from app.services.admin.sources import set_retired
+
+        with self.factory() as session:
+            assert set_retired(session, name, retired=True).changed
+            session.commit()
+
+    def _runs(self, sync_session, source: str = "legacy") -> int:
+        from sqlalchemy import func, select
+
+        from app.db.models import ImportRun
+
+        return int(sync_session.scalar(select(func.count()).select_from(ImportRun).where(ImportRun.source == source)))
+
+    def _bridge_result(self) -> ScrapeResult:
+        from app.adapters.satair_bridge import SatairBridgeAdapter
+
+        page = RawPage(
+            url="https://firestore.googleapis.com/v1/projects/p/databases/(default)/documents/matchDays/2026-10-31#2026-10-31",
+            status=200,
+            body=BRIDGE_FIXTURE.read_bytes(),
+        )
+        adapter = SatairBridgeAdapter(fetcher=None, project_id="p", api_key="k")  # type: ignore[arg-type]
+        return ScrapeResult.build(
+            source="legacy",
+            run_id="2026-10-31T01:30:00Z-legacy-abcd",
+            started_at=NOW,
+            finished_at=NOW,
+            fetched_on="vps2",
+            pages=[page],
+            items=adapter.parse(page),
+        )
+
+    @pytest.mark.parametrize("manual", [False, True])
+    def test_schedule_fetch_skips_it_for_a_slot_and_a_manual_run_alike(
+        self, sync_session, monkeypatch: pytest.MonkeyPatch, manual: bool
+    ) -> None:
+        from app.adapters import tasks
+        from app.adapters.tasks import schedule_fetch
+
+        sent: list[dict[str, object]] = []
+        monkeypatch.setattr(tasks.fetch, "apply_async", lambda **kwargs: sent.append(kwargs))
+        self._retire()
+        before = self._runs(sync_session)
+
+        result = schedule_fetch.apply(args=("legacy",), kwargs={"manual": manual}).get()
+
+        assert result == {"source": "legacy", "skipped": "retired"}
+        assert sent == []
+        assert self._runs(sync_session) == before
+
+    def test_the_other_sources_keep_their_slots(self, sync_session, monkeypatch: pytest.MonkeyPatch) -> None:
+        from app.adapters import tasks
+        from app.adapters.tasks import schedule_fetch
+
+        sent: list[dict[str, object]] = []
+        monkeypatch.setattr(tasks.fetch, "apply_async", lambda **kwargs: sent.append(kwargs))
+        self._retire()
+
+        assert schedule_fetch.apply(args=("yallakora",)).get() == {"source": "yallakora", "queue": "scrape"}
+        assert len(sent) == 1
+
+    def test_ingest_refuses_a_result_that_arrives_after_the_retirement(
+        self, sync_session, loaded_snapshot, redis_client
+    ) -> None:
+        from sqlalchemy import func, select
+
+        from app.db.models import Match
+
+        result = self._bridge_result()  # fetched before the retirement, ingested after it
+        self._retire()
+        before = self._runs(sync_session)
+
+        summary = ingest.apply(args=(result.as_task_arg(),)).get()
+
+        assert summary == {"source": "legacy", "run_id": result.run_id, "refused": "source_retired"}
+        assert self._runs(sync_session) == before
+        assert (
+            sync_session.scalar(select(func.count()).select_from(Match).where(Match.legacy_id == "bridge-new-1")) == 0
+        )
+
+    def test_a_run_in_progress_when_it_is_retired_finishes_and_nothing_is_undone(
+        self, sync_session, loaded_snapshot, redis_client, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from sqlalchemy import select
+
+        from app.adapters.upsert import UpsertPipeline
+        from app.db.models import ImportRun, Match, Source
+
+        real_run = UpsertPipeline.run
+
+        def retired_midway(pipeline: UpsertPipeline, *args: object, **kwargs: object) -> object:
+            self._retire()  # the owner runs retire-source while this ingest is writing
+            return real_run(pipeline, *args, **kwargs)
+
+        monkeypatch.setattr(UpsertPipeline, "run", retired_midway)
+
+        summary = ingest.apply(args=(self._bridge_result().as_task_arg(),)).get()
+
+        # The fixture names a channel Madar doesn't have, so a clean finish here is `partial`.
+        assert summary["status"] == "partial" and summary["items_upserted"] > 0
+        run = sync_session.scalars(
+            select(ImportRun).where(ImportRun.source == "legacy").order_by(ImportRun.id.desc())
+        ).first()
+        assert run is not None and run.status == "partial" and run.finished_at is not None
+        source = sync_session.get(Source, "legacy", populate_existing=True)
+        assert source is not None and source.retired_at is not None
+
+        # Retiring stops future runs only: what the bridge wrote stays.
+        monkeypatch.setattr(UpsertPipeline, "run", real_run)
+        from app.adapters import tasks
+
+        monkeypatch.setattr(tasks.fetch, "apply_async", lambda **kwargs: None)
+        assert tasks.schedule_fetch.apply(args=("legacy",)).get()["skipped"] == "retired"
+        assert sync_session.scalar(select(Match.id).where(Match.legacy_id == "bridge-new-1")) is not None

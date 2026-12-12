@@ -5,14 +5,37 @@ import { DataTable, type DataTableColumn } from '../../components/DataTable/Data
 import { Icon } from '../../components/Icon/Icon';
 import { focusRing } from '../../components/focus';
 import { clsx } from 'clsx';
-import { copyForErrorCode, teams as copy } from '../../i18n/ar';
+import { copyForErrorCode, merge as mergeCopy, teams as copy } from '../../i18n/ar';
+import { MergeBulkAction, mergeBlocker } from '../merge/MergeBulkAction';
+import { MergeDialog, type MergeCandidate } from '../merge/MergeDialog';
 import { TeamEditor } from './TeamEditor';
 import { useCompetitionOptions, useTeams } from './queries';
 
-// A5 (admin board "Teams"): the team list with its three filters, and the record editor beside it.
-// There is no merge tool today, so the table has no bulk bar (spec US4 scenario 2).
+// A5 (admin board "Teams"): the team list with its three filters, the record editor, and the merge
+// tool beside the table for two to eleven selected rows (D7, contract admin-screens "Merge tool").
 
 const ALL = '';
+
+/** A row as the merge tool's survivor card shows it: the name, its league, and what tells it apart. */
+function teamCandidate(row: TeamItem): MergeCandidate {
+  return {
+    id: row.id,
+    name: row.name,
+    logo: row.logo,
+    context: row.primary_competition?.name ?? null,
+    detail: (
+      <>
+        {row.logo ? mergeCopy.hasLogo : mergeCopy.noLogo}
+        {row.country ? (
+          <>
+            {' · '}
+            <bdi dir="ltr">{row.country}</bdi>
+          </>
+        ) : null}
+      </>
+    ),
+  };
+}
 
 export function TeamsPage(): ReactElement {
   const [query, setQuery] = useState('');
@@ -20,6 +43,10 @@ export function TeamsPage(): ReactElement {
   const [missingLogo, setMissingLogo] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  // The selection in the order it was made: the first selected row is the default survivor.
+  const [selection, setSelection] = useState<readonly string[]>([]);
+  const [selectionResetKey, setSelectionResetKey] = useState(0);
+  const [merging, setMerging] = useState<readonly MergeCandidate[] | null>(null);
 
   const params: ListTeamsParams = {
     q: query.trim() === '' ? null : query.trim(),
@@ -32,6 +59,20 @@ export function TeamsPage(): ReactElement {
 
   const rows = data?.data ?? [];
   const missingLogoCount = rows.filter((row) => row.logo === null).length;
+
+  const openMerge = (): void => {
+    const byKey = new Map(rows.map((row) => [String(row.id), row]));
+    const chosen = selection.flatMap((key) => {
+      const row = byKey.get(key);
+      return row ? [teamCandidate(row)] : [];
+    });
+    if (chosen.length >= 2) setMerging(chosen);
+  };
+
+  const clearSelection = (): void => {
+    setSelection([]);
+    setSelectionResetKey((key) => key + 1);
+  };
 
   const columns: readonly DataTableColumn<TeamItem>[] = [
     {
@@ -154,26 +195,45 @@ export function TeamsPage(): ReactElement {
         <span className="text-caption text-text-tertiary">{copy.searchHint}</span>
       </div>
 
-      <div className="min-w-0 overflow-x-auto rounded-xl bg-surface-1 ring-1 ring-inset ring-divider">
-        <DataTable
-          label={copy.title}
-          columns={columns}
-          rows={rows}
-          rowKey={(row) => String(row.id)}
-          rowActions={(row) => (
-            <button
-              type="button"
-              aria-label={`${copy.columns.edit} ${row.name}`}
-              onClick={() => setEditing(row.id)}
-              className={`inline-flex size-8 items-center justify-center rounded-sm text-text-secondary hover:bg-surface-3 ${focusRing}`}
-            >
-              <Icon name="edit" size="sm" />
-            </button>
-          )}
-          onEdit={(row) => setEditing(row.id)}
-          loading={isPending}
-          emptyMessage={isError ? copyForErrorCode(error?.code ?? '') : copy.editor.empty}
-        />
+      <div className="flex min-w-0 items-start gap-4">
+        <div className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-surface-1 ring-1 ring-inset ring-divider">
+          <DataTable
+            label={copy.title}
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => String(row.id)}
+            rowLabel={(row) => row.name}
+            selectable
+            onSelectionChange={setSelection}
+            selectionResetKey={selectionResetKey}
+            bulkActions={(keys) => (
+              <MergeBulkAction count={keys.length} blocker={mergeBlocker(keys.length)} onMerge={openMerge} />
+            )}
+            rowActions={(row) => (
+              <button
+                type="button"
+                aria-label={`${copy.columns.edit} ${row.name}`}
+                onClick={() => setEditing(row.id)}
+                className={`inline-flex size-8 items-center justify-center rounded-sm text-text-secondary hover:bg-surface-3 ${focusRing}`}
+              >
+                <Icon name="edit" size="sm" />
+              </button>
+            )}
+            onEdit={(row) => setEditing(row.id)}
+            loading={isPending}
+            emptyMessage={isError ? copyForErrorCode(error?.code ?? '') : copy.editor.empty}
+          />
+        </div>
+
+        {merging !== null ? (
+          <MergeDialog
+            key={merging.map((candidate) => candidate.id).join('-')}
+            entity="teams"
+            candidates={merging}
+            onClose={() => setMerging(null)}
+            onMerged={clearSelection}
+          />
+        ) : null}
       </div>
 
       {isError ? (

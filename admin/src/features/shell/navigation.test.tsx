@@ -32,6 +32,17 @@ describe('the sidebar per role', () => {
   });
 });
 
+// O8 (2026-11-10): A12 Feeds is not built, so the sidebar has no entry for it; A11 Lists is (T061).
+describe('the content group after D7', () => {
+  it('has A11 at /lists and no feeds entry, for both roles', () => {
+    for (const role of ['admin', 'editor'] as const) {
+      const items = navigationFor(role).flatMap((group) => group.items);
+      expect(items.find((item) => item.id === 'lists')?.to).toBe('/lists');
+      expect(items.some((item) => item.id === 'feeds' || item.to === '/feeds')).toBe(false);
+    }
+  });
+});
+
 describe('the shell', () => {
   function renderShell(role: 'admin' | 'editor'): void {
     render(

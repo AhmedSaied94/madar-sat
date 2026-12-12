@@ -217,8 +217,9 @@ function serveMatchData(overrides: Record<string, unknown> = {}): void {
       HttpResponse.json(
         envelope([
           // A preset's own id (71/72) is never a media asset id: `logo_asset_id` is the asset (A-R2-2).
-          { id: 71, name: 'Sky Sport Italy', logo: null, logo_asset_id: 31 },
-          { id: 72, name: 'beIN Sports', logo: null, logo_asset_id: 82 },
+          // D7 adds each item's `version` (contract admin-api "Broadcaster presets").
+          { id: 71, name: 'Sky Sport Italy', logo: null, logo_asset_id: 31, version: '"p-71-1"' },
+          { id: 72, name: 'beIN Sports', logo: null, logo_asset_id: 82, version: '"p-72-1"' },
         ]),
       ),
     ),

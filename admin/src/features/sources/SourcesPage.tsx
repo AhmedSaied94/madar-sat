@@ -10,7 +10,7 @@ import { Icon } from '../../components/Icon/Icon';
 import { HealthChip, type SourceHealth as HealthTone } from '../../components/StatusChip/StatusChip';
 import { useToast } from '../../components/Toast/Toast';
 import { focusRing } from '../../components/focus';
-import { formatCairoTime } from '../../lib/cairoTime';
+import { cairoDay, formatCairoDayLabel, formatCairoTime } from '../../lib/cairoTime';
 import { copyForErrorCode, sources as copy } from '../../i18n/ar';
 import { useRefreshAdmin } from '../../lib/useRefreshAdmin';
 import { UnresolvedQueue } from '../unresolved/UnresolvedQueue';
@@ -19,9 +19,12 @@ import { useSources, useSourceRuns } from './queries';
 // A13 (admin board "Sources"): one card per source with its health, the last 24 hours as a sparkline,
 // «تشغيل الآن» disabled while a run holds the lock, pause and resume, and one source's run history
 // underneath with its cursor. The health refetches every 30 s while the page is visible (R24).
+// A source the owner retired (D7) says so with its date and offers nothing but its history.
 
 /** The chip's tone from the breaker and the last 24 hours' error rate. */
 export function healthTone(source: SourceHealth): HealthTone {
+  // Retired on purpose: whatever its breaker or last run said, it is not failing (contract A13).
+  if (source.retired_at) return 'neutral';
   if (source.breaker === 'open') return 'open';
   // A run the scheduler chose not to start is not a fault: no red, no amber (contract A13).
   if (source.last_run?.status === 'stopped') return 'neutral';
@@ -32,7 +35,7 @@ export function healthTone(source: SourceHealth): HealthTone {
 function Sparkline({ values }: { values: readonly number[] }): ReactElement {
   const peak = Math.max(1, ...values);
   return (
-    <span aria-hidden="true" className="flex h-8 items-end gap-1">
+    <span aria-hidden="true" data-testid="sparkline" className="flex h-8 items-end gap-1">
       {values.length === 0 ? <span className="text-caption text-text-tertiary">—</span> : null}
       {values.map((value, index) => (
         <span
@@ -64,6 +67,7 @@ function SourceCard({
 }): ReactElement {
   const tone = healthTone(source);
   const live = source.live ?? null;
+  const retiredAt = source.retired_at;
   return (
     <li
       data-testid={`source-${source.name}`}
@@ -78,17 +82,23 @@ function SourceCard({
           {live === null ? source.name : copy.live.name}
         </bdi>
         <HealthChip health={tone}>
-          {tone === 'open'
-            ? copy.breakerOpen
-            : tone === 'neutral'
-              ? copy.stopped[reasonOf(source)]
-              : tone === 'near_limit'
-                ? copy.runStatus.partial
-                : copy.healthy}
+          {retiredAt !== null
+            ? copy.retired(formatCairoDayLabel(cairoDay(retiredAt)))
+            : tone === 'open'
+              ? copy.breakerOpen
+              : tone === 'neutral'
+                ? copy.stopped[reasonOf(source)]
+                : tone === 'near_limit'
+                  ? copy.runStatus.partial
+                  : copy.healthy}
         </HealthChip>
       </div>
 
-      {live === null ? (
+      {retiredAt !== null ? (
+        <span className="text-caption text-text-secondary">
+          {source.last_success_at ? copy.lastSuccess(formatCairoTime(source.last_success_at)) : copy.neverSucceeded}
+        </span>
+      ) : live === null ? (
         <>
           <div className="flex items-center justify-between gap-2">
             <span className="text-caption text-text-secondary">
@@ -133,7 +143,7 @@ function SourceCard({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        {live === null ? (
+        {retiredAt !== null ? null : live === null ? (
           <button
             type="button"
             disabled={source.running || busy}
@@ -149,17 +159,19 @@ function SourceCard({
         ) : (
           <span className="text-caption text-text-tertiary">{copy.live.noRun}</span>
         )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={source.paused ? onResume : onPause}
-          className={clsx(
-            'text-caption inline-flex h-8 items-center gap-2 rounded-md bg-surface-2 px-3 font-semibold text-text-primary hover:bg-surface-3 disabled:cursor-not-allowed disabled:text-text-disabled',
-            focusRing,
-          )}
-        >
-          {source.paused ? copy.resume : copy.pause}
-        </button>
+        {retiredAt !== null ? null : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={source.paused ? onResume : onPause}
+            className={clsx(
+              'text-caption inline-flex h-8 items-center gap-2 rounded-md bg-surface-2 px-3 font-semibold text-text-primary hover:bg-surface-3 disabled:cursor-not-allowed disabled:text-text-disabled',
+              focusRing,
+            )}
+          >
+            {source.paused ? copy.resume : copy.pause}
+          </button>
+        )}
         <button
           type="button"
           onClick={onSelect}

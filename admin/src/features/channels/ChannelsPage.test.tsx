@@ -469,3 +469,70 @@ describe('A8 frequency history', () => {
     expect(within(drawer).queryByText('سجل التردد')).not.toBeInTheDocument();
   });
 });
+
+// D7 (contract admin-screens "Merge tool"): channels merge only within one satellite and one kind, the
+// rule the server enforces (`merge_not_duplicates`), so the bulk «دمج» says why it is off (T058).
+describe('A8 merge from the table', () => {
+  const sameSatellite = { ...bein, id: 502, name: 'beIN SPORTS 1 HD' };
+  const otherSatellite = { ...bein, id: 503, name: 'beIN SPORTS 1 Eutelsat', satellite_id: 9 };
+
+  function serveRows(rows: readonly Record<string, unknown>[]): void {
+    server.use(
+      mswHttp.get('*/admin/api/channels', () => HttpResponse.json(envelope(rows))),
+      mswHttp.get('*/admin/api/satellites', () => HttpResponse.json(envelope([]))),
+    );
+  }
+
+  const bulkBar = () => screen.getByRole('toolbar', { name: 'إجراءات على المحدد' });
+
+  it('offers «دمج» for two carriages on the same satellite and kind', async () => {
+    serveRows([bein, sameSatellite]);
+    server.use(
+      mswHttp.post('*/admin/api/channels/merge/preview', () =>
+        HttpResponse.json(
+          envelope({
+            survivor: { id: 501, name: 'beIN SPORTS 1', logo: null },
+            duplicates: [{ id: 502, name: 'beIN SPORTS 1 HD', logo: null }],
+            matches: [],
+            counts: { matches: 0, follows: 0, aliases_added: 1, external_ids_moved: 0, external_ids_dropped: 0, links: 2, frequency_changes: 0 },
+            dropped_external_ids: [],
+            conflicts: [],
+          }),
+          { headers: { ETag: '"m-501-502"' } },
+        ),
+      ),
+    );
+    renderRtl(<ChannelsPage />, { wrapper: Providers });
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'تحديد beIN SPORTS 1' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'تحديد beIN SPORTS 1 HD' }));
+    const merge = within(bulkBar()).getByRole('button', { name: 'دمج' });
+    expect(merge).toBeEnabled();
+
+    await userEvent.click(merge);
+    expect(screen.getByRole('complementary', { name: 'أداة الدمج' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'دمج قناتين' })).toBeInTheDocument();
+  });
+
+  it('disables «دمج», saying why, when the carriages are on different satellites', async () => {
+    serveRows([bein, otherSatellite]);
+    renderRtl(<ChannelsPage />, { wrapper: Providers });
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'تحديد beIN SPORTS 1' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'تحديد beIN SPORTS 1 Eutelsat' }));
+
+    const merge = within(bulkBar()).getByRole('button', { name: 'دمج' });
+    expect(merge).toBeDisabled();
+    expect(merge).toHaveAccessibleDescription('تُدمج القنوات على القمر نفسه ومن النوع نفسه فقط');
+  });
+
+  it('disables «دمج» when a satellite channel and a platform are selected together', async () => {
+    serveRows([bein, { ...placeholder, name: 'beIN SPORTS 1 Connect' }]);
+    renderRtl(<ChannelsPage />, { wrapper: Providers });
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'تحديد beIN SPORTS 1' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'تحديد beIN SPORTS 1 Connect' }));
+
+    expect(within(bulkBar()).getByRole('button', { name: 'دمج' })).toBeDisabled();
+  });
+});

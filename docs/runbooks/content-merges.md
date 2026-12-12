@@ -57,7 +57,7 @@ On `wg0`, open the admin ([admin-access.md](admin-access.md)) and pick **الف�
 2. **Pick the survivor** («اختر الفريق الباقي» / «اختر القناة الباقية»). The first row you ticked is chosen by default. Each card shows whether the record has a logo, and the country (teams) or the frequency (channels), to tell same-named records apart.
 3. **Read the preview** («معاينة التأثير»). It counts what moves (matches, follows, aliases, external IDs; for channels, match links and frequency history), lists the matches whose side changes, the names that become aliases, and the external IDs that are dropped because the survivor already has one from that source. Nothing is written yet.
    - A **conflict** («لا يمكن الدمج قبل حل هذا») is a match that would face the survivor against itself. The merge stays off until that match is corrected in A4; then close the tool and press **دمج** again, which reads a new preview.
-   - A refused preview shows its reason instead of the counts: «القنوات على أقمار مختلفة أو من أنواع مختلفة» (`merge_not_duplicates`), or «أحد العناصر المحددة غير موجود أو دُمج من قبل» (`merge_entity_not_found`; reload the table).
+   - A refused preview shows its reason instead of the counts: «القنوات على أقمار مختلفة أو من أنواع مختلفة» or «الفرق من رياضات مختلفة» (`merge_not_duplicates`), or «أحد العناصر المحددة غير موجود أو دُمج من قبل» (`merge_entity_not_found`; reload the table).
 4. **Type «دمج»** in step 3 and press **دمج ونقل N مباريات**. The commit carries the preview's version.
    - «تغيّرت البيانات منذ المعاينة…»: someone edited one of the records after the preview. The preview is read again; check it and type «دمج» again.
    - «أحد العناصر المحددة غير موجود أو دُمج من قبل»: another editor merged or deleted one of them. Reload the table.

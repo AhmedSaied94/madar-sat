@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { ReactElement, ReactNode } from 'react';
@@ -88,13 +88,31 @@ describe('App routes', () => {
     expect(screen.getByRole('heading', { name: 'سجل دخول للوحة التحكم' })).toBeInTheDocument();
   });
 
-  it('shows the placeholder on a section that arrives on a later day', async () => {
+  it('shows the placeholder on a section planned for V2', async () => {
+    server.use(http.post('*/admin/api/auth/login', loginOk));
+    renderApp('/reports');
+
+    await signIn();
+
+    expect(await screen.findByRole('heading', { name: 'هذا القسم قيد البناء' })).toBeInTheDocument();
+  });
+
+  // O8 (T061): A12 is not built, so /feeds is an unknown address, not a section on its way.
+  it('has no route for /feeds: it reads as a page that does not exist', async () => {
     server.use(http.post('*/admin/api/auth/login', loginOk));
     renderApp('/feeds');
 
     await signIn();
 
-    expect(await screen.findByRole('heading', { name: 'هذا القسم قيد البناء' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'هذه الصفحة غير موجودة' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'هذا القسم قيد البناء' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'لوحة المتابعة' })).toHaveAttribute('href', '/');
+  });
+
+  it('declares no feeds route', () => {
+    const paths = appRoutes.flatMap((route) => [route.path, ...(route.children ?? []).map((child) => child.path)]);
+    expect(paths).not.toContain('feeds');
+    expect(paths).toContain('lists');
   });
 
   it('clears the query cache on sign-out, so a second editor never sees the first one’s data', async () => {
