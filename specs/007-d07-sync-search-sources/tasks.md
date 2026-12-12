@@ -300,7 +300,7 @@ Decisions made while implementing, for the reviewers and the other lanes:
 
 ### Setup (M)
 
-- [ ] T071 [US2] Until B1's T026 merges, build against a fake adapter shaped like the frozen public document. Then rebase and run `dart run swagger_parser && dart run build_runner build -d && flutter gen-l10n`, and map `sync_reset` and `search_query_invalid` to Arabic copy in ARB.
+- [X] T071 [US2] Until B1's T026 merges, build against a fake adapter shaped like the frozen public document. Then rebase and run `dart run swagger_parser && dart run build_runner build -d && flutter gen-l10n`, and map `sync_reset` and `search_query_invalid` to Arabic copy in ARB.
 
 ### Tests first (M, through `RTEST_HOST=flutter-tests rtest` only)
 
@@ -329,7 +329,9 @@ Decisions made while implementing, for the reviewers and the other lanes:
 ### Validation (M)
 
 - [ ] T090 [US2] Run `RTEST_HOST=flutter-tests rtest test/features/search test/features/rights test/features/frequencies test/core/db test/goldens` and the full suite; compare S14, S11.1–S11.4 and S2 with the switcher against their PNGs in both themes at 1.0 and 1.3 text scale, RTL. If the test box is unreachable, say so; no local run.
-- [ ] T091 [US2] Add D7 · Lane M to `docs/owner-actions.md` with [quickstart M](quickstart.md#lane-m)'s device steps (S14, S11, S13, offline S5.2 and S6, the second sync's size), and the `app-v*` / `web-v*` tags for the new PWA and Android test build.
+- [X] T091 [US2] Add D7 · Lane M to `docs/owner-actions.md` with [quickstart M](quickstart.md#lane-m)'s device steps (S14, S11, S13, offline S5.2 and S6, the second sync's size), and the `app-v*` / `web-v*` tags for the new PWA and Android test build.
+
+Written, not yet run on the test box (stopped for the whole lane, 2026-12-12): T072–T079, and T080–T090, whose acceptance is those tests passing.
 
 ---
 
