@@ -611,7 +611,7 @@ def _calls_without_severity(root: Path) -> list[str]:
 
 
 def test_the_walk_finds_a_call_without_severity(tmp_path: Path) -> None:
-    """The walk itself works, so the skipped test below means something when it turns on."""
+    """The walk itself works, so the test below means something."""
     package = tmp_path / "app"
     package.mkdir()
     (package / "a.py").write_text(
@@ -626,6 +626,6 @@ def test_the_walk_finds_a_call_without_severity(tmp_path: Path) -> None:
     assert _calls_without_severity(package) == ["app/a.py:2", "app/a.py:5"]
 
 
-@pytest.mark.skip(reason="T050: turns on once B1's T030 passes severity at its call sites")
 def test_every_send_alert_call_names_its_severity() -> None:
+    """Every caller chooses: the WARNING default only bridged B1's callers until T030 (T050, research R9)."""
     assert _calls_without_severity(APP_ROOT) == []
