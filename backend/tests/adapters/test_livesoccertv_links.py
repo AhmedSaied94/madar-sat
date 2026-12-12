@@ -310,13 +310,13 @@ def _broadcast(session, match, name: str = "قناة جديدة", country: str =
     )
 
 
-def _channel_alias(session, alias: str, channel_id: int) -> None:
+def _channel_alias(session, alias: str, channel_id: int, source: str = "livesoccertv") -> None:
     session.execute(
         text(
             "INSERT INTO channel_aliases (source, alias_norm, channel_id) "
-            "VALUES ('livesoccertv', ar_normalize(:alias), :channel_id)"
+            "VALUES (:source, ar_normalize(:alias), :channel_id)"
         ),
-        {"alias": alias, "channel_id": channel_id},
+        {"alias": alias, "channel_id": channel_id, "source": source},
     )
 
 
@@ -390,6 +390,28 @@ def test_an_alias_written_after_a_placeholder_moves_the_link_to_its_target(sync_
 
     assert list(links_of(sync_session, match.id)) == [target.id]
     assert len(placeholders(sync_session)) == 1  # kept, per R11
+
+
+def test_a_merged_channels_old_name_links_the_survivor(sync_session, match) -> None:
+    """B1-R1-1: a channel merge leaves the duplicate's name as a ``manual`` alias of the survivor."""
+    survivor = new_channel(sync_session, "القناة الباقية")
+    _channel_alias(sync_session, "قناة جديدة", survivor.id, source="manual")
+
+    outcome = _broadcast(sync_session, match)
+
+    assert outcome.placeholders_created == []
+    assert list(links_of(sync_session, match.id)) == [survivor.id]
+
+
+def test_livesoccertvs_own_alias_beats_a_manual_one(sync_session, match) -> None:
+    own = new_channel(sync_session, "قناة المصدر")
+    merged = new_channel(sync_session, "قناة الدمج")
+    _channel_alias(sync_session, "قناة جديدة", merged.id, source="manual")
+    _channel_alias(sync_session, "قناة جديدة", own.id)
+
+    _broadcast(sync_session, match)
+
+    assert list(links_of(sync_session, match.id)) == [own.id]
 
 
 def test_an_alias_to_a_deleted_channel_is_not_used(sync_session, match) -> None:
