@@ -239,7 +239,7 @@ Decisions made while implementing, for the reviewers and the other lanes:
 - [X] T047 [US4] **After B1's T026 is on `master`** *(built on B1's T026 as merged into the spec branch, `6aaa2b5`; it isn't on `master` yet)*: write `backend/app/adapters/bridge_diff.py` (the pure rules over rows and the query that feeds them) and `ops.bridge_diff` in `tasks.py`, with beat entry `bridge-diff` at `crontab(minute=30, hour=21)` UTC on `imports`, `bind=True`, the base retry and `redis_lock("lock:ops:bridge_diff")`, upserting one `bridge_diff_reports` row by `day` and sending the `INFO` line.
 - [X] T048 [US4] Add the `diff --days N [--json]` subcommand to `backend/app/adapters/report.py`, read-only. T043 passes.
 - [X] T049 [US4] Skip a retired source in `schedule_fetch` and refuse it in `ingest` (`backend/app/adapters/tasks.py`). T044 passes.
-- [ ] T050 [US4] **Last task of the day, after B1's T030 is on `master`:** un-skip the `ast` test in `backend/tests/adapters/test_alerts.py` so every `send_alert` call must name its severity. It passes.
+- [X] T050 [US4] **Last task of the day, after B1's T030 is on `master`** *(done after B1's T030, `053e821`, was merged into the spec branch, `173913a`)*: un-skip the `ast` test in `backend/tests/adapters/test_alerts.py` so every `send_alert` call must name its severity. It passes.
 
 ### Ops and validation (B2)
 
