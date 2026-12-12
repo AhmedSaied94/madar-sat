@@ -29,7 +29,7 @@ The order inside the one transaction, after the rows are locked ([R6](research.m
 | `team_external_ids` | Move. A `(source)` the survivor already has: drop the duplicate's, and list it in the preview |
 | `team_competitions` | Union into `S` (`ON CONFLICT DO NOTHING`) |
 | `livesoccertv_teams.team_id` | `D → S` |
-| `team_aliases` | Repoint `D → S` (`ON CONFLICT DO NOTHING`), then add `('manual', D.name_norm, '', S)` |
+| `team_aliases` | Repoint `D → S` (`ON CONFLICT DO NOTHING`), then add `('manual', D.name_norm, '', S)`. Every importer's resolver, and the live poller through `resolve_team`, reads its own source's aliases first and then `manual` ones, so `D`'s old spelling resolves to `S` (`backend/app/adapters/resolve.py`) |
 | `device_follows.team_id` | Insert `S` per follower `ON CONFLICT DO NOTHING`, then delete `D`'s |
 | `unresolved_names.target_id` (team kind) | `D → S` |
 | `notification_outbox.audience` (status `pending`, `team_id = D`) | Rewrite to `S` |
@@ -43,7 +43,7 @@ The order inside the one transaction, after the rows are locked ([R6](research.m
 | `match_channels` | `D → S`. Where `(match, S)` already exists: keep `S`'s row, fill its null `commentator_id` / `commentator2_id` from `D`'s, keep `is_hidden = S.is_hidden OR D.is_hidden`, then delete `D`'s |
 | `match_channel_changes` | Repoint. Rows colliding on `(match_id, channel_id, action)` are dropped |
 | `channel_frequency_changes` | Repoint (history joins the survivor's) |
-| `channel_aliases` | Repoint, then add `('manual', D.name_norm, S)` |
+| `channel_aliases` | Repoint, then add `('manual', D.name_norm, S)`, which every importer resolves after its own source's aliases, as for teams |
 | `device_follows.channel_id` | As for teams |
 | `unresolved_names.target_id` (channel kind) | `D → S` |
 | `notification_outbox.audience` (pending, `channel_id = D`) | Rewrite |

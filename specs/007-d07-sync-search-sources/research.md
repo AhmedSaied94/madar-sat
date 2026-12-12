@@ -88,7 +88,7 @@ Decisions behind [plan.md](plan.md). Each says what was chosen, why, and what wa
 - **Commit.** Same body plus `If-Match: <merge_etag>`. It runs in one transaction, in this order:
   1. lock every row `FOR UPDATE` and recompute the etag (409 `edit_conflict` with `meta.stale_ids`);
   2. move the references (data-model §Merge);
-  3. turn each duplicate's `name_norm` into an alias of the survivor with `source='manual'`;
+  3. turn each duplicate's `name_norm` into an alias of the survivor with `source='manual'`. The resolvers in `backend/app/adapters/resolve.py` read a source's own aliases first, then `manual` ones (own source wins; for teams, this competition before any competition), so every importer and the live poller find the survivor by the old spelling. Added on 2026-12-12 after review finding B1-R1-1: before it, the resolvers read only their own source's aliases and the `manual` row reached no importer;
   4. record each duplicate in `merged_entities`;
   5. teams: delete the duplicates. Channels: soft-delete them, which keeps the sync tombstone (R2) and `match_channels`' no-action FK.
   6. write one `audit_log` row (`action='merge'`) with the counts and IDs;
