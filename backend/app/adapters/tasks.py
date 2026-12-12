@@ -381,6 +381,13 @@ def ingest(self: Any, result: dict[str, Any]) -> dict[str, Any]:
         settings = get_settings()
         store = RawStore(get_adapter_settings().raw_root)
         with SyncSession() as session:
+            if health.source_is_retired(session, data.source):
+                # A fetch queued before ``retire-source`` arrives after it: nothing is written, no run row
+                # either, so A13 and ``report runs`` don't show a run that never should have been (R8).
+                log.warning(
+                    "ingest_refused", extra={"source": data.source, "run": data.run_id, "why": "source_retired"}
+                )
+                return {"source": data.source, "run_id": data.run_id, "refused": "source_retired"}
             run = ImportRun(
                 source=data.source,
                 started_at=data.started_at,
@@ -688,14 +695,21 @@ def read_raw_page(self: Any, run_id: int, page: int = 0) -> dict[str, Any]:
 
 @task(name="adapters.schedule_fetch")
 def schedule_fetch(self: Any, source: str, manual: bool = False, window: str = "default") -> dict[str, Any]:
-    """Apply the pause and the breaker, plan LiveSoccerTV, then send one fetch (R14, R17).
+    """Apply the retirement, the pause and the breaker, plan LiveSoccerTV, then send one fetch (R14, R17).
 
     Every beat entry goes through here instead of calling ``adapters.fetch``: the home box has no
     database, so only VPS-2 can see that a source is paused or its breaker is open. A manual run
-    (A13's «تشغيل الآن») ignores both and does not resume the source.
+    (A13's «تشغيل الآن») ignores both and does not resume the source. A retired source (D7 R8) is
+    skipped either way, with no fetch and so no ``import_run``: its beat entry stays, so
+    ``unretire-source`` brings it back with no deploy.
     """
     from app.adapters import health
     from app.db.session import SyncSession
+
+    with SyncSession() as session:
+        if health.source_is_retired(session, source):
+            log.info("skipped", extra={"task": "adapters.schedule_fetch", "source": source, "why": "retired"})
+            return {"source": source, "skipped": "retired"}
 
     if not manual:
         with SyncSession() as session:
