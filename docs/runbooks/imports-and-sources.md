@@ -559,8 +559,8 @@ Each match has one `match_channels` row per channel, and the row keeps the impor
 while LiveSoccerTV reads the next 48 h, so the bridge usually links first. A channel LiveSoccerTV also
 lists then stays the bridge's, and isn't counted for the pipeline.
 
-So `fewer` has false positives until the owner decides how to count those links ([owner
-actions](../owner-actions.md#lane-b2-alert-severities-the-bridges-evidence-and-its-retirement)). Judge
+So `fewer` has false positives: on 2026-12-12 the owner kept the contract's rule and chose to judge them
+by hand ([owner actions](../owner-actions.md#lane-b2-alert-severities-the-bridges-evidence-and-its-retirement)). Judge
 each `fewer` line by hand: open the match on LiveSoccerTV and check whether it lists the channels the
 line names. If it does, the gap isn't real. To see who brought each link, on VPS-1:
 

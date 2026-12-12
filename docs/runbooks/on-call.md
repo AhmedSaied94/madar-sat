@@ -53,10 +53,6 @@ Kuma is the only thing that fires when a whole host or queue is silent; the Tele
 cover one source. If both arrive, work the Kuma one first: a dead worker explains the sources it
 served.
 
-**Until Lane B1's D7 T030 is deployed**, the live poller's and the pushes' alerts don't name a
-severity yet, so they arrive as silent warnings, `both_down` and `push` included. Watch the chat
-rather than waiting for a sound in that window.
-
 ## 2. Where the logs are
 
 | What | Command |
