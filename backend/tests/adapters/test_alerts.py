@@ -33,6 +33,14 @@ def _fresh_settings():
     get_adapter_settings.cache_clear()
 
 
+@pytest.fixture(autouse=True)
+def slept(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """The retry's pauses, recorded instead of slept."""
+    delays: list[float] = []
+    monkeypatch.setattr(alerts, "_sleep", delays.append)
+    return delays
+
+
 @pytest.fixture
 def store():
     """The test Redis, with this file's digest days and the digest lock cleared around each test."""
@@ -145,6 +153,77 @@ def test_a_rejection_is_logged_without_the_token(configured, caplog: pytest.LogC
     assert records and records[0].why == "rejected"  # type: ignore[attr-defined]
     assert records[0].status == 401  # type: ignore[attr-defined]
     assert "123:abc" not in caplog.text
+
+
+class Flaky:
+    """Answers each request with the next of ``answers``: a status code, or an exception to raise."""
+
+    def __init__(self, *answers: int | type[httpx.HTTPError]) -> None:
+        self.answers = list(answers)
+        self.requests = 0
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.requests += 1
+        answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if isinstance(answer, int):
+            return httpx.Response(answer, json={"ok": answer < 400})
+        raise answer("down", request=request)
+
+
+@pytest.mark.parametrize("severity", [Severity.CRITICAL, Severity.WARNING])
+@pytest.mark.parametrize("first", [503, 429, httpx.ConnectTimeout])
+def test_a_transient_failure_is_retried_then_sent(
+    configured, slept: list[float], caplog: pytest.LogCaptureFixture, severity: Severity, first: object
+) -> None:
+    """B2-R1-1: the spec's edge case, "logged with the failure and retried"."""
+    telegram = Flaky(first, 200)  # type: ignore[arg-type]
+
+    with caplog.at_level(logging.INFO):
+        assert alerts.send_alert("x", severity=severity, client=_mock(telegram.handler)) is True
+
+    assert telegram.requests == 2
+    assert slept == [alerts.RETRY_DELAYS[0]]
+    retries = [record for record in caplog.records if record.message == "alert_retry"]
+    assert len(retries) == 1 and retries[0].attempt == 1  # type: ignore[attr-defined]
+    assert not [record for record in caplog.records if record.message == "alert_not_sent"]
+
+
+def test_the_retry_is_bounded_and_the_last_failure_logged(
+    configured, slept: list[float], caplog: pytest.LogCaptureFixture
+) -> None:
+    telegram = Flaky(httpx.ConnectTimeout)
+
+    with caplog.at_level(logging.INFO):
+        assert alerts.send_alert("x", severity=Severity.CRITICAL, client=_mock(telegram.handler)) is False
+
+    assert telegram.requests == len(alerts.RETRY_DELAYS) + 1
+    assert slept == list(alerts.RETRY_DELAYS)
+    [failed] = [record for record in caplog.records if record.message == "alert_not_sent"]
+    assert (failed.why, failed.attempts) == ("transport_error", len(alerts.RETRY_DELAYS) + 1)  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404])
+def test_a_refusal_that_wont_change_is_not_retried(configured, slept: list[float], status: int) -> None:
+    telegram = Flaky(status)
+
+    assert alerts.send_alert("x", severity=Severity.CRITICAL, client=_mock(telegram.handler)) is False
+
+    assert telegram.requests == 1
+    assert slept == []
+
+
+def test_the_digest_post_leaves_the_retry_to_its_task(configured, slept: list[float], store) -> None:
+    """``ops.alert_digest`` retries itself (``Retryable``), so a digest part makes one attempt."""
+    from app.workers.base import Retryable
+
+    telegram = Flaky(503)
+    _seed(store, "2031-01-14", ["07:10 · سطر"])
+
+    with pytest.raises(Retryable):
+        alerts.post_digest(store, date(2031, 1, 14), client=_mock(telegram.handler))
+
+    assert telegram.requests == 1
+    assert slept == []
 
 
 def test_without_settings_it_only_logs(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
@@ -408,7 +487,7 @@ def test_a_failed_post_keeps_the_rest_for_the_retry(monkeypatch: pytest.MonkeyPa
 
     sent: list[str] = []
 
-    def deliver(text: str, *, silent: bool, severity: Severity, client: object = None) -> bool:
+    def deliver(text: str, *, silent: bool, severity: Severity, client: object = None, **_: object) -> bool:
         if sent:
             return False  # the second part fails
         sent.append(text)

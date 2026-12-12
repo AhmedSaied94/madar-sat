@@ -66,6 +66,13 @@ command name a severity. The live poller's, the pushes' and `capture-live`'s ale
 their recoveries, still use the default, **warning**: they arrive silently, `both_down` and `push`
 included, and none of them goes to the digest yet.
 
+**A failed post.** A post that fails for a passing reason (a timeout, no route, a `429` or a `5xx`) is tried
+again after 1 s and after 3 s, and each retry logs `alert_retry`. A refusal that won't change (`400`, `401`,
+`403`, `404`: the token or the chat is wrong) isn't retried. After the last try the alert is logged as
+`alert_not_sent` with its `attempts`, and the task that raised it carries on. The "one alert per problem"
+state is kept anyway (a breaker that opened must stay open), so an alert lost this way isn't sent again:
+`dc logs worker-imports | grep alert_not_sent` finds it.
+
 **The digest.** An info line is stamped with Cairo's time and pushed to the Redis list
 `alerts:digest:<Cairo date>` (kept 72 h). The `alert-digest` beat entry runs `ops.alert_digest` on
 `worker-maintenance` at **05:30 UTC** (07:30 Cairo in winter, 08:30 in summer). It posts yesterday's

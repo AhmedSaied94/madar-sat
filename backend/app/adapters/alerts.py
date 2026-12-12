@@ -13,7 +13,10 @@ One chat, three severities (FR-040):
   never dropped.
 
 The "one alert per problem" state stays with each caller (``live_problems``, the ``sources`` health
-columns); the severity only says how the text travels.
+columns); the severity only says how the text travels. Because that state is written whether or not
+the post worked, a post that fails for a passing reason (a timeout, a 429 or a 5xx) is tried again, at
+most twice, after :data:`RETRY_DELAYS`; a refusal that won't change (a wrong token or chat) isn't
+(spec edge case, B2-R1-1). The morning digest leaves the retry to its task.
 
 Send a test alert of each severity from a worker container (source-alerts.md)::
 
@@ -25,6 +28,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import time
 from collections.abc import Iterator, Sequence
 from datetime import UTC, date, datetime
 from enum import StrEnum
@@ -51,6 +55,11 @@ DIGEST_HEADER = "ملخص التنبيهات · {day}"
 # An info line must not wait on a Redis that is down: the fallback posts it instead.
 REDIS_TIMEOUT_SECONDS = 2.0
 TEST_TEXT = "🧪 تنبيه تجريبي من مدار سات · {severity}"
+# Seconds before the second and third attempt of a post that failed for a passing reason. With the 5 s
+# timeout, a Telegram that hangs costs a caller at most about 19 s, once per problem.
+RETRY_DELAYS: tuple[float, ...] = (1.0, 3.0)
+
+_sleep = time.sleep
 
 
 class Severity(StrEnum):
@@ -129,8 +138,17 @@ def _append_to_digest(text: str) -> bool:
     return True
 
 
-def _deliver(text: str, *, silent: bool, severity: Severity, client: httpx.Client | None = None) -> bool:
+def _deliver(
+    text: str,
+    *,
+    silent: bool,
+    severity: Severity,
+    client: httpx.Client | None = None,
+    retries: Sequence[float] = RETRY_DELAYS,
+) -> bool:
     """Post ``text`` to the configured chat; every failure is logged as ``alert_not_sent``, never raised.
+
+    A passing failure is tried again after each of ``retries`` seconds, logged as ``alert_retry``.
 
     The URL is built from :data:`TELEGRAM_HOST`, so no other host can ever be contacted, and the
     token travels in the path of one request that is never logged (constitution V). Only exception
@@ -146,16 +164,46 @@ def _deliver(text: str, *, silent: bool, severity: Severity, client: httpx.Clien
             return False
         token, chat_id = target
         if client is not None:
-            return _post(client, token, chat_id, text, silent=silent, severity=severity)
+            return _post_retrying(client, token, chat_id, text, silent=silent, severity=severity, retries=retries)
         with httpx.Client(timeout=httpx.Timeout(TIMEOUT_SECONDS), follow_redirects=False) as own:
-            return _post(own, token, chat_id, text, silent=silent, severity=severity)
+            return _post_retrying(own, token, chat_id, text, silent=silent, severity=severity, retries=retries)
     except Exception as exc:
         # A token with a trailing newline raises ``httpx.InvalidURL``, which is not an ``HTTPError``.
         log.error("alert_not_sent", extra={"why": "error", "error": type(exc).__name__, "severity": severity.value})
         return False
 
 
-def _post(client: httpx.Client, token: str, chat_id: str, text: str, *, silent: bool, severity: Severity) -> bool:
+def _post_retrying(
+    client: httpx.Client,
+    token: str,
+    chat_id: str,
+    text: str,
+    *,
+    silent: bool,
+    severity: Severity,
+    retries: Sequence[float],
+) -> bool:
+    """One post, then one more after each delay while the failure is a passing one."""
+    delays: list[float | None] = [*retries, None]
+    for attempt, delay in enumerate(delays, start=1):
+        sent, passing, reason = _post(client, token, chat_id, text, silent=silent)
+        if sent:
+            log.info(
+                "alert_sent", extra={"severity": severity.value, "silent": silent, "text": text, "attempts": attempt}
+            )
+            return True
+        if not passing or delay is None:
+            log.error("alert_not_sent", extra={**reason, "severity": severity.value, "attempts": attempt})
+            return False
+        log.warning("alert_retry", extra={**reason, "severity": severity.value, "attempt": attempt, "delay": delay})
+        _sleep(delay)
+    return False  # pragma: no cover - the last delay is None, so the loop always returns
+
+
+def _post(
+    client: httpx.Client, token: str, chat_id: str, text: str, *, silent: bool
+) -> tuple[bool, bool, dict[str, Any]]:
+    """``(sent, worth another try, the reason's log fields)``. Only names and statuses: never the URL."""
     url = f"https://{TELEGRAM_HOST}/bot{token}/sendMessage"
     body: dict[str, Any] = {"chat_id": chat_id, "text": text, "disable_web_page_preview": True}
     if silent:
@@ -163,19 +211,12 @@ def _post(client: httpx.Client, token: str, chat_id: str, text: str, *, silent: 
     try:
         response = client.post(url, json=body)
     except httpx.HTTPError as exc:
-        log.error(
-            "alert_not_sent",
-            extra={"why": "transport_error", "error": type(exc).__name__, "severity": severity.value},
-        )
-        return False
+        return False, True, {"why": "transport_error", "error": type(exc).__name__}
     if response.status_code >= 400:
         # The response body may echo the request URL; only the status is logged.
-        log.error(
-            "alert_not_sent", extra={"why": "rejected", "status": response.status_code, "severity": severity.value}
-        )
-        return False
-    log.info("alert_sent", extra={"severity": severity.value, "silent": silent, "text": text})
-    return True
+        passing = response.status_code == 429 or response.status_code >= 500
+        return False, passing, {"why": "rejected", "status": response.status_code}
+    return True, False, {}
 
 
 # --- the morning digest -------------------------------------------------------------------------
@@ -198,7 +239,7 @@ def post_digest(store: Any, day: date, *, client: httpx.Client | None = None) ->
         raise Retryable(f"digest {day.isoformat()}: {type(exc).__name__}") from exc
     messages = 0
     for text, finished in _parts(DIGEST_HEADER.format(day=day.isoformat()), lines):
-        if not _deliver(text, silent=True, severity=Severity.INFO, client=client):
+        if not _deliver(text, silent=True, severity=Severity.INFO, client=client, retries=()):
             raise Retryable(f"digest {day.isoformat()}: part {messages + 1} was not sent")
         if finished:
             try:
