@@ -33,6 +33,9 @@ from app.services.match_teams import empty_team_updates
 ENTITY = "unresolved_name"
 NOT_FOUND = "unresolved_name_not_found"
 DATASETS = ("unresolved_names",)
+# A mapping writes an alias, which /v1/search reads: bump the target's dataset too, so the search's key
+# (and every route that shows the entity) changes at once (D7 B1-R1-2, FR-032).
+TARGET_DATASET = {"team": "teams", "competition": "competitions", "channel": "channels"}
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 100
 SUGGESTION_LIMIT = 3
@@ -269,7 +272,7 @@ async def map_name(
         await _write_named_alias(session, ChannelAlias, "channel_id", row, admin, body.target_id)
 
     _resolve(row, admin, "created" if body.created else "mapped", body.target_id, now)
-    datasets = (*DATASETS, "matches") if filled else DATASETS
+    datasets = (*DATASETS, TARGET_DATASET[row.kind], *(("matches",) if filled else ()))
     await writer.save_update(session, admin, entity=ENTITY, row=row, before=before, datasets=datasets, now=now)
     return to_row(row, [])
 

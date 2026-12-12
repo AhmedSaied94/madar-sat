@@ -4,9 +4,19 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import select
 
-from app.db.models import Channel, Competition, CompetitionAlias, Match, Team, TeamAlias, UnresolvedName
+from app.db.models import (
+    Channel,
+    Competition,
+    CompetitionAlias,
+    Match,
+    Satellite,
+    Team,
+    TeamAlias,
+    UnresolvedName,
+)
 from app.domain.arabic import ar_normalize
 
 from .helpers import ADMIN, audit_rows, changed_datasets, dataset_versions, if_match
@@ -135,7 +145,7 @@ async def test_map_writes_the_alias_audits_and_bumps(editor_client, session, fro
     assert data["etag"] != etag
     alias = await session.get(TeamAlias, ("yallakora", ar_normalize("Link Team"), ar_normalize("دوري الربط")))
     assert alias is not None and alias.team_id == team.id and alias.created_by == editor_client.admin.id
-    assert await changed_datasets(session, before) == {"unresolved_names"}
+    assert await changed_datasets(session, before) == {"unresolved_names", "teams"}
     [audit] = await audit_rows(session, "unresolved_name", row.id)
     assert audit.diff["state"] == ["open", "mapped"]
 
@@ -178,7 +188,7 @@ async def test_map_fills_the_empty_team_on_coming_matches_with_that_name(editor_
     assert away_side.away_team_id == team.id
     assert away_side.home_team_id is None
     assert home_side.home_team_id == team.id
-    assert await changed_datasets(session, before) == {"unresolved_names", "matches"}
+    assert await changed_datasets(session, before) == {"unresolved_names", "teams", "matches"}
     [audit] = await audit_rows(session, "matches", away_side.id)
     assert audit.diff == {"away_team_id": [None, team.id]}
     assert audit.admin_user_id == editor_client.admin.id
@@ -202,7 +212,7 @@ async def test_map_fills_only_what_the_name_and_competition_prove(editor_client,
         assert match.away_team_id is None
     await session.refresh(already)
     assert already.away_team_id == other_team.id
-    assert await changed_datasets(session, before) == {"unresolved_names"}
+    assert await changed_datasets(session, before) == {"unresolved_names", "teams"}
 
 
 async def test_map_does_not_fill_a_row_into_a_copy_of_another(editor_client, session, frozen_now):
@@ -220,7 +230,7 @@ async def test_map_does_not_fill_a_row_into_a_copy_of_another(editor_client, ses
     await session.refresh(original)
     assert copy.away_team_id is None
     assert original.away_team_id == team.id
-    assert await changed_datasets(session, before) == {"unresolved_names"}
+    assert await changed_datasets(session, before) == {"unresolved_names", "teams"}
 
 
 async def test_map_fills_a_match_with_no_kickoff_yet(editor_client, session, frozen_now):
@@ -411,3 +421,57 @@ async def test_an_editor_is_required(anon_admin_client, session, frozen_now):
 
     assert (await anon_admin_client.get(URL)).status_code == 401
     assert (await anon_admin_client.post(f"{URL}/{row.id}/ignore")).status_code == 401
+
+
+# --- B1-R1-2: a mapped name reaches /v1/search at once (FR-032, US1 scenario 9) ---------------------
+
+
+async def _target(session, kind: str, name: str):
+    if kind == "team":
+        return await _team(session, name), "teams"
+    if kind == "competition":
+        competition = Competition(name=name)
+        session.add(competition)
+        await session.flush()
+        return competition, "competitions"
+    satellite = Satellite(slug="b1-r1-2-sat", name_en="B1R12 Sat", name_ar="قمر الربط", orbital_position=4.0)
+    session.add(satellite)
+    await session.flush()
+    channel = Channel(
+        kind="satellite",
+        name=name,
+        satellite_id=satellite.id,
+        frequency_mhz=11000,
+        polarization="H",
+        symbol_rate=27500,
+        access="free",
+        locked_fields=[],
+    )
+    session.add(channel)
+    await session.flush()
+    return channel, "channels"
+
+
+# Names nothing in the snapshot resembles, so the search finds the target only through the new alias.
+UNSEEN_NAMES = {"team": "Qzxw Vbnt", "competition": "Qzxw Vbnc", "channel": "Qzxw Vbnh"}
+
+
+@pytest.mark.parametrize("kind", ["team", "competition", "channel"])
+async def test_a_mapped_name_changes_the_search_etag_and_finds_the_target(
+    editor_client, public_client, session, frozen_now, monkeypatch, kind
+):
+    # One 60 s bucket for the whole test, so only a dataset bump can move the tag.
+    monkeypatch.setattr("app.api.etag._time.time", lambda: 1_800_000_000.0)
+    target, group = await _target(session, kind, f"هدف الربط {kind}")
+    row = await _name(session, frozen_now, UNSEEN_NAMES[kind], kind=kind)
+    before = await public_client.get("/v1/search", params={"q": row.name})
+    assert before.status_code == 200, before.text
+    assert [hit["id"] for hit in before.json()["data"][group]] == []
+
+    etag = (await _listed(editor_client, row.id))["etag"]
+    mapped = await editor_client.post(f"{URL}/{row.id}/map", json={"target_id": target.id}, headers=if_match(etag))
+    assert mapped.status_code == 200, mapped.text
+
+    after = await public_client.get("/v1/search", params={"q": row.name})
+    assert after.headers["etag"] != before.headers["etag"]
+    assert [hit["id"] for hit in after.json()["data"][group]] == [target.id]
