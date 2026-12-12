@@ -183,6 +183,7 @@ def test_the_beat_schedule_has_every_entry_and_calls_no_fetch_directly() -> None
         "heartbeat-live",
         "scrape-home-backlog",
         "alert-digest",
+        "bridge-diff",
     }
 
     source_entries = {name: entry for name, entry in BEAT_SCHEDULE.items() if "fetch" in entry["task"]}

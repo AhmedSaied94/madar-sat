@@ -6,10 +6,17 @@ schedule the beat uses:
 ```bash
 dc exec worker-imports python -m app.adapters.report runs --hours 48
 dc exec worker-imports python -m app.adapters.report coverage --days 4
+dc exec worker-imports python -m app.adapters.report diff --days 3 [--json]
 ```
 
 It opens no network connection, writes nothing, and adds no endpoint (FR-041). The exit code is
-`1` when a slot is missing or was run by hand: that is evidence for the PR, not an alarm.
+`1` when a slot is missing or was run by hand: that is evidence for the PR, not an alarm. A retired
+source's slots after its ``retired_at`` read ``retired`` and are not flagged (D7 R8, SC-005).
+
+**The bridge diff** (D7 R8). ``diff`` prints the stored ``bridge_diff_reports`` rows that
+``ops.bridge_diff`` writes, newest first, with their gaps. It exits ``0`` only when the last ``N``
+Cairo days ending yesterday or today all have a row and every one is clean: that is the owner's
+evidence to retire the bridge.
 
 **Slots.** A slot is one firing of a full-listing beat entry in ``schedule.py``. The
 ``livesoccertv-t60`` entry is not a slot: it re-reads the same source minutes before kickoff, so
@@ -26,6 +33,7 @@ queues at a time.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -79,7 +87,7 @@ class SlotResult:
 
     @property
     def flagged(self) -> bool:
-        return self.run is None or self.manual
+        return (self.run is None and self.reason != "retired") or self.manual
 
 
 @dataclass(frozen=True)
@@ -155,8 +163,13 @@ def match_slots(
     runs: Iterable[RunFacts],
     triggers: Iterable[Trigger],
     tolerance: timedelta = SLOT_TOLERANCE,
+    retired: Mapping[str, datetime] | None = None,
 ) -> list[SlotResult]:
-    """Put each run under the slot it answered, and flag a slot that none did."""
+    """Put each run under the slot it answered, and flag a slot that none did.
+
+    A slot of a source retired before it is ``retired``: its beat entry fires and skips on purpose.
+    """
+    retired = retired or {}
     by_source: dict[str, list[RunFacts]] = {}
     for run in sorted(runs, key=lambda item: item.started_at):
         by_source.setdefault(run.source, []).append(run)
@@ -166,7 +179,9 @@ def match_slots(
     for slot in slots:
         candidates = [run for run in by_source.get(slot.source, ()) if slot.at <= run.started_at <= slot.at + tolerance]
         if not candidates:
-            results.append(SlotResult(slot, None, False, "missing"))
+            since = retired.get(slot.source)
+            reason = "retired" if since is not None and slot.at >= since else "missing"
+            results.append(SlotResult(slot, None, False, reason))
             continue
         run = candidates[0]
         trigger = next(
@@ -255,7 +270,99 @@ def _table(rows: list[list[str]]) -> list[str]:
     return ["  ".join(cell.ljust(widths[index]) for index, cell in enumerate(row)).rstrip() for row in rows]
 
 
-# --- the two read-only queries -------------------------------------------------
+# --- the bridge diff (D7 R8) ---------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DiffDay:
+    """One stored ``bridge_diff_reports`` row."""
+
+    day: date
+    clean: bool
+    counts: Mapping[str, int]
+    gaps: Mapping[str, Sequence[Mapping[str, Any]]]
+    explained: Mapping[str, Sequence[Mapping[str, Any]]]
+
+
+def cairo_today() -> date:
+    return datetime.now(UTC).astimezone(CAIRO).date()
+
+
+def clean_streak(rows: Sequence[DiffDay], days: int, today: date) -> date | None:
+    """The last day of ``days`` consecutive clean days ending today or yesterday, if there are."""
+    by_day = {row.day: row for row in rows}
+    for end in (today, today - timedelta(days=1)):
+        window = [end - timedelta(days=offset) for offset in range(days)]
+        if all(day in by_day and by_day[day].clean for day in window):
+            return end
+    return None
+
+
+def diff_window(rows: Sequence[DiffDay], days: int, today: date) -> list[date]:
+    """The days ``diff`` shows, newest first: from the latest report down to the start of the judged run.
+
+    The latest is today's row once ``ops.bridge_diff`` has written it, else yesterday. The judged run is
+    the clean streak when there is one, else the ``days`` days ending at the latest. A clean streak ending
+    yesterday under a written, not-clean today shows today too, so the table never hides it.
+    """
+    reported = {row.day for row in rows}
+    latest = today if today in reported else today - timedelta(days=1)
+    end = clean_streak(rows, days, today) or latest
+    first = end - timedelta(days=days - 1)
+    return [latest - timedelta(days=offset) for offset in range((latest - first).days + 1)]
+
+
+def render_diff(rows: Sequence[DiffDay], *, days: int, today: date) -> list[str]:
+    """Each day of ``diff_window``, newest first: clean or not, its counts and its gaps."""
+    by_day = {row.day: row for row in rows}
+    lines: list[str] = []
+    for day in diff_window(rows, days, today):
+        row = by_day.get(day)
+        if row is None:
+            lines.append(f"{day.isoformat()}  no report")
+            continue
+        lines.append(f"{day.isoformat()}  {'clean' if row.clean else 'not clean'}  {_diff_counts(row.counts)}")
+        lines.extend(_diff_gaps(row))
+    return lines
+
+
+def _diff_counts(counts: Mapping[str, int]) -> str:
+    return (
+        f"missing {counts.get('missing_matches', 0)} · fewer {counts.get('fewer_channels', 0)}"
+        f" · unresolved {counts.get('unresolved_teams', 0)} · bridge runs {counts.get('bridge_runs', 0)}"
+        f" | explained: hidden {counts.get('hidden_channels', 0)} · placeholders {counts.get('placeholders', 0)}"
+        f" · edited {counts.get('edited_matches', 0)}"
+    )
+
+
+def _diff_gaps(row: DiffDay) -> list[str]:
+    lines = []
+    for entry in row.gaps.get("missing_matches", ()):
+        lines.append(f"  missing #{entry['match_id']}  {_diff_match(entry)}")
+    for entry in row.gaps.get("fewer_channels", ()):
+        channels = ", ".join(str(name) for name in entry.get("channels", ()))
+        lines.append(
+            f"  fewer #{entry['match_id']}  {_diff_match(entry)}  bridge {entry['bridge']}, pipeline"
+            f" {entry['pipeline']}: {channels}"
+        )
+    for entry in row.gaps.get("unresolved_teams", ()):
+        lines.append(f"  unresolved «{entry['name']}» ({entry['competition'] or '-'}, {entry['state']})")
+    for entry in row.explained.get("edited_matches", ()):
+        lines.append(f"  explained #{entry['match_id']}  {_diff_match(entry)}  ({entry['why']})")
+    listed = sum(len(row.gaps.get(kind, ())) for kind in ("missing_matches", "fewer_channels", "unresolved_teams"))
+    counted = sum(row.counts.get(kind, 0) for kind in ("missing_matches", "fewer_channels", "unresolved_teams"))
+    if counted > listed:
+        lines.append(f"  … {counted - listed} more not listed (200 per kind are kept)")
+    return lines
+
+
+def _diff_match(entry: Mapping[str, Any]) -> str:
+    kickoff = entry.get("kickoff_at")
+    when = datetime.fromisoformat(kickoff).astimezone(CAIRO).strftime("%m-%d %H:%M Cairo") if kickoff else "TBD"
+    return f"{when}  {entry['home']} – {entry['away']}  ({entry['competition']})"
+
+
+# --- the read-only queries -----------------------------------------------------
 
 
 def _fetch_runs(start: datetime, end: datetime) -> list[RunFacts]:
@@ -293,6 +400,34 @@ def _fetch_triggers(start: datetime, end: datetime) -> list[Trigger]:
             .order_by(AuditLog.created_at)
         ).all()
     return manual_triggers((created_at, diff or {}) for created_at, diff in found)
+
+
+def _fetch_retired() -> dict[str, datetime]:
+    """Each retired source and when it was retired (D7 R8)."""
+    from sqlalchemy import select
+
+    from app.db.models import Source
+    from app.db.session import SyncSession
+
+    with SyncSession() as session:
+        found = session.execute(select(Source.name, Source.retired_at).where(Source.retired_at.is_not(None))).all()
+    return {name: retired_at for name, retired_at in found if retired_at is not None}
+
+
+def _fetch_diff(start: date, end: date) -> list[DiffDay]:
+    """The stored diff rows for ``[start, end]``, newest first."""
+    from sqlalchemy import select
+
+    from app.db.models import BridgeDiffReport
+    from app.db.session import SyncSession
+
+    with SyncSession() as session:
+        found = session.scalars(
+            select(BridgeDiffReport)
+            .where(BridgeDiffReport.day >= start, BridgeDiffReport.day <= end)
+            .order_by(BridgeDiffReport.day.desc())
+        ).all()
+        return [DiffDay(row.day, row.clean, row.counts, row.gaps, row.explained) for row in found]
 
 
 def _fetch_coverage(days: Sequence[date]) -> tuple[list[str], list[CoverageMatch], dict[date, tuple[str, ...]]]:
@@ -359,7 +494,9 @@ def _print(lines: Sequence[str]) -> None:
 def cmd_runs(args: argparse.Namespace) -> int:
     now = datetime.now(UTC)
     start = now - timedelta(hours=args.hours)
-    results = match_slots(expected_slots(start, now), _fetch_runs(start, now), _fetch_triggers(start, now))
+    results = match_slots(
+        expected_slots(start, now), _fetch_runs(start, now), _fetch_triggers(start, now), retired=_fetch_retired()
+    )
     _print(render_runs(results))
     flagged = [result for result in results if result.flagged]
     print(f"\n{len(results)} slots, {len(flagged)} flagged (missing or manual)")
@@ -373,6 +510,49 @@ def cmd_coverage(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_diff(args: argparse.Namespace) -> int:
+    today = cairo_today()
+    rows = _fetch_diff(today - timedelta(days=args.days), today)
+    end = clean_streak(rows, args.days, today)
+    if args.json:
+        by_day = {row.day: row for row in rows}
+        window = diff_window(rows, args.days, today)
+        payload = {
+            "days": args.days,
+            "today": today.isoformat(),
+            "ok": end is not None,
+            "streak_end": end.isoformat() if end is not None else None,
+            "rows": [
+                {
+                    "day": row.day.isoformat(),
+                    "clean": row.clean,
+                    "counts": row.counts,
+                    "gaps": row.gaps,
+                    "explained": row.explained,
+                }
+                for row in (by_day[day] for day in window if day in by_day)
+            ],
+            "no_report": [day.isoformat() for day in window if day not in by_day],
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        _print(render_diff(rows, days=args.days, today=today))
+        verdict = (
+            f"{args.days} consecutive clean days ending {end.isoformat()}: yes"
+            if end is not None
+            else f"{args.days} consecutive clean days: no"
+        )
+        print(f"\n{verdict}")
+    return 0 if end is not None else 1
+
+
+def _positive(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.adapters.report", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -382,6 +562,10 @@ def build_parser() -> argparse.ArgumentParser:
     coverage = commands.add_parser("coverage", help="one row per Cairo day and prioritized competition")
     coverage.add_argument("--days", type=int, default=4)
     coverage.set_defaults(func=cmd_coverage)
+    diff = commands.add_parser("diff", help="the bridge diff of the last N Cairo days, and whether all are clean")
+    diff.add_argument("--days", type=_positive, default=3)
+    diff.add_argument("--json", action="store_true", help="print the rows and the verdict as JSON")
+    diff.set_defaults(func=cmd_diff)
     return parser
 
 
