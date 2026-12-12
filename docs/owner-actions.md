@@ -759,8 +759,9 @@ Written on `d07-b1` in `../madar-b1` and pushed; finished on 2026-12-12. Nothing
   the diffs in `backend/openapi/`. The migration is expand-only, and a rollback runs the D6 image on it, never the
   downgrade ([database-migrations](runbooks/database-migrations.md#revision-0010-d7)). The API changes are additive,
   and `oasdiff` must report nothing breaking.
-- [ ] **Merge order:** as in Lane B2's list below. B2's alerts PR (`a2c8d51`) and B1's T030 (`053e821`) go the same
-  day, and B1's `0010` before B2's diff PR.
+- [ ] **Deploy order.** All lanes ship as one spec branch, so the order of the deploys is what matters: B1 first
+  (`0010` and the API), then B2 with a beat restart, then the admin, then the apps. B2's diff and retired skip
+  read `0010`'s tables, and the admin and the apps call B1's new routes.
 
 #### After merge
 
