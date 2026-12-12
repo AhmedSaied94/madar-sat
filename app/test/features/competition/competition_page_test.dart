@@ -123,6 +123,11 @@ void main() {
           builder: (context, state) =>
               Scaffold(body: Text('match-${state.pathParameters['id']}')),
         ),
+        GoRoute(
+          path: '/rights/:id',
+          builder: (context, state) =>
+              Scaffold(body: Text('rights-${state.pathParameters['id']}')),
+        ),
       ],
     );
     await tester.pumpWidget(
@@ -355,16 +360,30 @@ void main() {
       );
     });
 
-    testWidgets('a row has no chevron and opens nothing: S11 arrives on D7', (tester) async {
+    testWidgets('a row draws its chevron and opens S11.4 (D7)', (tester) async {
       answerCompetition(standard());
       await open(tester);
 
-      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
 
       await tester.tap(find.text('Eleven Sports'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CompetitionPage), findsOneWidget);
+      expect(find.text('rights-3'), findsOneWidget);
+    });
+
+    testWidgets('a screen reader reads a holder row as one button and opens it', (tester) async {
+      final semantics = tester.ensureSemantics();
+      answerCompetition(standard());
+      await open(tester);
+
+      const label = 'Eleven Sports، نايل سات، بدر · 9 بطولات';
+      expect(semanticAction(label), findsOne);
+      tapSemanticAction(tester, label);
+      await tester.pumpAndSettle();
+
+      expect(find.text('rights-3'), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('the shortcut scrolls down to the section', (tester) async {

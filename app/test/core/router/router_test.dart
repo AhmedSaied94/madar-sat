@@ -26,6 +26,10 @@ import 'package:madar_sat/features/match_detail/presentation/match_detail_page.d
 import 'package:madar_sat/features/more/presentation/more_page.dart';
 import 'package:madar_sat/features/onboarding/presentation/install_page.dart';
 import 'package:madar_sat/features/onboarding/presentation/onboarding_page.dart';
+import 'package:madar_sat/features/rights/domain/rights_views.dart';
+import 'package:madar_sat/features/rights/presentation/rights_holder_page.dart';
+import 'package:madar_sat/features/rights/presentation/rights_holders_page.dart';
+import 'package:madar_sat/features/rights/presentation/rights_page.dart';
 import 'package:madar_sat/features/search/presentation/search_page.dart';
 import 'package:madar_sat/features/settings/presentation/settings_page.dart';
 import 'package:madar_sat/features/matches/presentation/matches_page.dart';
@@ -86,8 +90,6 @@ void main() {
   const routes = [
     '/live',
     '/day/2026-10-28',
-    '/rights',
-    '/rights/1',
     '/feeds',
   ];
 
@@ -144,6 +146,27 @@ void main() {
             'الأهلي',
           ),
       '/more': (tester) => expect(find.byType(MorePage), findsOneWidget),
+      // S11 (D7): the segment and a chosen satellite or competition are the URL's.
+      '/rights': (tester) => expect(
+            tester.widget<RightsPage>(find.byType(RightsPage)).by,
+            RightsBy.satellite,
+          ),
+      '/rights?by=competition': (tester) => expect(
+            tester.widget<RightsPage>(find.byType(RightsPage)).by,
+            RightsBy.competition,
+          ),
+      '/rights?by=satellite&satellite_id=5': (tester) => expect(
+            tester.widget<RightsHoldersPage>(find.byType(RightsHoldersPage)).query,
+            const RightsQuery.satellite(5),
+          ),
+      '/rights?by=competition&competition_id=12': (tester) => expect(
+            tester.widget<RightsHoldersPage>(find.byType(RightsHoldersPage)).query,
+            const RightsQuery.competition(12),
+          ),
+      '/rights/1': (tester) => expect(
+            tester.widget<RightsHolderPage>(find.byType(RightsHolderPage)).rightsHolderId,
+            1,
+          ),
       '/settings': (tester) => expect(find.byType(SettingsPage), findsOneWidget),
       '/settings/theme': (tester) => expect(
             tester.widget<SettingsPage>(find.byType(SettingsPage)).section,
@@ -186,6 +209,8 @@ void main() {
       '/team/-1',
       '/competition/abc',
       '/competition/0',
+      '/rights/abc',
+      '/rights/0',
     ]) {
       testWidgets('$route has no whole-number id, so it goes home', (tester) async {
         final router = createAppRouter(includeGallery: false);

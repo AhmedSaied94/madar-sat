@@ -2301,6 +2301,18 @@ abstract class AppLocalizations {
   /// **'مبارياته القادمة'**
   String get s14CommentatorUpcoming;
 
+  /// No description provided for @s11Title.
+  ///
+  /// In ar, this message translates to:
+  /// **'حقوق البث'**
+  String get s11Title;
+
+  /// No description provided for @s16RightsBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'من يملك حقوق كل بطولة وعلى أي قمر'**
+  String get s16RightsBody;
+
   /// No description provided for @s11BySatellite.
   ///
   /// In ar, this message translates to:
@@ -2360,6 +2372,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'{name}، {competitions}، {packages}'**
   String s11HolderLabel(String name, String competitions, String packages);
+
+  /// The word after S11.4's «+N» chip; the number is drawn apart, as an LTR island.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{بطولة} =2{بطولتان} few{بطولات} other{بطولة}}'**
+  String s11CompetitionsWord(int count);
 
   /// No description provided for @s11MoreCount.
   ///

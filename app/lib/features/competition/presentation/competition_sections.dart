@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/generated/models/competition_detail.dart';
 import '../../../core/network/generated/models/rights_holder_ref.dart';
 import '../../../core/network/generated/models/satellite_ref.dart';
-import '../../../core/theme/madar_line.dart';
 import '../../../core/theme/madar_tokens.dart';
-import '../../../design/components/badges.dart';
 import '../../../design/components/button.dart';
+import '../../../design/components/list_row.dart';
 import '../../../design/components/logo.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../rights/presentation/rights_holder_row.dart';
 
 /// S8's header: the competition's logo and name, then the follow toggle and the shortcut that
 /// scrolls to the rights section (§S8).
@@ -103,8 +104,8 @@ class CompetitionHeader extends StatelessWidget {
   }
 }
 
-/// «حقوق البث»: who carries the competition and on which satellites. The rows are not
-/// tappable and show no chevron: S11.4 arrives on D7 (§S8).
+/// «حقوق البث»: who carries the competition and on which satellites. Each row opens the
+/// holder's S11.4 (§S8, D7).
 class RightsHoldersSection extends StatelessWidget {
   const RightsHoldersSection({super.key, required this.holders});
 
@@ -145,28 +146,8 @@ class RightsHoldersSection extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: MadarSpace.s4),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface1,
-              borderRadius: BorderRadius.circular(MadarRadii.xl),
-              border: Border.all(color: colors.divider, width: MadarLine.hairline),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(MadarRadii.xl),
-              child: Column(
-                children: [
-                  for (final (index, holder) in holders.indexed) ...[
-                    if (index != 0)
-                      Divider(
-                        height: MadarLine.hairline,
-                        thickness: MadarLine.hairline,
-                        color: colors.divider,
-                      ),
-                    RightsHolderRow(holder: holder),
-                  ],
-                ],
-              ),
-            ),
+          child: MadarListGroup(
+            children: [for (final holder in holders) _HolderRow(holder: holder)],
           ),
         ),
       ],
@@ -174,68 +155,26 @@ class RightsHoldersSection extends StatelessWidget {
   }
 }
 
-/// One rights holder: its logo, its name and «هوت بيرد · 9 بطولات».
-class RightsHolderRow extends StatelessWidget {
-  const RightsHolderRow({super.key, required this.holder});
+/// One S8 holder: its logo, its name and «هوت بيرد · 9 بطولات»; it opens S11.4 (D7).
+class _HolderRow extends StatelessWidget {
+  const _HolderRow({required this.holder});
 
   final RightsHolderRef holder;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final colors = context.madarColors;
-    final satellites = _satellites(l);
+    final satellites = [
+      for (final SatelliteRef satellite in holder.satellites) satellite.nameAr,
+    ].join(l.listSeparator);
     final competitions = l.s8CompetitionsCount(holder.competitionCount);
     final line = satellites.isEmpty ? competitions : l.s8RightsLine(satellites, competitions);
-
-    return Semantics(
-      container: true,
-      label: [holder.name, line].join(l.listSeparator),
-      excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: MadarSpace.s3,
-          vertical: MadarSpace.s2,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: MadarLayout.touchMin),
-          child: Row(
-            children: [
-              LogoTile(
-                kind: LogoTileKind.channel,
-                fallbackText: holder.name,
-                size: MadarSpace.s12 - MadarSpace.s2,
-              ),
-              const SizedBox(width: MadarSpace.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    EntityName(
-                      holder.name,
-                      style: MadarText.textLabel.copyWith(color: colors.textPrimary),
-                    ),
-                    const SizedBox(height: MadarSpace.s1),
-                    Text(
-                      line,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: MadarText.textCaption.copyWith(color: colors.textTertiary),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return RightsHolderRow(
+      name: holder.name,
+      logo: holder.logo,
+      line: line,
+      semanticLabel: [holder.name, line].join(l.listSeparator),
+      onTap: () => context.push('/rights/${holder.id}'),
     );
-  }
-
-  /// «هوت بيرد، نايل سات»: the satellites it airs on, in the API's order.
-  String _satellites(AppLocalizations l) {
-    final names = [for (final SatelliteRef satellite in holder.satellites) satellite.nameAr];
-    return names.join(l.listSeparator);
   }
 }

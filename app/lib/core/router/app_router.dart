@@ -15,6 +15,8 @@ import '../../features/my_satellites/presentation/my_satellites_page.dart';
 import '../../features/onboarding/domain/onboarding_step.dart';
 import '../../features/onboarding/presentation/install_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
+import '../../features/rights/presentation/rights_holder_page.dart';
+import '../../features/rights/presentation/rights_page.dart';
 import '../../features/search/presentation/search_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/stub_page.dart';
@@ -33,7 +35,7 @@ String? _requireIntegerId(BuildContext context, GoRouterState state) =>
 int _idOf(GoRouterState state) => int.parse(state.pathParameters['id']!);
 
 /// Every PB §8.4 route. S2–S5 are D2's; D3 adds onboarding, S9, S15, S16, S1.5, the forced
-/// update and pushes' `/match/:id`.
+/// update and pushes' `/match/:id`; D7 adds S11 and S14.
 ///
 /// [guard] decides where a location must really go: a build below `min_supported_build`
 /// goes to the forced-update screen, and a first launch to the stored onboarding step. It is
@@ -116,13 +118,16 @@ GoRouter createAppRouter({
       // every root tab answers a back press the same way.
       GoRoute(path: '/favorites', builder: (context, state) => const FavoritesPage()),
       GoRoute(path: '/more', builder: (context, state) => const MorePage()),
+      // S11 (D7): `?by=satellite|competition` is S11.1's segment, and `satellite_id` or
+      // `competition_id` lists that choice's holders (contracts/app-screens.md).
       GoRoute(
         path: '/rights',
-        builder: (context, state) => const StubPage(title: '/rights'),
+        builder: (context, state) => rightsScreen(state.uri.queryParameters),
       ),
       GoRoute(
         path: '/rights/:id',
-        builder: (context, state) => StubPage(title: '/rights/${state.pathParameters['id']}'),
+        redirect: _requireIntegerId,
+        builder: (context, state) => RightsHolderPage(rightsHolderId: _idOf(state)),
       ),
       GoRoute(path: '/feeds', builder: (context, state) => const StubPage(title: '/feeds')),
       // S14: `?q=` fills the field and searches at once (contracts/app-screens.md).

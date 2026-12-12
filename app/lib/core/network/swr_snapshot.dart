@@ -7,6 +7,10 @@ abstract final class Freshness {
   static const Duration matchDetail = Duration(minutes: 5);
   static const Duration satellites = Duration(hours: 24);
   static const Duration channels = Duration(hours: 24);
+
+  /// S11's holders, a holder's page and the competitions list (D7): they change with a
+  /// season or a deal, not by the hour.
+  static const Duration rights = Duration(hours: 24);
 }
 
 /// The `cached_documents` keys (research R25). One place, so a screen and its test agree.

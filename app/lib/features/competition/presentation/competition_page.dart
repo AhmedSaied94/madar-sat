@@ -31,8 +31,8 @@ import 'competition_sections.dart';
 ///
 /// It reads `GET /v1/competitions/{id}` stale-while-revalidate and revalidates every 60 s
 /// while it is on screen; pull to refresh waits for the server. Live values on the rows come
-/// only from `/v1/live` (SC-008). Hide/show and the rights-holder pages arrive later (D8,
-/// D7), so neither is drawn here.
+/// only from `/v1/live` (SC-008). Each rights holder opens S11.4 (D7); hide/show arrives
+/// later (D8), so it is not drawn here.
 class CompetitionPage extends ConsumerStatefulWidget {
   const CompetitionPage({super.key, required this.competitionId});
 

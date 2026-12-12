@@ -164,6 +164,51 @@ class MadarListRow extends StatelessWidget {
   }
 }
 
+/// One row's share of a [MadarListGroup] card, for a list built lazily (S11's satellites,
+/// competitions and holders, in a `SliverList.builder`): the first rounds the top corners,
+/// the last the bottom ones, and every row but the first draws the hairline above it, so
+/// the rows read as one card while only those on screen are built.
+class MadarListGroupItem extends StatelessWidget {
+  const MadarListGroupItem({
+    super.key,
+    required this.first,
+    required this.last,
+    required this.child,
+  });
+
+  final bool first;
+  final bool last;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.madarColors;
+    const corner = Radius.circular(MadarRadii.xl);
+    return ClipRRect(
+      borderRadius: BorderRadius.vertical(
+        top: first ? corner : Radius.zero,
+        bottom: last ? corner : Radius.zero,
+      ),
+      child: ColoredBox(
+        color: colors.surface1,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!first)
+              Divider(
+                height: MadarLine.hairline,
+                thickness: MadarLine.hairline,
+                color: colors.divider,
+              ),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The `surface-1` card that groups rows, with the design's panel radius and hairline.
 class MadarListGroup extends StatelessWidget {
   const MadarListGroup({super.key, required this.children});

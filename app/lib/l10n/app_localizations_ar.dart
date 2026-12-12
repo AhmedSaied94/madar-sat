@@ -1310,6 +1310,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get s14CommentatorUpcoming => 'مبارياته القادمة';
 
   @override
+  String get s11Title => 'حقوق البث';
+
+  @override
+  String get s16RightsBody => 'من يملك حقوق كل بطولة وعلى أي قمر';
+
+  @override
   String get s11BySatellite => 'حسب القمر';
 
   @override
@@ -1359,6 +1365,19 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String s11HolderLabel(String name, String competitions, String packages) {
     return '$name، $competitions، $packages';
+  }
+
+  @override
+  String s11CompetitionsWord(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بطولة',
+      few: 'بطولات',
+      two: 'بطولتان',
+      one: 'بطولة',
+    );
+    return '$_temp0';
   }
 
   @override

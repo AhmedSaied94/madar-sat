@@ -62,7 +62,7 @@ class FrequencyReadout extends StatelessWidget {
         ? '${l.frequency}: ${note ?? ''}'
         : [
             '${l.frequency} ${MadarDigits.plain(mhz!)}',
-            if (polarization?.json != null) _polarizationWord(l, polarization),
+            if (polarization?.json != null) polarizationWord(l, polarization),
             if (symbolRate != null) '${l.symbolRate} ${MadarDigits.plain(symbolRate!)}',
           ].join(l.listSeparator);
 
@@ -130,7 +130,8 @@ class FrequencyReadout extends StatelessWidget {
     );
   }
 
-  static String _polarizationWord(AppLocalizations l, Polarization? pol) =>
+  /// «أفقي», «رأسي», ...: a polarization as a screen reader says it.
+  static String polarizationWord(AppLocalizations l, Polarization? pol) =>
       switch (pol) {
         Polarization.h => l.polHorizontal,
         Polarization.v => l.polVertical,

@@ -15,10 +15,11 @@ import '../../../design/components/banner.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../system/presentation/system_views.dart';
 
-/// S16 More: settings, share, the privacy policy when its address is configured, the iOS
-/// install row on an uninstalled iPhone PWA, and the about card.
+/// S16 More: broadcast rights (S11, D7), settings, share, the privacy policy when its
+/// address is configured, the iOS install row on an uninstalled iPhone PWA, and the about
+/// card.
 ///
-/// حقوق البث and الفيدات wait for their screens (contract app-screens).
+/// The board's الفيدات row is not drawn: O8 dropped Feeds from the app.
 class MorePage extends ConsumerWidget {
   const MorePage({super.key});
 
@@ -110,6 +111,13 @@ class MorePage extends ConsumerWidget {
                       ),
                     MadarListGroup(
                       children: [
+                        MadarListRow(
+                          icon: Icons.verified_outlined,
+                          title: l.s11Title,
+                          subtitle: l.s16RightsBody,
+                          showChevron: true,
+                          onTap: () => context.push('/rights'),
+                        ),
                         MadarListRow(
                           icon: Icons.settings_outlined,
                           title: l.settings,
