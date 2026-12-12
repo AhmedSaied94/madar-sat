@@ -202,35 +202,120 @@ describe('A11 Lists', () => {
       await waitFor(() => expect(seen.presetReads).toBeGreaterThan(1));
     });
 
-    it('sends the version it re-read when the editor saves again after a conflict', async () => {
-      const seen = serve();
-      let reads = 0;
-      server.use(
-        mswHttp.get('*/admin/api/broadcast-presets', () => {
-          reads += 1;
-          // The second read carries the other editor's save.
-          return HttpResponse.json(envelope(reads === 1 ? presets : [{ ...presets[0], version: '"p-3-9"' }, presets[1]]));
-        }),
-        mswHttp.patch('*/admin/api/broadcast-presets/:id', async ({ request, params }) => {
-          const body = (await request.json()) as Record<string, unknown>;
-          seen.patches.push({ id: String(params['id']), body, ifMatch: request.headers.get('If-Match') });
-          return seen.patches.length === 1
-            ? HttpResponse.json(refusal('edit_conflict'), { status: 409 })
-            : HttpResponse.json(envelope({ ...presets[0], ...body, version: '"p-3-10"' }));
-        }),
-      );
-      renderPage();
-      const box = within(presetsSection());
+    // A-R1-1: a rename is sent under the version its form opened with, and diffs against the values it
+    // opened with. Another editor's save is shown in the conflict dialog, never undone by a retry.
+    describe('another editor’s save', () => {
+      // Their save: a new logo on ON Sport 1, under a new version.
+      const theirs = { ...presets[0], logo: 'https://media.example/on1-new.webp', logo_asset_id: 77, version: '"p-3-9"' };
+      const conflictMeta = { changed_by: { kind: 'admin', name: 'سارة' }, changed_at: '2026-12-12T09:30:00Z' };
 
-      await userEvent.click(await box.findByRole('button', { name: 'تعديل ON Sport 1' }));
-      await userEvent.type(box.getByLabelText('اسم الجهة'), ' HD');
-      await userEvent.click(box.getByRole('button', { name: 'حفظ' }));
-      await box.findByText('عُدّل هذا العنصر من شخص آخر. راجع التغييرات قبل الحفظ');
-      await waitFor(() => expect(reads).toBe(2));
+      /** The first read is the copy the editor opens; every later one carries their save. A rename under any version but theirs is refused. */
+      function serveTheirSave(seen: Seen): { reads: () => number } {
+        let reads = 0;
+        server.use(
+          mswHttp.get('*/admin/api/broadcast-presets', () => {
+            reads += 1;
+            return HttpResponse.json(envelope(reads === 1 ? presets : [theirs, presets[1]]));
+          }),
+          mswHttp.patch('*/admin/api/broadcast-presets/:id', async ({ request, params }) => {
+            const body = (await request.json()) as Record<string, unknown>;
+            const ifMatch = request.headers.get('If-Match');
+            seen.patches.push({ id: String(params['id']), body, ifMatch });
+            return ifMatch === theirs.version
+              ? HttpResponse.json(envelope({ ...theirs, ...body, version: '"p-3-10"' }))
+              : HttpResponse.json(refusal('edit_conflict', conflictMeta), { status: 409 });
+          }),
+        );
+        return { reads: () => reads };
+      }
 
-      await userEvent.click(box.getByRole('button', { name: 'حفظ' }));
+      async function renameToHd(box: ReturnType<typeof within>): Promise<void> {
+        await userEvent.type(box.getByLabelText('اسم الجهة'), ' HD');
+        await userEvent.click(box.getByRole('button', { name: 'حفظ' }));
+      }
 
-      await waitFor(() => expect(seen.patches.map((patch) => patch.ifMatch)).toEqual(['"p-3-2"', '"p-3-9"']));
+      it('opens the conflict dialog on 409 edit_conflict, and a save after it never undoes their change', async () => {
+        const seen = serve();
+        serveTheirSave(seen);
+        renderPage();
+        const box = within(presetsSection());
+
+        await userEvent.click(await box.findByRole('button', { name: 'تعديل ON Sport 1' }));
+        await renameToHd(box);
+
+        const dialog = await screen.findByRole('alertdialog', { name: /عدّل سارة هذا العنصر/ });
+        await userEvent.click(within(dialog).getByRole('button', { name: 'اعرض التغييرات' }));
+        expect(within(dialog).getByTestId('conflict-diff')).toHaveTextContent('الشعار');
+        expect(seen.patches).toHaveLength(1);
+
+        // Escape keeps the edits; saving again sends them under the same version, so it is refused again.
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+        expect(box.getByLabelText('اسم الجهة')).toHaveValue('ON Sport 1 HD');
+        await userEvent.click(box.getByRole('button', { name: 'حفظ' }));
+
+        await screen.findByRole('alertdialog', { name: /عدّل سارة هذا العنصر/ });
+        expect(seen.patches).toEqual([
+          { id: '3', body: { name: 'ON Sport 1 HD' }, ifMatch: '"p-3-2"' },
+          { id: '3', body: { name: 'ON Sport 1 HD' }, ifMatch: '"p-3-2"' },
+        ]);
+      });
+
+      it('reloads their version into the form and saves under it', async () => {
+        const seen = serve();
+        serveTheirSave(seen);
+        renderPage();
+        const box = within(presetsSection());
+
+        await userEvent.click(await box.findByRole('button', { name: 'تعديل ON Sport 1' }));
+        await renameToHd(box);
+        const dialog = await screen.findByRole('alertdialog', { name: /عدّل سارة هذا العنصر/ });
+        await userEvent.click(within(dialog).getByRole('button', { name: 'إعادة التحميل' }));
+
+        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+        expect(box.getByLabelText('اسم الجهة')).toHaveValue('ON Sport 1');
+        await renameToHd(box);
+
+        await waitFor(() =>
+          expect(seen.patches.at(-1)).toEqual({ id: '3', body: { name: 'ON Sport 1 HD' }, ifMatch: '"p-3-9"' }),
+        );
+        await waitFor(() => expect(box.queryByLabelText('اسم الجهة')).not.toBeInTheDocument());
+      });
+
+      it('drops the edits on «تجاهل تعديلاتي»', async () => {
+        const seen = serve();
+        serveTheirSave(seen);
+        renderPage();
+        const box = within(presetsSection());
+
+        await userEvent.click(await box.findByRole('button', { name: 'تعديل ON Sport 1' }));
+        await renameToHd(box);
+        const dialog = await screen.findByRole('alertdialog', { name: /عدّل سارة هذا العنصر/ });
+        await userEvent.click(within(dialog).getByRole('button', { name: 'تجاهل تعديلاتي' }));
+
+        await waitFor(() => expect(box.queryByLabelText('اسم الجهة')).not.toBeInTheDocument());
+        expect(box.getByText('ON Sport 1')).toBeInTheDocument();
+        expect(seen.patches).toHaveLength(1);
+      });
+
+      it('keeps the version the form opened with when the list is read again mid-edit', async () => {
+        const seen = serve();
+        const { reads } = serveTheirSave(seen);
+        renderPage();
+        const box = within(presetsSection());
+
+        await userEvent.click(await box.findByRole('button', { name: 'تعديل ON Sport 1' }));
+        // Deleting another preset reads the list again while the form is open.
+        await userEvent.click(box.getByRole('button', { name: 'حذف STARZPLAY' }));
+        await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'حذف' }));
+        await waitFor(() => expect(reads()).toBe(2));
+        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+
+        await renameToHd(box);
+
+        await waitFor(() => expect(seen.patches).toHaveLength(1));
+        expect(seen.patches[0]).toEqual({ id: '3', body: { name: 'ON Sport 1 HD' }, ifMatch: '"p-3-2"' });
+      });
     });
 
     it('deletes a preset after a destructive confirmation with no phrase, under its version', async () => {

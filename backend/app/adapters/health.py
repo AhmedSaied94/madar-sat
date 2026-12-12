@@ -12,14 +12,13 @@ once is the one critical alert this module raises.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, text, update
 
-from app.adapters.alerts import Severity, send_alert
+from app.adapters.alerts import AlertSender, Severity, send_alert
 from app.domain.time import CAIRO
 
 # The four columns ``0005`` adds to ``sources`` (data-model §Source health).
@@ -156,7 +155,7 @@ def record_run(
     finished_at: datetime,
     pages: int = 0,
     targets: int = 0,
-    alert: Any = None,
+    alert: AlertSender | None = None,
     now: datetime | None = None,
     bump: bool = True,
 ) -> HealthOutcome:
@@ -174,7 +173,7 @@ def record_run(
 
     settings = get_adapter_settings()
     when = now or datetime.now(UTC)
-    notify: Callable[..., bool] = send_alert if alert is None else alert
+    notify: AlertSender = send_alert if alert is None else alert
     outcome = HealthOutcome()
 
     zero_items = status != "failed" and items_found == 0 and (pages > 0 or targets > 0)
@@ -234,7 +233,7 @@ def _recovery_text(session: Any, source: str) -> str | None:
     return template.format(source=source)
 
 
-def _check_fixtures_down(session: Any, now: datetime, notify: Callable[..., bool], *, brought_items: bool) -> None:
+def _check_fixtures_down(session: Any, now: datetime, notify: AlertSender, *, brought_items: bool) -> None:
     """Open ``fixtures_down`` when every fixture source's breaker is open; close it on a run with items.
 
     The ``live_problems`` row is the "one alert per problem" state (contracts/bridge-and-alerts.md):

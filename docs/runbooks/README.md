@@ -100,7 +100,7 @@ The firewall rule and the `homebox` Redis user have to exist before anything sta
 8. **Secret-scan proof:** [ci-workflows.md "Prove the secret scan"](ci-workflows.md#prove-the-secret-scan) (T067, first half).
 9. **Once Lanes A and M have merged:** the PWA preview and its CORS origin ([firebase-hosting.md §4](firebase-hosting.md#4-the-preview-channel)), then a green `master` run for every workflow (T067, second half).
 10. **VPS-2's workers:** the `deploy-vps2` job needs the `VPS2_VCN_IP` variable and VPS-2's host key in `DEPLOY_KNOWN_HOSTS` ([workers.md](workers.md#deploy-vps-2)). Check the four services are healthy and exactly one `beat` runs.
-11. **Monitoring and backups:** create the Kuma monitors and the Telegram notification ([uptime-kuma.md](uptime-kuma.md) §1–§4) with the eight `KUMA_PUSH_URL_*` values and the Telegram pair in `/srv/madar/.env`, then check the first night's backups ([backups.md](backups.md#check-last-nights-backup)). The directories and the timers come from `bootstrap-vps.sh` (run it on each host after pulling D3, then deploy); a deploy only verifies them (B2-R1-4). The first run creates the restic repository (B2-R1-5).
+11. **Monitoring and backups:** create the Kuma monitors and the two Telegram notifications, `Madar · critical` and the silent `Madar · warning` ([uptime-kuma.md](uptime-kuma.md) §1–§4) with the eight `KUMA_PUSH_URL_*` values and the Telegram pair in `/srv/madar/.env`, then check the first night's backups ([backups.md](backups.md#check-last-nights-backup)). The directories and the timers come from `bootstrap-vps.sh` (run it on each host after pulling D3, then deploy); a deploy only verifies them (B2-R1-4). The first run creates the restic repository (B2-R1-5).
 12. **Start the home box's worker:** its peer, `.env`, the Redis ACL, the firewall rule and its timer happened in stage 4, before the first deploy ([home-box.md](home-box.md)). Starting it is what makes ysscores arrive from the box; without it, switch `YSSCORES_FETCH_QUEUE=scrape` ([imports-and-sources.md](imports-and-sources.md#switch-where-a-source-fetches)).
 13. **The first unattended run:** after the next `ysscores-fixtures` slot, read `import_runs` ([imports-and-sources.md](imports-and-sources.md#read-what-a-run-did)).
 14. **Reminders (D3):** the FCM service account on VPS-2 and `FCM_DRY_RUN=false`, one real reminder to the owner's phone ([push-notifications.md](push-notifications.md#the-fcm-service-account)), and the `/v1` limits left at their defaults ([response-cache-and-limits.md](response-cache-and-limits.md)).
@@ -167,7 +167,7 @@ Later days add these. Each arrives with the change that builds the part it cover
 | Runbook | Covers | From |
 | --- | --- | --- |
 | `push-notifications.md` (grows) | The admin composer and the other six notification types | D6 |
-| `monitoring.md` | Alert routing and the monitoring review (Kuma itself is covered now) | D7, D12 |
+| `monitoring.md` | The monitoring review. Kuma is covered now, and D7's alert routing is in [source-alerts.md](source-alerts.md) and [on-call.md](on-call.md) | D12 |
 | `remote-config.md` | Maintenance mode, soft updates, moving hosts | D8 |
 | `store-releases.md` (grows) | Android production, then Codemagic, TestFlight and the App Store; the closed track is covered since D2 | D12; iOS D13–D20 |
 
