@@ -262,7 +262,7 @@ Decisions made while implementing, for the reviewers and the other lanes:
 
 ### Setup (A)
 
-- [ ] T056 [US3] Until B1's T026 merges, build against the Prism mock of the frozen admin document. Then rebase, run `pnpm orval`, register every new operation in `admin/src/api/http.ts` `responseSchemas`, and add `merge_self_match`, `merge_not_duplicates`, `merge_entity_not_found`, `broadcast_preset_not_found` and `source_retired` to `ErrorCode` and `errorCopy` in `admin/src/i18n/ar.ts`.
+- [X] T056 [US3] Until B1's T026 merges, build against the Prism mock of the frozen admin document. Then rebase, run `pnpm orval`, register every new operation in `admin/src/api/http.ts` `responseSchemas`, and add `merge_self_match`, `merge_not_duplicates`, `merge_entity_not_found`, `broadcast_preset_not_found` and `source_retired` to `ErrorCode` and `errorCopy` in `admin/src/i18n/ar.ts`.
 
 ### Tests first (A)
 
@@ -282,7 +282,7 @@ Decisions made while implementing, for the reviewers and the other lanes:
 
 ### Validation (A)
 
-- [ ] T067 [US3] Run `pnpm orval && pnpm typecheck && pnpm lint && pnpm test && pnpm build && ./scripts/check-literals.sh && ./scripts/check-token-copy.sh`; compare A5 with the merge dialog and A11 with their boards at 1440 and 1024 in both themes, and attach the Playwright screenshots at 1440 to the PR.
+- [X] T067 [US3] Run `pnpm orval && pnpm typecheck && pnpm lint && pnpm test && pnpm build && ./scripts/check-literals.sh && ./scripts/check-token-copy.sh`; compare A5 with the merge dialog and A11 with their boards at 1440 and 1024 in both themes, and attach the Playwright screenshots at 1440 to the PR.
 - [X] T068 [US3] Add "Through the screen" (A5 and A8) to `docs/runbooks/content-merges.md` (B1 writes the rest in T031), and D7 · Lane A to `docs/owner-actions.md`: the screenshots and the WireGuard walk.
 - [ ] T069 [US3] After deploy, walk [quickstart A](quickstart.md#lane-a) over WireGuard: a team merge timed from the table (under 1 minute, SC-004) and its A17 entry, a channel merge, and a preset and hidden name in A11, with the hidden name gone from a match in the app within 60 s.
 
@@ -297,6 +297,12 @@ Decisions made while implementing, for the reviewers and the other lanes:
 - **Fixed:** a preset delete refused with `edit_conflict` sent the stale `version` again on the next confirm (it is now read from the re-read list, like the rename), and one refused with `broadcast_preset_not_found` left the confirmation open. A2 read the server's plural audit entities (`teams`, `channels`) as raw codes, so «… دمج فريق» never showed: both forms read in Arabic now, with A2 and A17 labels for A11's `broadcast_presets` and `hidden_channel_names`. Hidden names are isolated in their own direction (some are Arabic), not forced LTR.
 - **Tests added:** the delete after a conflict and after the preset is gone; a preview the server refuses (`merge_not_duplicates`) and a commit refused with `merge_entity_not_found`; the matches list drawing only the rows in view (`WindowedList`); A2 reading the plural entities.
 - **For T056:** A2's source tile will carry `retired_at` once the generated `Dashboard` has it. Its tone is already neutral for a retired source, but its label still says «سليم»; give it the retired label then.
+
+**Status (Claude Code, 2026-12-12, phase 2):** T056 and T067 are done on `d07-a`, rebased on B1's merged contract (`6aaa2b5`). `pnpm orval` leaves `admin/src/api/generated/` unchanged; every D7 operation is registered in `http.ts`; `pendingClient.ts` and `pendingSchemas.ts` are deleted. `admin/` is green: typecheck, lint (0 errors, the same 6 A4 warnings), 456 Vitest tests in 41 files, the build, both copy checks and the 4 Playwright smoke tests against Prism. Open: T055 and T069, the owner's walks.
+- **Fixed with the switch:** A2's source tile says «متوقف نهائيًا · <date>» for a retired source, which A2's sources figure leaves out. The channel survivor card draws A8's TV mark, not a Latin initial. An odd last count tile spans its row. A11's two boxes share the row height, as the board draws them. `merge_not_duplicates` names the teams' reason (different sports) or the channels' (satellite or kind).
+- **T067's screenshots** (A5 and A8 with the merge tool, A11, 1440, both themes) are in [screenshots/lane-a/](screenshots/lane-a/), taken against Prism with the boards' rows given to the tables and lists. Attaching them to the PR is in `docs/owner-actions.md`.
+- **Left different from the boards, and why:** «دمج» in the selection bar, not the board's «دمج المحدد» header button (contract); the typed «دمج» in the panel, not a `ConfirmDialog` (board); no match count, source IDs or «مكرر محتمل» on the survivor card or A5's table, and no short code (bS1, ON1) on a logo-less channel or preset, because the lists don't carry them; the preview's count tiles and dated match rows (contract); no drag handle in A11, as presets have no order (R7); at 1024 the table beside the merge tool scrolls sideways. The shell's WireGuard pill and nav badges predate D7.
+- **The owner's 2026-12-12 decisions** (`retire-source` audits as `source`; the sync floor) change nothing here: A2 and A17 already name `source` «مصدر».
 
 ---
 
