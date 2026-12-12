@@ -48,12 +48,12 @@ The severity of each existing alert is in [research R9](../research.md#r9-alert-
 | Step | Who | What |
 |---|---|---|
 | 1 | Owner | Reads `report diff --days 3` on VPS-2. Exit `0`, then approves |
-| 2 | Owner | `dc exec worker-imports python -m app.cli retire-source legacy`. It sets `sources.retired_at`, audits (`entity='sources'`, diff `retired_at`) and bumps `sources` |
+| 2 | Owner | On VPS-1, `dc run --rm cli retire-source legacy` (the `cli` service, profile `tools`, in `infra/compose/vps1.yml`, on the D7 image). It sets `sources.retired_at`, audits (`entity='source'`, the entity of A13's run, pause and resume rows; diff `retired_at`) and bumps `sources` |
 | 3 | B2 and B1 code | B2: `schedule_fetch` sees a retired source and returns `{"skipped": "retired"}` with no `import_run`, and `ingest` refuses it (`source_retired`). B1: `check_runnable` in `app/services/admin/sources.py` refuses «تشغيل الآن» and resume with `409 source_retired` |
 | 4 | Owner | Removes `SATAIR_FIREBASE_PROJECT_ID` and `SATAIR_FIREBASE_API_KEY` from VPS-2's `.env`, then `dc up -d` the workers ([secrets.md](../../../docs/runbooks/secrets.md)) |
 | 5 | Owner | Next day: `report runs --hours 24` shows no `legacy` run, and every other source's slots ran (SC-005) |
 
-**To undo:** `unretire-source legacy`, put the two settings back, and `dc up -d`. The code stays for one phase. A13 shows a retired source as «متوقف نهائيًا» with the date, and no resume button.
+**To undo:** on VPS-1, `dc run --rm cli unretire-source legacy`; put the two settings back on VPS-2, and `dc up -d` the workers. The code stays for one phase. A13 shows a retired source as «متوقف نهائيًا» with the date, and no resume button.
 
 **If 3 clean days don't exist by D7's close:**
 - the bridge keeps running and the diff keeps recording;
