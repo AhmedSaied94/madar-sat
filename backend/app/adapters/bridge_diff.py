@@ -22,8 +22,10 @@ match, a hidden name, a deleted channel), a bridge link to a placeholder, and a 
 editor moved (``kickoff_at`` locked) or took over (a manual status). A missing match isn't counted again
 for its channels.
 
-A day is clean when the three counts are 0 **and** the bridge ran at least once that day: with no run
-there was nothing to compare, so zero gaps prove nothing. ``compute`` is pure; ``load`` and ``save`` are
+A day is clean when the three counts are 0 **and** the bridge ran at least once that day and brought
+items: with no such run there was nothing to compare, so zero gaps prove nothing. A run that found no
+items keeps ``status = 'succeeded'`` but is a failure to source health (the zero-items warning), so it
+doesn't count here either (B2-R1-2). ``compute`` is pure; ``load`` and ``save`` are
 the two statements around it.
 """
 
@@ -268,9 +270,11 @@ SELECT name, competition_norm, state, seen_count
  WHERE source = :bridge AND kind = 'team' AND first_seen_at >= :start AND first_seen_at < :end
  ORDER BY first_seen_at, id
 """
+# The runs that brought something: health's idea of a success (a run with no items is the zero-items alarm).
 BRIDGE_RUNS_SQL = """
 SELECT count(*) FROM import_runs
- WHERE source = :bridge AND status IN ('succeeded', 'partial') AND started_at >= :start AND started_at < :end
+ WHERE source = :bridge AND status IN ('succeeded', 'partial') AND items_found > 0
+   AND started_at >= :start AND started_at < :end
 """
 
 

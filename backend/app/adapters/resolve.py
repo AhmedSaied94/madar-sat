@@ -12,6 +12,14 @@ In order:
 Anything else keeps its text name and gets no id; the caller queues it with
 ``unresolved.record_unresolved``. Nothing is ever created here. The alias tables are revision
 ``0007``'s (Lane B1), named in SQL as ``health.py`` does. A deleted channel's alias is not used.
+
+**Whose aliases.** Each lookup reads the importer's own aliases, then the ``manual`` ones, and the own
+source wins when both name the same text (B1-R1-1). A team or channel merge writes the duplicate's name as
+a ``manual`` alias of the survivor (D7 research R6), so after a merge every importer, and the live
+poller's ``resolve_team``, still finds the duplicate's spelling. Another importer's alias never applies.
+For a team, the competition scope comes first: an alias for this competition (own, then ``manual``), then
+one for any competition (own, then ``manual``). A scoped alias is the more specific answer, which is why
+the scopes exist at all (D5 R8).
 """
 
 from __future__ import annotations
@@ -37,14 +45,26 @@ MIN_SIMILARITY = 0.5
 
 Reason = Literal["external_id", "alias", "name", "competition_similarity", "tie", "unresolved"]
 
+# ``'manual'`` is the editors' aliases, written by a merge (D7 R6), read by every importer after its own.
+# Each returns at most one row: the primary keys are (source, alias_norm[, competition_norm]), and the
+# ORDER BY puts this competition before any (false sorts first), then the importer's own source first.
 TEAM_ALIAS_SQL = """
 SELECT team_id FROM team_aliases
- WHERE source = :source AND alias_norm = :alias AND competition_norm = :competition
+ WHERE source IN (:source, 'manual') AND alias_norm = :alias AND competition_norm IN (:competition, '')
+ ORDER BY competition_norm = '', source <> :source
+ LIMIT 1
 """
-COMPETITION_ALIAS_SQL = "SELECT competition_id FROM competition_aliases WHERE source = :source AND alias_norm = :alias"
+COMPETITION_ALIAS_SQL = """
+SELECT competition_id FROM competition_aliases
+ WHERE source IN (:source, 'manual') AND alias_norm = :alias
+ ORDER BY source <> :source
+ LIMIT 1
+"""
 CHANNEL_ALIAS_SQL = """
 SELECT a.channel_id FROM channel_aliases a JOIN channels c ON c.id = a.channel_id
- WHERE a.source = :source AND a.alias_norm = :alias AND c.deleted_at IS NULL
+ WHERE a.source IN (:source, 'manual') AND a.alias_norm = :alias AND c.deleted_at IS NULL
+ ORDER BY a.source <> :source
+ LIMIT 1
 """
 
 # The JS list, verbatim (`STOP_WORDS` in arabicMatch.js), with the English entries kept.
@@ -239,14 +259,9 @@ def _alias_target(session: Session, sql: str, **params: str) -> int | None:
 
 
 def _team_alias(session: Session, *, source: str, alias: str, competition_name: str | None) -> int | None:
-    """The alias for this competition, then the one for any competition (R8)."""
-    competition = ar_normalize(competition_name)
-    scopes = (competition, "") if competition else ("",)
-    for scope in scopes:
-        found = _alias_target(session, TEAM_ALIAS_SQL, source=source, alias=alias, competition=scope)
-        if found is not None:
-            return found
-    return None
+    """This competition's alias, then any competition's (R8); in each, the importer's own, then ``manual``."""
+    competition = ar_normalize(competition_name) or ""
+    return _alias_target(session, TEAM_ALIAS_SQL, source=source, alias=alias, competition=competition)
 
 
 def _competition_score(session: Session, team_id: int, competition_name: str | None) -> float:

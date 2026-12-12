@@ -53,10 +53,6 @@ Kuma is the only thing that fires when a whole host or queue is silent; the Tele
 cover one source. If both arrive, work the Kuma one first: a dead worker explains the sources it
 served.
 
-**Until Lane B1's D7 T030 is deployed**, the live poller's and the pushes' alerts don't name a
-severity yet, so they arrive as silent warnings, `both_down` and `push` included. Watch the chat
-rather than waiting for a sound in that window.
-
 ## 2. Where the logs are
 
 | What | Command |
@@ -95,7 +91,7 @@ Every service logs JSON with a `ts`, and the importers add `source` and `run`. `
 | `توقف التسجيل قبل نهايته`, `التسجيل: …` | warning; info for the start, the end and a source that returns | A `capture-live` run stopped, or a source failed or went quiet during it. Only during a capture, and users aren't affected | `docker logs madar-capture`, `df -h /srv/raw` | [live-poller.md](live-poller.md#the-capture) |
 | `تغيّر ملف robots.txt للموقع ‹host›` | warning | A site's rules differ from the committed copy | The diff against `backend/app/live/robots/` | [live-poller.md](live-poller.md): update the deny list |
 | `⚠️ المصدر ‹name›` | warning | A run succeeded and found nothing | The same `report runs` output, and the source's page by hand | [source-alerts.md](source-alerts.md) (the zero-items section): a layout change is a parser fix with a saved-page test |
-| «تقرير الجسر <date>: …» in the digest | info | The bridge's daily diff for that Cairo day: «نظيف», the three counts, or «لم ينجح أي تشغيل للجسر» when no `legacy` run succeeded. Nothing is broken: it is the evidence for retiring the bridge | `dc exec worker-imports python -m app.adapters.report diff --days 3` on VPS-2 | Nothing to fix tonight. Judge each gap ([imports-and-sources.md](imports-and-sources.md#read-the-report)): a `fewer` line is often a false positive ([the limit](imports-and-sources.md#fewer-counts-only-the-links-the-pipeline-brought)) |
+| «تقرير الجسر <date>: …» in the digest | info | The bridge's daily diff for that Cairo day: «نظيف», the three counts, or «لم ينجح أي تشغيل للجسر» when no `legacy` run brought items. Nothing is broken: it is the evidence for retiring the bridge | `dc exec worker-imports python -m app.adapters.report diff --days 3` on VPS-2 | Nothing to fix tonight. Judge each gap ([imports-and-sources.md](imports-and-sources.md#read-the-report)): a `fewer` line is often a false positive ([the limit](imports-and-sources.md#fewer-counts-only-the-links-the-pipeline-brought)) |
 | A slot is missing in `report runs` | none: not an alert | The schedule fired but no run row exists: the queue had no consumer, or the fetch never reached `ingest` | `dc logs worker-imports beat` for `scheduled`/`skipped`, and whether it names `scrape_home` | [§4](#4-a-source-is-blocked) |
 | A run is `stopped` | none: no alert is sent | It stopped on purpose and sent nothing: `budget_reached` or `not_configured` (D6 FR-035). No alert is sent, and it is not a gap in `report runs` | `import_runs.error` for that source, and `API_FOOTBALL_KEY` on VPS-2 | [source-alerts.md](source-alerts.md#a-stopped-run-is-not-an-alert): set the key or wait for the provider's reset. `budget_unreadable` is a real failure (Redis) |
 
