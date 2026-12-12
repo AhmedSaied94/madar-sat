@@ -176,8 +176,8 @@ runs the image of `IMAGE_TAG`, which must be the D7 release or later (`cat /srv/
 older image has no `retire-source`, so it answers `invalid choice: 'retire-source'` and exits 2.
 
 ```sh
-dc run --rm cli retire-source legacy     # retired legacy at <iso>; its beat slots now skip and A13 can't run it
-dc run --rm cli unretire-source legacy   # unretired legacy; its next beat slot runs
+dc run --rm cli retire-source legacy     # retired legacy at <iso>; its beat slots skip it, and A13's run and resume are refused
+dc run --rm cli unretire-source legacy   # unretired legacy; its beat slots run it again unless it is paused
 ```
 
 - Each command sets or clears `sources.retired_at` under a row lock, writes one `audit_log` row (entity
@@ -187,8 +187,9 @@ dc run --rm cli unretire-source legacy   # unretired legacy; its next beat slot 
 - Running it again changes nothing and exits 0 (`legacy is already retired`, or `legacy is not retired;
   nothing to do`). An unknown name prints `error: no source named '<x>'` and exits 1.
 - A retired source gets `409 source_retired` from «تشغيل الآن» and from «استئناف», with no audit row and no
-  queued run. Its beat entry stays in the code, so unretiring needs no deploy. Skipping its beat slots is
-  Lane B2's `schedule_fetch` (D7 T049): until that is deployed, the beat still queues a retired source.
+  queued run. Its beat slots still fire, and `schedule_fetch` skips them with no fetch and no `import_run`
+  (D7 T049). A fetch queued before the retire is refused by `ingest`, again with no run row. Its beat entry
+  stays in the code, so unretiring needs no deploy, and a source that is also paused stays paused.
 - Nothing it imported is deleted.
 
 ## Switch where a source fetches

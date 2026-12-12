@@ -147,7 +147,8 @@ def _parse_etag(header: str) -> dict[int, str] | None:
     parsed: dict[int, str] = {}
     for part in parts[1:]:
         entity_id, _, version = part.partition(":")
-        if not entity_id.isdigit() or not version:
+        # ASCII only: ``"²".isdigit()`` is true but ``int("²")`` raises (D7 B1-R1-14).
+        if not (entity_id.isascii() and entity_id.isdigit()) or not version:
             return None
         parsed[int(entity_id)] = version
     return parsed

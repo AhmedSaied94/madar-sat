@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, timedelta
 
+import pytest
 from sqlalchemy import func, select
 
 from app.db.models import (
@@ -433,6 +434,21 @@ class TestRefusals:
         assert sorted(response.json()["meta"]["stale_ids"]) == sorted([survivor.id, duplicate.id])
         assert mismatched.status_code == 409
         assert duplicate.id in mismatched.json()["meta"]["stale_ids"]
+
+    @pytest.mark.parametrize("entity_id", ["²", "¹²", "1²"], ids=["superscript-2", "superscript-12", "1-superscript-2"])
+    async def test_a_merge_etag_with_a_non_ascii_digit_id_is_stale_not_500(
+        self, editor_client, session, frozen_now, entity_id
+    ):
+        """``"²".isdigit()`` is true but ``int("²")`` raises: the id must be ASCII digits (B1-R1-14)."""
+        survivor, duplicate, *_ = await _pair(session, frozen_now)
+        # httpx sends a str header as ASCII; the bytes go as sent, and Starlette reads them as Latin-1.
+        header = f'"m1;{entity_id}:x"'.encode("latin-1")
+
+        response = await editor_client.post(COMMIT, json=_body(survivor, duplicate), headers={"If-Match": header})
+
+        assert response.status_code == 409, response.text
+        assert response.json()["error"]["code"] == "edit_conflict"
+        assert sorted(response.json()["meta"]["stale_ids"]) == sorted([survivor.id, duplicate.id])
 
     async def test_a_self_match_refuses_the_commit(self, editor_client, session, frozen_now):
         survivor, duplicate, *_ = await _pair(session, frozen_now)

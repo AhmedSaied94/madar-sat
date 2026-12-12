@@ -56,7 +56,10 @@ def test_retire_source_sets_retired_at_audits_and_bumps(run, sync_session, capsy
     assert (audit.admin_user_id, audit.source, audit.entity_id, audit.action) == (None, None, None, "update")
     assert audit.diff == {"name": "legacy", "retired_at": [None, source.retired_at.astimezone(UTC).isoformat()]}
     assert _version(sync_session) == before + 1
-    assert "retired legacy" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    # The beat skip is B2's schedule_fetch (T049), and A13's run and resume answer 409 source_retired (B1-R1-11).
+    assert out.startswith("retired legacy at ")
+    assert out.endswith("; its beat slots skip it, and A13's run and resume are refused\n")
 
 
 def test_retiring_a_retired_source_is_a_no_op(run, sync_session, capsys):
@@ -77,6 +80,7 @@ def test_unretire_source_clears_it_audits_and_bumps(run, sync_session, capsys):
     assert run(["retire-source", "legacy"]) == 0
     retired_at = _source(sync_session).retired_at
     version = _version(sync_session)
+    capsys.readouterr()
 
     assert run(["unretire-source", "legacy"]) == 0
 
@@ -85,7 +89,7 @@ def test_unretire_source_clears_it_audits_and_bumps(run, sync_session, capsys):
     assert len(audits) == 2
     assert audits[-1].diff == {"name": "legacy", "retired_at": [retired_at.astimezone(UTC).isoformat(), None]}
     assert _version(sync_session) == version + 1
-    assert "unretired legacy" in capsys.readouterr().out
+    assert capsys.readouterr().out == "unretired legacy; its beat slots run it again unless it is paused\n"
 
 
 def test_unretiring_an_active_source_is_a_no_op(run, sync_session, capsys):

@@ -18,7 +18,7 @@ bucket adds the clock to the tag, for payloads whose status is derived from the 
 | `/v1/satellites/{id}/channels` | `satellite_channels` | 300 s | channels, satellites | none |
 | `/v1/channels/sync` | `channels_sync` | 300 s | channels; the `cursor` is in the key | none |
 | `/v1/channels/{id}` | `channel` | 300 s | channels, satellites, matches, competitions, teams, commentators | 60 s |
-| `/v1/search` | `search` | 300 s | teams, competitions, channels, commentators, satellites; the key uses the normalized `q` | none |
+| `/v1/search` | `search` | 300 s | teams, competitions, channels, commentators, satellites; the key uses the normalized `q`. It also reads the alias tables, so each alias writer bumps the entity's dataset (below) | none |
 | `/v1/teams` | `teams` | 300 s | teams, competitions, matches, channels, satellites, commentators | none |
 | `/v1/teams/{id}` | `team_detail` | 300 s | the same | 60 s |
 | `/v1/competitions` | `competitions` | 3600 s | competitions, rights_holders | none |
@@ -37,6 +37,10 @@ What the D7 review changed and what it left:
 - Left as is: `matches` and `match_detail` don't read `live`. The poller bumps only `live`, so status and
   score on those two lag by their bucket (60 s / 15 s), within system-design §11. The app merges `/v1/live`
   for the live budget. Adding `live` would empty the `matches` cache every 15 s during play.
+- A name mapped in A13's queue writes an alias, so it bumps the mapped entity's dataset (`teams`,
+  `competitions` or `channels`) besides `unresolved_names`: `/v1/search` finds the name at once, and every
+  route that shows the entity revalidates (B1-R1-2). It used to bump only `unresolved_names`, which left
+  the search on its stored answer.
 - A team merge bumps `teams, matches`, and a channel merge `channels, satellites, matches`
   ([content-merges.md](content-merges.md)). Every route that shows a team or a channel reads at least one of
   them, so each one's tag changes at once.

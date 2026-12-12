@@ -137,9 +137,9 @@ def cmd_retire_source(args: argparse.Namespace) -> int:
         print(f"{args.name} is already retired" if retired else f"{args.name} is not retired; nothing to do")
     elif retired:
         stamp = outcome.retired_at.isoformat() if outcome.retired_at is not None else ""
-        print(f"retired {args.name} at {stamp}; its beat slots now skip and A13 can't run it")
+        print(f"retired {args.name} at {stamp}; its beat slots skip it, and A13's run and resume are refused")
     else:
-        print(f"unretired {args.name}; its next beat slot runs")
+        print(f"unretired {args.name}; its beat slots run it again unless it is paused")
     return 0
 
 
