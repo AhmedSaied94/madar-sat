@@ -260,13 +260,17 @@ def test_a_warning_posts_silently(configured) -> None:
     assert telegram.bodies[0]["disable_notification"] is True
 
 
-def test_the_default_severity_is_a_silent_warning(configured) -> None:
-    """Only so B1's callers keep working between the two PRs; the ``ast`` test below removes it."""
-    telegram = Telegram()
+def test_every_caller_must_choose_a_severity() -> None:
+    """B2-R1-5, research R9: no default, so mypy refuses a call or an alias that leaves it out."""
+    import inspect
 
-    assert alerts.send_alert("x", client=telegram.client()) is True
+    from app.adapters import health
 
-    assert telegram.bodies[0]["disable_notification"] is True
+    parameter = inspect.signature(alerts.send_alert).parameters["severity"]
+    assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
+    assert parameter.default is inspect.Parameter.empty
+    assert inspect.signature(alerts.AlertSender.__call__).parameters["severity"].default is inspect.Parameter.empty
+    assert "AlertSender" in str(inspect.signature(health.record_run).parameters["alert"].annotation)
 
 
 def test_a_severity_given_as_text_is_accepted(configured) -> None:

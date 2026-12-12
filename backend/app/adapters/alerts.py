@@ -33,7 +33,7 @@ from collections.abc import Iterator, Sequence
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from functools import lru_cache
-from typing import Any
+from typing import Any, Protocol
 
 import httpx
 import redis
@@ -68,6 +68,12 @@ class Severity(StrEnum):
     INFO = "info"  # appended to the day's digest
 
 
+class AlertSender(Protocol):
+    """``send_alert`` as a caller holds it (``health.record_run``'s ``alert``): the severity is always named."""
+
+    def __call__(self, text: str, *, severity: Severity) -> bool: ...
+
+
 def now_utc() -> datetime:
     return datetime.now(UTC)
 
@@ -98,11 +104,11 @@ def digest_store() -> Any:
     )
 
 
-def send_alert(text: str, *, severity: Severity = Severity.WARNING, client: httpx.Client | None = None) -> bool:
+def send_alert(text: str, *, severity: Severity, client: httpx.Client | None = None) -> bool:
     """Route ``text`` by its severity; ``True`` when Telegram accepted it or the digest stored it.
 
-    The default ``WARNING`` exists only so Lane B1's callers keep working between the two PRs; a
-    test walks the source tree and requires every call to name its severity (T050).
+    There is no default (research R9): every caller chooses, mypy refuses a call or an
+    :class:`AlertSender` alias without one, and a test walks the source tree for calls (T050).
     """
     level = _severity(severity)
     if level is Severity.INFO:
