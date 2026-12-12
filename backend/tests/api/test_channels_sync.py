@@ -434,6 +434,33 @@ async def test_a_cursor_of_an_old_version_is_sync_reset(public_client):
         assert response.json()["error"]["code"] == "sync_reset"
 
 
+INT64_MAX = 2**63 - 1
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"f": INT64_MAX + 1}, {"f": 2**70}, {"n": 2**70}, {"a": [2**70, 1]}, {"a": [1, 2**70]}, {"a": [1, INT64_MAX + 1]}],
+    ids=["floor-past-int64", "floor-2^70", "start-2^70", "after-xid-2^70", "after-id-2^70", "after-id-past-int64"],
+)
+async def test_a_cursor_with_a_value_past_int64_is_sync_reset(public_client, change):
+    """A forged cursor under the length cap can hold any JSON integer; one past bigint is a reset (B1-R1-7)."""
+    _, _, cursor, _ = await _pass(public_client)
+
+    response = await _sync(public_client, _forge({**_decode(cursor), **change}))
+
+    assert response.status_code == 400, response.text
+    assert response.json()["error"]["code"] == "sync_reset"
+
+
+async def test_a_cursor_at_the_int64_edge_still_pages(public_client):
+    """The cap is the column's own range: an ``after`` id of ``2**63 - 1`` binds as a bigint and pages to the end."""
+    _, _, cursor, _ = await _pass(public_client)
+
+    response = await _sync(public_client, _forge({**_decode(cursor), "f": 0, "a": [1, INT64_MAX]}))
+
+    assert response.status_code == 200, response.text
+
+
 def test_the_cursor_version_follows_the_media_host_and_the_contract(monkeypatch):
     from app.settings import get_settings
 

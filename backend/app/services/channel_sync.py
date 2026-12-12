@@ -99,9 +99,14 @@ def encode_cursor(cursor: Cursor) -> str:
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
 
+# ``sync_xid`` (an ``xid8``) is bound through ``bigint`` and ``channels.id`` is a ``bigint``: a forged value
+# past it can't be bound, so it is a reset, not a 500 (D7 B1-R1-7).
+_COUNT_MAX = 2**63 - 1
+
+
 def _count(value: Any) -> int:
-    """A non-negative integer from JSON; ``bool`` is an ``int`` in Python and is refused."""
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+    """A ``bigint`` from JSON, from 0; ``bool`` is an ``int`` in Python and is refused."""
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= _COUNT_MAX:
         raise ValueError("not a count")
     return value
 
@@ -172,7 +177,9 @@ async def sync_page(session: AsyncSession, cursor: str | None) -> SyncResult:
 
     conditions: list[ColumnElement[bool]] = [Channel.sync_xid >= _xid(state.floor)]
     if state.after is not None:
-        conditions.append(tuple_(Channel.sync_xid, Channel.id) > tuple_(_xid(state.after[0]), literal(state.after[1])))
+        conditions.append(
+            tuple_(Channel.sync_xid, Channel.id) > tuple_(_xid(state.after[0]), literal(state.after[1], BigInteger))
+        )
     if state.full:
         conditions.append(_is_live())
 
