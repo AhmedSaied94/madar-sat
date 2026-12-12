@@ -16,7 +16,7 @@ The rules:
 | `REDIS_PASSWORD` | Both `.env` files, and inside `REDIS_URL` and `CELERY_BROKER_URL`; one line of the rendered `/srv/madar/redis/users.acl` (`default` user) | Redis, the APIs, the workers | [Below](#rotate-the-redis-password) |
 | `REDIS_HOMEBOX_PASSWORD` | VPS-1's `.env` and the home box's `.env`; the `homebox` line of the rendered `/srv/madar/redis/users.acl` | The home box's worker, as the `homebox` Redis user | [Below](#rotate-the-home-box-redis-password) |
 | `ADMIN_JWT_SECRET` | VPS-1's `.env` only; at least 32 bytes. Every VPS-1 container loads that file, so the other services can read it, but only `api-admin` uses it (it refuses to start without it). VPS-2 never needs it. | `api-admin` | [Below](#rotate-the-admin-jwt-secret) |
-| `SATAIR_FIREBASE_PROJECT_ID`, `SATAIR_FIREBASE_API_KEY` | VPS-2's `.env` only; never in the repo, a log line or a test (D15, FR-052) | The Firestore bridge | [Below](#rotate-the-sat-air-bridge-credentials) |
+| `SATAIR_FIREBASE_PROJECT_ID`, `SATAIR_FIREBASE_API_KEY` | VPS-2's `.env` only; never in the repo, a log line or a test (D15, FR-052). Removed once the bridge is retired, and put back only to bring it back (D7 FR-038) | The Firestore bridge | [Rotate](#rotate-the-sat-air-bridge-credentials), [remove or put back](#remove-the-sat-air-bridge-credentials) |
 | `GHCR_READ_TOKEN` | The home box's `.env` | `home-box-update.sh` (read-only `read:packages`) | [Below](#rotate-the-home-boxs-ghcr-token) |
 | `SCRAPE_USER_AGENT` | VPS-2's and the home box's `.env` | The fetcher's `User-Agent`; not a secret, but keep it a real contact | Edit it and recreate the workers |
 | FCM service account JSON | VPS-2 only: `/srv/secrets/fcm.json`, mode 600, owned by uid 10001 (the image's user), in a directory 700 owned by the same uid; mounted read-only into `worker-notify` and no other service. `FCM_CREDENTIALS_FILE` in `/srv/madar/.env` points at it. Installed as root, once: [push-notifications.md](push-notifications.md#the-fcm-service-account) | `firebase_admin` in the notifications worker | [Below](#rotate-the-fcm-service-account) |
@@ -117,6 +117,35 @@ The bridge reads the old Sat Air project's public web configuration. It lives on
 
 If the key was exposed, revoke it in the old project and issue a new one first. A `403` from
 `firestore.googleapis.com` in the run's log means the key or its restrictions are wrong.
+
+## Remove the Sat Air bridge credentials
+
+Once the bridge is retired (`retire-source legacy` on VPS-1, after three clean diff reports and the
+owner's approval: [imports-and-sources.md](imports-and-sources.md#retire-the-bridge)), its two settings
+have no use left, so they leave the host (D7 FR-038). Retire first: a slot that runs without them
+fails with `bridge_not_configured` and counts towards the breaker.
+
+1. On VPS-2, delete the `SATAIR_FIREBASE_PROJECT_ID` and `SATAIR_FIREBASE_API_KEY` lines from
+   `/srv/madar/.env`.
+2. Recreate every container that loaded the file, so none keeps the old values in its environment.
+   Compose recreates each one, since its environment changed:
+
+   ```sh
+   ssh madar-vps2
+   sudo -iu deploy
+   cd /srv/madar/infra
+   export IMAGE_TAG=$(cat /srv/madar/current_tag)
+   dc() { docker compose --env-file /srv/madar/.env -f compose/vps2.yml "$@"; }
+   dc --profile workers up -d worker-imports worker-scrape worker-maintenance worker-notify worker-live uptime-kuma beat
+   dc --profile workers ps    # every service healthy, exactly one beat
+   ```
+
+3. Check that no container still has them: `dc exec worker-scrape env | grep -c SATAIR_` prints `0`.
+   Keep the two values in your password manager, not on the host, in case the bridge comes back.
+
+**To put them back** (bringing the bridge back, [imports-and-sources.md](imports-and-sources.md#bring-the-bridge-back)):
+add the two lines again, as in [Rotate the Sat Air bridge credentials](#rotate-the-sat-air-bridge-credentials)
+step 2, run the same `up -d`, and only then `dc run --rm cli unretire-source legacy` on VPS-1.
 
 ## Rotate the API-Football key
 

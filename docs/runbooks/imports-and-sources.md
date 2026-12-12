@@ -1,8 +1,9 @@
 # Imports and sources
 
 How tomorrow's fixtures and their channels arrive: the schedule, starting a run by hand, reading what
-a run did, pausing a source, and moving a fetch between the home box and VPS-2 (Lane B2's T072,
-FR-020 to FR-028, research R14–R18). The code is in `backend/app/adapters/`; the contracts are
+a run did, pausing a source, moving a fetch between the home box and VPS-2 (Lane B2's T072,
+FR-020 to FR-028, research R14–R18), and the bridge's daily diff and its retirement
+([D7](#the-bridges-daily-diff)). The code is in `backend/app/adapters/`; the contracts are
 [`specs/002-d02-core-flows/contracts/ingestion.md`](../../specs/002-d02-core-flows/contracts/ingestion.md)
 and [`specs/003-d03-follow-push-sources/contracts/pipelines-and-ops.md`](../../specs/003-d03-follow-push-sources/contracts/pipelines-and-ops.md).
 
@@ -44,6 +45,7 @@ them (R17).
 | `heartbeat-maintenance`, `-imports`, `-notifications`, `-live` | every 5 min (`*/5 * * * *`) | `ops.heartbeat(<queue>)` on that queue (R20, [uptime-kuma.md](uptime-kuma.md)) |
 | `scrape-home-backlog` | every 5 min (`*/5 * * * *`) | `ops.scrape_home_backlog()` on `imports`: the home box's queue length, pushed to Kuma's `scrape-home` ([uptime-kuma.md](uptime-kuma.md)) |
 | `alert-digest` | daily at 05:30 (`30 5 * * *`) | `ops.alert_digest()` on `maintenance`: yesterday's info alerts as one silent Telegram message ([source-alerts.md](source-alerts.md#severities-and-the-morning-digest)) |
+| `bridge-diff` | daily at 21:30 (`30 21 * * *`) | `ops.bridge_diff()` on `imports`: the bridge against the pipeline for the Cairo day that is ending, one `bridge_diff_reports` row ([below](#the-bridges-daily-diff)) |
 
 `schedule_fetch` then sends the fetch to the source's own queue. The pipeline is `adapters.fetch` →
 a `ScrapeResult` message on `imports` → `adapters.ingest`. A run that finds its lock held
@@ -83,6 +85,9 @@ ssh -J ubuntu@10.8.0.1 ubuntu@"$VPS2_VCN_IP" \
 ssh -J ubuntu@10.8.0.1 ubuntu@"$VPS2_VCN_IP" \
   'sudo -iu deploy docker compose -p madar exec -T worker-scrape celery -A app.workers call adapters.fetch --queue scrape --args "[\"legacy\"]"'
 ```
+
+A retired source ([below](#the-bridge-after-retirement)) still fetches this way, but `ingest` refuses
+the result: no run row, nothing written, and an `ingest_refused` log line with `why: source_retired`.
 
 `celery call` only queues the task; the worker runs it. To see the queue back up:
 
@@ -448,3 +453,134 @@ repo, a log line or a test. Rotating them: [secrets.md](secrets.md).
 The bridge is read-only by construction: it issues `GET` on
 `firestore.googleapis.com/v1/projects/<id>/databases/(default)/documents/matchDays/<day>` and
 nothing else.
+
+## The bridge's daily diff
+
+The bridge is retired once the pipeline (ysscores, LiveSoccerTV, YallaKora and the editors) brings
+everything it brings: three clean days in a row, then the owner's approval (D7 FR-037, FR-038,
+research R8, [the contract](../../specs/007-d07-sync-search-sources/contracts/bridge-and-alerts.md#daily-diff-opsbridge_diff-b2)).
+The evidence is `ops.bridge_diff`, beat entry `bridge-diff` at 21:30 UTC, after the bridge's last
+slot. That's 23:30 in Cairo in winter and 00:30 the next day in summer. Either way it reports the Cairo
+day that is ending.
+
+It upserts one `bridge_diff_reports` row per day, so a re-run replaces that day's row. Then it sends one
+info line to the morning digest ([source-alerts.md](source-alerts.md#severities-and-the-morning-digest)):
+
+| Line | Means |
+| --- | --- |
+| «تقرير الجسر <date>: نظيف» | The day is clean |
+| «تقرير الجسر <date>: مباريات ناقصة N · قنوات أقل N · فرق غير معروفة N» | The three counts below |
+| «تقرير الجسر <date>: لم ينجح أي تشغيل للجسر، فلا مقارنة» | No `legacy` run succeeded that day, so nothing was compared, and the day isn't clean |
+
+In summer the line is stored after Cairo's midnight, so it waits one more morning for the digest.
+`report diff` has it at once.
+
+### Read the report
+
+On VPS-2, in the shell of [on-call.md](on-call.md#before-you-start):
+
+```sh
+dc exec worker-imports python -m app.adapters.report diff --days 3          # exits 0 on 3 clean days in a row
+dc exec worker-imports python -m app.adapters.report diff --days 3 --json   # the same, with every stored gap
+```
+
+```text
+2026-12-14  not clean  missing 1 · fewer 1 · unresolved 0 · bridge runs 8 | explained: hidden 2 · placeholders 1 · edited 0
+  missing #48121  12-14 19:00 Cairo  الأهلي – الزمالك  (الدوري المصري الممتاز)
+  fewer #48130  12-14 21:00 Cairo  الهلال – النصر  (دوري روشن السعودي)  bridge 2, pipeline 1: SSC 1, SSC 2
+2026-12-13  clean  missing 0 · fewer 0 · unresolved 0 · bridge runs 8 | explained: hidden 0 · placeholders 0 · edited 0
+2026-12-12  no report
+
+3 consecutive clean days: no
+```
+
+- It shows each day from the latest report down: today's once the 21:30 run has written it, otherwise
+  yesterday's. When a clean run of days ends yesterday, today's row is still shown above it.
+- It exits `0` only when the last N Cairo days, ending today or yesterday, all have a row and every
+  row is clean. It exits `1` when a day isn't clean or has no row (`no report`: the task didn't run,
+  or the bridge was retired).
+- It writes nothing. `--json` prints the same days with their full `gaps` and `explained` lists, plus
+  `ok`, `streak_end` and `no_report`.
+
+| Count | Means | What to do |
+| --- | --- | --- |
+| `missing` (`missing_matches`) | A football match the bridge created that no other source knows: none created it, and none recorded an id for it. The bridge's own copy of the old app's ysscores id (stored without a URL) doesn't count | Look for the fixture on ysscores and YallaKora. A real fixture the pipeline lacks is a real gap |
+| `fewer` (`fewer_channels`) | The bridge's visible links on a match outnumber the visible links LiveSoccerTV and editors brought | Read [the limit](#fewer-counts-only-the-links-the-pipeline-brought) first |
+| `unresolved` (`unresolved_teams`) | Team names the bridge queued in `unresolved_names` that day | Resolve them in A13 ([the queue](#the-unresolved-queue)). The old app's spelling is often the cause |
+| `bridge runs` | `legacy` runs that day that `succeeded` or were `partial` | `0` makes the day not clean |
+| explained: `hidden` | A bridge link that isn't visible: hidden on the match, under a hidden name, or to a deleted channel | Nothing. It isn't counted |
+| explained: `placeholders` | A bridge link to a placeholder channel | Nothing |
+| explained: `edited` | A bridge-only match that an editor moved (`kickoff_at` locked) or took over (a manual status), listed with `why` | Nothing |
+
+A day covers the football matches whose kickoff falls in that Cairo day, or whose `match_date` does
+when the kickoff is unknown. Postponed and cancelled matches and other sports are left out. The
+snapshot's `legacy` rows are all before 2026-10-28, so they never fall in a reported day. A match the
+bridge created is never counted again for its channels. The `gaps` lists keep 200 entries per kind,
+and the counts stay exact.
+
+The task logs one `bridge_diff` line with the day, `clean` and the counts:
+`dc logs --since 24h worker-imports | grep bridge_diff`. A run that finds `lock:ops:bridge_diff` held
+logs `skipped` with `lock_held` and does nothing. To report a day again, which replaces its row:
+
+```sh
+dc exec worker-imports celery -A app.workers call ops.bridge_diff --kwargs '{"day": "2026-12-14"}' --queue imports
+```
+
+### `fewer` counts only the links the pipeline brought
+
+Each match has one `match_channels` row per channel, and the row keeps the importer that first linked it
+(`imported_by`). LiveSoccerTV skips a channel that already has a row. The bridge reads today to +3,
+while LiveSoccerTV reads the next 48 h, so the bridge usually links first. A channel LiveSoccerTV also
+lists then stays the bridge's, and isn't counted for the pipeline.
+
+So `fewer` has false positives until the owner decides how to count those links ([owner
+actions](../owner-actions.md#lane-b2-alert-severities-the-bridges-evidence-and-its-retirement)). Judge
+each `fewer` line by hand: open the match on LiveSoccerTV and check whether it lists the channels the
+line names. If it does, the gap isn't real. To see who brought each link, on VPS-1:
+
+```sh
+dc exec postgres psql -U madar -d madar -c "
+  select mc.channel_id, c.name, mc.imported_by, mc.source, mc.is_hidden
+  from match_channels mc join channels c on c.id = mc.channel_id where mc.match_id = 48130"
+```
+
+### Retire the bridge
+
+When `report diff --days 3` exits `0` and the owner approves (the
+[retirement steps](../../specs/007-d07-sync-search-sources/contracts/bridge-and-alerts.md#retirement-b1-cli-b2-schedule)):
+
+1. Run `retire-source legacy` on VPS-1 ([Retire or unretire a source](#retire-or-unretire-a-source)).
+2. Remove the bridge's two settings from VPS-2's `.env` and recreate the workers
+   ([secrets.md](secrets.md#remove-the-sat-air-bridge-credentials)).
+3. The next day, on VPS-2, check that `report runs --hours 24` exits `0`. The `satair-bridge` slots
+   read `retired` and aren't flagged, and every other source's slots ran (SC-005).
+
+### The bridge after retirement
+
+- **The schedule.** `schedule_fetch` skips a retired source, for its beat slot and for a manual run
+  alike. Nothing is fetched, no `import_runs` row is written, and the log says `skipped` with
+  `why: retired`. The `satair-bridge` beat entry stays in the code, so `unretire-source` brings the
+  bridge back with no deploy.
+- **A late result.** `ingest` refuses a bridge result that arrives after the retirement, such as a
+  fetch queued just before it or the direct `adapters.fetch` [above](#start-a-run-now). It writes no
+  run row and nothing else, and logs `ingest_refused` with `why: source_retired`. A run that was
+  already ingesting when the source was retired finishes normally.
+- **A13.** It shows the source as retired («متوقف نهائيًا») with the date. «تشغيل الآن» and «استئناف»
+  answer `409 source_retired`.
+- **`report runs`.** It reads the bridge's slots after `retired_at` as `retired`, not missing. The
+  slots before it still count.
+- **The diff.** `ops.bridge_diff` writes no row and sends no line while the bridge is retired, because
+  there's nothing to compare. The rows already stored stay, and `report diff` shows the days since as
+  `no report`.
+- **Its rows stay.** Nothing is deleted: the matches it created (`matches.source = 'legacy'`), its
+  links (`imported_by = 'legacy'`), its external ids and its queued names. No importer removes another
+  source's link, so the bridge's links stay until an editor removes one in A4.
+
+### Bring the bridge back
+
+In this order, so the first slot doesn't fail with `bridge_not_configured`:
+
+1. Put `SATAIR_FIREBASE_PROJECT_ID` and `SATAIR_FIREBASE_API_KEY` back in VPS-2's `.env` and recreate
+   the workers ([secrets.md](secrets.md#remove-the-sat-air-bridge-credentials), "To put them back").
+2. Run `unretire-source legacy` on VPS-1 ([Retire or unretire a source](#retire-or-unretire-a-source)).
+3. The next `satair-bridge` slot runs, or start one from A13. The diff starts again that evening.
