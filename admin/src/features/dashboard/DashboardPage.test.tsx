@@ -154,6 +154,32 @@ describe('DashboardPage (A2)', () => {
     expect(await screen.findByText('سارة حسن دمج فريق')).toBeInTheDocument();
   });
 
+  // D7 (contract admin-screens "A13"): a retired source is stopped on purpose. Its tile says so with the
+  // Cairo date in a neutral tone, and it counts neither for nor against the sources' health.
+  it('shows a retired source as retired and leaves it out of the health figure', async () => {
+    const legacy = {
+      ...board.sources[1],
+      name: 'legacy',
+      breaker: 'open',
+      retired_at: '2026-11-18T09:30:00Z',
+    };
+    server.use(
+      mswHttp.get('*/admin/api/dashboard', () =>
+        HttpResponse.json(
+          envelope({ ...board, sources: [...board.sources, legacy] }),
+        ),
+      ),
+    );
+    renderRtl(<DashboardPage />, { wrapper: Providers });
+
+    const tile = await screen.findByTestId('dashboard-source-legacy');
+    expect(tile).toHaveTextContent('متوقف نهائيًا · 18 نوفمبر');
+    expect(tile.querySelector('[data-health]')).toHaveAttribute('data-health', 'neutral');
+    // ysscores is healthy and livesoccertv's breaker is open: 1 of 2, as before the bridge was retired.
+    expect(screen.getAllByTestId('kpi-value').map((node) => node.textContent)).toEqual(['2', '14', '50%']);
+    expect(screen.getByText('1 من 2 سليمة')).toBeInTheDocument();
+  });
+
   // The server writes the audit entity as each service's `ENTITY` (`teams`, `channels`), not the
   // example's singular, so both read in Arabic.
   it('reads the entity names the server writes', async () => {

@@ -21,7 +21,8 @@ export function MergeCountList({ entity, counts }: { entity: MergeKind; counts: 
   return (
     <dl className="grid grid-cols-2 gap-2">
       {COUNT_KEYS[entity].map((key) => (
-        <div key={key} className="flex flex-col gap-1 rounded-md bg-surface-2 px-3 py-2">
+        // An odd last count takes the whole row, so the grid never ends on a lone half.
+        <div key={key} className="flex flex-col gap-1 rounded-md bg-surface-2 px-3 py-2 last:odd:col-span-2">
           <dt className="text-micro text-text-secondary">{copy.counts[key]}</dt>
           <dd data-testid={`merge-count-${key}`} className="text-label font-semibold tabular-nums text-text-primary">
             {counts[key]}

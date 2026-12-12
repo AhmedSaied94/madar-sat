@@ -223,6 +223,19 @@ describe('MergeDialog (A5, A8)', () => {
     expect(seen.commits).toHaveLength(0);
   });
 
+  // B1's contract also refuses teams of different sports with `merge_not_duplicates`: the copy names
+  // the teams' reason, not the channels' satellites.
+  it('says why two teams are not duplicates', async () => {
+    serve('teams');
+    server.use(
+      mswHttp.post('*/admin/api/teams/merge/preview', () => HttpResponse.json(refusal('merge_not_duplicates'), { status: 409 })),
+    );
+    renderDialog();
+
+    expect(await screen.findByText(/الفرق من رياضات مختلفة/)).toBeInTheDocument();
+    expect(screen.queryByText(/أقمار مختلفة/)).not.toBeInTheDocument();
+  });
+
   it('says a record is gone when the commit answers merge_entity_not_found', async () => {
     serve('teams', {
       commit: () => HttpResponse.json(refusal('merge_entity_not_found', { ids: [933] }), { status: 404 }),
@@ -234,6 +247,20 @@ describe('MergeDialog (A5, A8)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('غير موجود أو دُمج من قبل');
     expect(screen.queryByText('تم الدمج')).not.toBeInTheDocument();
+  });
+
+  // A record without a logo looks as it does in its own table: a team's initial (A5), a channel's TV
+  // mark (A8), never the first letter of a Latin channel name.
+  it('draws a missing logo as each table does', async () => {
+    serve('channels');
+    renderDialog('channels', [
+      { id: 501, name: 'beIN SPORTS 1', logo: null, context: null, detail: '11013 H 27500' },
+      { id: 502, name: 'beIN SPORTS 1 HD', logo: null, context: null, detail: '11013 H 27500' },
+    ]);
+
+    const panel = screen.getByRole('complementary', { name: 'أداة الدمج' });
+    expect(within(panel).getAllByTestId('merge-logo-placeholder-channels')).toHaveLength(2);
+    expect(within(panel).queryByTestId('merge-logo-placeholder-teams')).not.toBeInTheDocument();
   });
 
   it('closes on «إلغاء» without committing', async () => {

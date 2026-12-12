@@ -37,12 +37,27 @@ interface MergeDialogProps {
 /** Why the commit was refused, kept on the preview step. */
 type Refusal = { kind: 'changed' } | { kind: 'code'; code: string };
 
+/** A record without a logo, as its own table draws it: A5's initial, A8's TV mark. */
+function LogoPlaceholder({ kind, name }: { kind: MergeKind; name: string }): ReactElement {
+  return kind === 'channels' ? (
+    <span data-testid="merge-logo-placeholder-channels" className="text-text-tertiary">
+      <Icon name="tv" size="md" />
+    </span>
+  ) : (
+    <span data-testid="merge-logo-placeholder-teams" aria-hidden="true" className="text-label font-semibold text-text-secondary">
+      {name.slice(0, 1)}
+    </span>
+  );
+}
+
 function SurvivorCard({
+  kind,
   candidate,
   group,
   checked,
   onChoose,
 }: {
+  kind: MergeKind;
   candidate: MergeCandidate;
   group: string;
   checked: boolean;
@@ -65,13 +80,16 @@ function SurvivorCard({
       >
         {checked ? <span className="size-2 rounded-pill bg-accent" /> : null}
       </span>
-      <span className="flex size-12 flex-none items-center justify-center overflow-hidden rounded-pill bg-surface-2">
+      <span
+        className={clsx(
+          'flex size-12 flex-none items-center justify-center overflow-hidden bg-surface-2',
+          kind === 'channels' ? 'rounded-md' : 'rounded-pill',
+        )}
+      >
         {candidate.logo ? (
           <img src={candidate.logo} alt="" className="size-8 object-contain" />
         ) : (
-          <span aria-hidden="true" className="text-label font-semibold text-text-secondary">
-            {candidate.name.slice(0, 1)}
-          </span>
+          <LogoPlaceholder kind={kind} name={candidate.name} />
         )}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -83,6 +101,11 @@ function SurvivorCard({
       </span>
     </label>
   );
+}
+
+/** A refusal in Arabic; `merge_not_duplicates` names the reason for what is being merged. */
+function refusalCopy(kind: MergeKind, code: string): string {
+  return code === 'merge_not_duplicates' ? copy.notDuplicates[kind] : copyForErrorCode(code);
 }
 
 function StepLabel({ id, children }: { id?: string; children: ReactNode }): ReactElement {
@@ -206,6 +229,7 @@ export function MergeDialog({ entity, candidates, onClose, onMerged }: MergeDial
             {candidates.map((candidate) => (
               <SurvivorCard
                 key={candidate.id}
+                kind={entity}
                 candidate={candidate}
                 group={group}
                 checked={candidate.id === survivorId}
@@ -221,7 +245,7 @@ export function MergeDialog({ entity, candidates, onClose, onMerged }: MergeDial
             </p>
           ) : preview.isError ? (
             <div className="flex flex-col items-start gap-2 rounded-md bg-error-container p-3">
-              <p className="text-caption text-error">{copyForErrorCode(preview.error.code)}</p>
+              <p className="text-caption text-error">{refusalCopy(entity, preview.error.code)}</p>
               <Button variant="secondary" size="xs" onClick={() => void preview.refetch()}>
                 {toastCopy.retry}
               </Button>
@@ -243,7 +267,7 @@ export function MergeDialog({ entity, candidates, onClose, onMerged }: MergeDial
 
           {refusal !== null ? (
             <p role="alert" className="text-caption rounded-md bg-error-container p-3 text-error">
-              {refusal.kind === 'changed' ? copy.changed : copyForErrorCode(refusal.code)}
+              {refusal.kind === 'changed' ? copy.changed : refusalCopy(entity, refusal.code)}
             </p>
           ) : null}
         </div>

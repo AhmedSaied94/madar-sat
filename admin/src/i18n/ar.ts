@@ -493,6 +493,11 @@ export const merge = {
   } as Record<string, string>,
   /** `409 edit_conflict` on the commit: the preview is read again and the phrase typed again. */
   changed: 'تغيّرت البيانات منذ المعاينة. راجع المعاينة الجديدة ثم أكّد من جديد',
+  /** `merge_not_duplicates`, by what was merged: channels differ in satellite or kind, teams in sport. */
+  notDuplicates: {
+    teams: 'لا يمكن الدمج: الفرق من رياضات مختلفة',
+    channels: 'لا يمكن الدمج: القنوات على أقمار مختلفة أو من أنواع مختلفة',
+  },
   tooMany: 'يُدمج 11 عنصراً على الأكثر',
   channelsDiffer: 'تُدمج القنوات على القمر نفسه ومن النوع نفسه فقط',
 } as const;
@@ -1304,7 +1309,7 @@ export const errorCopy: Record<ErrorCode, string> = {
   password_too_short: 'كلمة المرور الجديدة أقل من 12 حرفاً',
   password_unchanged: 'كلمة المرور الجديدة مثل الحالية. اختر كلمة أخرى',
   merge_self_match: 'لا يمكن الدمج: مباراة تجمع الباقي بأحد المكررين. صحّح المباراة أولاً',
-  merge_not_duplicates: 'لا يمكن الدمج: القنوات على أقمار مختلفة أو من أنواع مختلفة',
+  merge_not_duplicates: 'لا يمكن الدمج: العناصر المحددة ليست نسخاً من سجل واحد',
   merge_entity_not_found: 'أحد العناصر المحددة غير موجود أو دُمج من قبل. حدّث القائمة',
   broadcast_preset_not_found: 'هذه الجهة غير موجودة. ربما حُذفت',
   source_retired: 'هذا المصدر متوقف نهائيًا ولا يمكن تشغيله',

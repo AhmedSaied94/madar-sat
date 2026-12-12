@@ -5,7 +5,8 @@ import { HiddenNamesSection } from './HiddenNamesSection';
 import { PresetsSection } from './PresetsSection';
 
 // A11 Lists (admin board "Lists", contract admin-screens "A11 Lists"): two boxes side by side, the
-// broadcaster presets first and the hidden channel names beside them, each loading on its own.
+// broadcaster presets first and the hidden channel names beside them, each loading on its own. The two
+// boxes share the row's height, as the board draws them.
 
 export function ListsPage(): ReactElement {
   return (
@@ -14,7 +15,7 @@ export function ListsPage(): ReactElement {
         <h1 className="heading-1 text-text-primary">{copy.title}</h1>
         <p className="text-caption text-text-secondary">{copy.subtitle}</p>
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <PresetsSection />
         <HiddenNamesSection />
       </div>
