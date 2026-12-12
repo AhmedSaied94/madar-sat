@@ -25,7 +25,7 @@ The survivor takes everything that pointed at a duplicate ([data-model "Merge: w
 | | Teams | Channels |
 | --- | --- | --- |
 | Matches | `matches.home_team_id` and `away_team_id` | `match_channels`. When the match already shows the survivor, its link stays, takes the duplicate's commentators where it had none, and is hidden if either was |
-| Names | Each duplicate's aliases, plus its own name as a `manual` alias, so importers resolve it to the survivor from now on | The same, in `channel_aliases` |
+| Names | Each duplicate's aliases, plus its own name as a `manual` alias. Every importer, and the live poller through `resolve_team`, reads its own source's aliases first and then `manual` ones, so the old name resolves to the survivor from now on | The same, in `channel_aliases` |
 | Other rows | `team_external_ids` (one per source: the survivor's own wins, the duplicate's is dropped and listed in the preview), `team_competitions` (added to the survivor's), `livesoccertv_teams` | `channel_frequency_changes` (the history joins the survivor's), `match_channel_changes` (a row the survivor already has for that match and direction is dropped) |
 | Follows | A device that followed a duplicate follows the survivor; one that followed both keeps one follow | The same |
 | Queued work | `unresolved_names` decided for a duplicate, and pending pushes addressed to its followers | The same |
